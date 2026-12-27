@@ -1,9 +1,11 @@
 --!strict
--- Tout ce qu'un tir fait voir et entendre. Rien ici ne change le jeu : le serveur décide seul des touches.
+-- Tout ce qu'un tir, un objet ou un pouvoir fait voir et entendre. Rien ici ne change le jeu : le serveur décide seul.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Atouts = require(script.Atouts)
+local Auras = require(script.Auras)
 local Balistique = require(ReplicatedStorage.Partage.Balistique)
 local Bruitages = require(script.Bruitages)
 local Camera = require(script.Parent.Camera)
@@ -131,6 +133,7 @@ function Effets.avancer(suivi: Suivi.Suivi?, coups: { Coups.Coup }, dt: number)
 	Projectiles.avancer(dt)
 	Explosions.avancer(dt)
 	Nuages.avancer(dt)
+	Auras.avancer(dt)
 	for _, coup in coups do
 		tirer(coup, if suivi then suivi.etat.balles else nil)
 	end
@@ -154,6 +157,8 @@ function Effets.demarrer()
 	Formes.dossier.Parent = workspace
 	Bruitages.demarrer()
 	Pas.demarrer()
+	Atouts.demarrer()
+	Auras.demarrer()
 	ReplicatedStorage.Reseau.Nuage.OnClientEvent:Connect(function(position: Vector3, arme: string)
 		local depouille = Armes.parId[arme].depouille
 		if depouille then

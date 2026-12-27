@@ -106,9 +106,9 @@ function Tirs.frapper(coup: Combat.Coup)
 	end
 end
 
-local function exploser(vol: Vol, point: Vector3, directe: BasePart?)
-	local rayon = vol.projectile.souffle :: number
-	local coup = vol.coup
+-- Tout ce qui se trouve autour de « point » est touché, sauf « directe », qui a déjà pris le coup de plein fouet.
+function Tirs.exploser(coup: Combat.Coup, point: Vector3, directe: BasePart?)
+	local rayon = (coup.arme.projectile :: Armes.Projectile).souffle :: number
 	for _, racine in Degats.cibles(coup.racine) do
 		local distance = if racine ~= directe then Degats.ecart(point, rayon, racine, coup.racine) else nil
 		if distance then
@@ -143,7 +143,7 @@ local function avancerVol(vol: Vol, maintenant: number): boolean
 		end
 		local point = impact.Position + impact.Normal * 0.3
 		if projectile.souffle then
-			exploser(vol, point, racine)
+			Tirs.exploser(coup, point, racine)
 		end
 		if projectile.nuage then
 			Nuages.poser(coup, projectile.nuage, point, maintenant)

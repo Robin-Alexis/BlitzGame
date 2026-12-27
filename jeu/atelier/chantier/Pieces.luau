@@ -1,18 +1,20 @@
 --!strict
 --!native
 --!optimize 2
--- Les modèles de la map : une pièce par matière, avec ses ombres peintes dans les couleurs des sommets.
+-- Les modèles des maps et du hangar : une pièce par matière, avec ses ombres peintes dans les couleurs des sommets.
 -- Format de chaque fichier : voir blender/carte_construire.py.
 
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Decodage = require(ReplicatedStorage.Atelier.Decodage)
+local Matieres = require(script.Parent.Matieres)
+local Parallele = require(script.Parent.Parallele)
 
 -- Les autres matières sont mates : le plastique lisse de Roblox ferait briller les toits et l'herbe au soleil.
 local BRILLANTES = { Metal = true, Coque = true, Tole = true, Nuage = true }
 
-export type Maille = {
+type Maille = {
 	matiere: string,
 	centre: Vector3,
 	taille: Vector3,
@@ -26,7 +28,7 @@ export type Maille = {
 local Pieces = {}
 
 -- Toutes les mailles d'un fichier.
-function Pieces.lire(texte: string): { Maille }
+local function lire(texte: string): { Maille }
 	local b = Decodage.ouvrir(texte)
 	local u8, u16, i8, f32 = buffer.readu8, buffer.readu16, buffer.readi8, buffer.readf32
 	local liste: { Maille } = {}
@@ -113,8 +115,8 @@ local function maillage(maille: Maille): EditableMesh
 	return objet
 end
 
--- La pièce finie, à sa place dans son modèle. « image » : la matière peinte ; nil pour une couleur unie.
-function Pieces.fabriquer(maille: Maille, image: Content?): MeshPart
+-- La pièce finie, à sa place dans son modèle.
+local function fabriquer(maille: Maille): MeshPart
 	local objet = maillage(maille)
 	local resultat, contenu = AssetService:CreateDataModelContentAsync(Content.fromObject(objet))
 	objet:Destroy()
@@ -129,10 +131,22 @@ function Pieces.fabriquer(maille: Maille, image: Content?): MeshPart
 	neuve.Material = if BRILLANTES[maille.matiere] then Enum.Material.SmoothPlastic else Enum.Material.Plaster
 	neuve.Color = Color3.new(1, 1, 1)
 	neuve.CFrame = CFrame.new(maille.centre)
+	local image = Matieres.obtenir(maille.matiere)
 	if image then
 		neuve.TextureContent = image
 	end
 	return neuve
+end
+
+-- Le modèle entier, à partir de son texte.
+function Pieces.modele(nom: string, texte: string): Model
+	local modele = Instance.new("Model")
+	modele.Name = nom
+	modele.WorldPivot = CFrame.identity -- l'origine de Blender
+	Parallele.chacun(lire(texte), function(maille)
+		fabriquer(maille).Parent = modele
+	end)
+	return modele
 end
 
 return Pieces

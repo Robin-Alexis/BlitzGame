@@ -1,28 +1,28 @@
 --!strict
--- La vie du joueur : en bas, un cœur et sa barre, du vert au rouge ; ce qu'on vient de perdre reste blanc un instant.
--- Blessé, les bords de l'écran rougissent, et presque mort ils battent avec le cœur.
+-- La vie du joueur : en bas à gauche du centre, un cœur qui se vide et sa bande, du vert au rouge ; ce qu'on vient de
+-- perdre reste blanc un instant. Blessé, les bords de l'écran rougissent, et presque mort ils battent avec le cœur.
 
-local Icones = require(script.Parent.Icones)
+local Dessin = require(script.Parent.Dessin)
 local Jauge = require(script.Parent.Jauge)
 local Mouvement = require(script.Parent.Mouvement)
 local Suivi = require(script.Parent.Parent.Suivi)
 local Theme = require(script.Parent.Theme)
 
-local LARGEUR, HAUTEUR, COEUR = 268, 56, 84
-local JAUNE, DANGER = 0.8, 0.35 -- parts de vie où le cœur change de couleur
-local ATTENTE = 0.35 -- secondes avant que la vie perdue ne s'efface de la barre
+local PLACE = UDim2.new(0.5, -400, 1, -28)
+local DEBUT, FIN = 0.15, 0.965 -- ce que le cœur laisse voir de la bande
+local COEUR = 92
+local MOYEN, DANGER = 0.6, 0.35 -- parts de vie où le cœur change de couleur
+local ATTENTE = 0.35 -- secondes avant que la vie perdue ne s'efface de la bande
 local FLOU = UDim.new(0, 150)
 
 local Vie = {}
 
 local bords: UIShadow
-local coeur: Icones.Coeur
-local tailleCoeur: UIScale
-local jauge: Jauge.Jauge
+local bande: Jauge.Jauge
 local perdue: Jauge.Jauge
+local coeur: Jauge.Jauge
+local tailleCoeur: UIScale
 local nombre: TextLabel
-local fond: Frame
-local alerte: UIStroke
 
 local avant = 0
 local trace, ageCoup, ageSoin = 0, math.huge, math.huge
@@ -41,34 +41,27 @@ function Vie.construireBlessure(parent: Instance)
 end
 
 function Vie.construire(parent: Instance)
-	fond = Theme.panneau({
-		Name = "Vie",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0.5, -528, 1, -34),
-		Size = UDim2.fromOffset(LARGEUR, HAUTEUR),
-		Parent = parent,
-	}, 16)
-	alerte = Theme.trait(5, Theme.ROUGE, 2)
-	alerte.Parent = fond
-	perdue = Jauge.neuve({ BackgroundColor3 = Theme.BLANC, Parent = fond }, 16)
-	jauge = Jauge.neuve({ Parent = fond }, 16)
-	Theme.reflet(fond, 5, 12, 0.35)
-	nombre = Theme.texte({
-		Position = UDim2.fromOffset(34, 0),
-		Size = UDim2.new(1, -34, 1, 0),
+	local cadre =
+		Dessin.neuf("Bande", { Name = "Vie", AnchorPoint = Vector2.new(0.5, 1), Position = PLACE, Parent = parent })
+	perdue = Jauge.sur(Dessin.neuf("BandePleine", { Parent = cadre }), 0, DEBUT, FIN)
+	bande = Jauge.sur(Dessin.neuf("BandePleine", { ZIndex = 2, Parent = cadre }), 0, DEBUT, FIN)
+	nombre = Theme.titre({
+		Position = UDim2.fromOffset(44, 2),
+		Size = UDim2.new(1, -52, 1, 0),
 		RichText = true,
-		ZIndex = 4,
-		Parent = fond,
-	}, 4)
+		ZIndex = 3,
+		Parent = cadre,
+	}, 3.5)
 	tailleCoeur = Theme.creer("UIScale", {})
 	local support = Theme.groupe({
 		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0, 2, 0.5, -2),
+		Position = UDim2.new(0, 0, 0.5, -2),
 		Size = UDim2.fromOffset(COEUR, COEUR),
-		ZIndex = 5,
-		Parent = fond,
+		ZIndex = 4,
+		Parent = cadre,
 	}, { tailleCoeur })
-	coeur = Icones.coeur(support, COEUR)
+	Dessin.neuf("CoeurBord", { Parent = support })
+	coeur = Jauge.sur(Dessin.neuf("Coeur", { ZIndex = 2, Parent = support }), -90, 0.13, 0.87)
 end
 
 -- Pouls du cœur, de 0 à 1 : deux coups rapprochés, puis une pause. Il s'emballe quand la vie baisse.
@@ -104,16 +97,17 @@ function Vie.avancer(suivi: Suivi.Suivi?, dt: number)
 		trace = Mouvement.vers(trace, part, 9, dt)
 	end
 
-	local couleur = if part > JAUNE then Theme.VERT elseif part > DANGER then Theme.AMBRE else Theme.ROUGE
-	local enDanger = part <= DANGER
+	local couleur = if part > MOYEN then Theme.VERT elseif part > DANGER then Theme.AMBRE else Theme.ROUGE
 	local bat = pouls(part, dt)
-	Jauge.remplir(jauge, part)
+	local teinte = couleur:Lerp(Theme.BLANC, 0.6 * math.exp(-6 * ageSoin))
+	for _, jauge in { bande, coeur } do
+		Jauge.remplir(jauge, part)
+		local image = jauge.objet :: ImageLabel
+		image.ImageColor3 = teinte
+	end
 	Jauge.remplir(perdue, if trace - part > 0.004 then trace else 0)
-	jauge.cadre.BackgroundColor3 = couleur:Lerp(Theme.BLANC, 0.6 * math.exp(-6 * ageSoin))
-	Icones.teinter(coeur, couleur)
-	tailleCoeur.Scale = Mouvement.rebond(math.min(ageCoup, ageSoin), 0.25) + (if enDanger then 0.16 * bat else 0)
-	nombre.Text = `<font size="36">{math.ceil(suivi.vie)}</font><font size="25">/{suivi.vieMax}</font>`
-	alerte.Transparency = if enDanger then 0.15 + 0.5 * (1 - bat) else 1
+	tailleCoeur.Scale = Mouvement.rebond(math.min(ageCoup, ageSoin), 0.22) + (if part <= DANGER then 0.16 * bat else 0)
+	nombre.Text = `<font size="38">{math.ceil(suivi.vie)}</font><font size="23">/{suivi.vieMax}</font>`
 	rougir(part, bat)
 end
 

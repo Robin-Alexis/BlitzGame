@@ -15,23 +15,24 @@ local Corps = require(ReplicatedStorage.Partage.Corps)
 local Degats = require(script.Parent.Degats)
 local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
 local Mannequins = require(script.Parent.Mannequins)
+local Stand = require(ReplicatedStorage.Partage.Stand)
 
-local LIEU = Carte.STAND_DE_TIR
-local ORIGINE, LARGEUR = LIEU.ORIGINE, LIEU.LARGEUR
-local DERRIERE, FOND = LIEU.DERRIERE, LIEU.FOND -- le tireur est vers z = 0 et regarde le fond
+local DOSSIER = "StandDeTir"
 local MUR = 40 -- hauteur des murs invisibles autour
-local TAPIS = ORIGINE + LIEU.TAPIS
 local PIQURE, ENTRE_PIQURES = 6, 0.5 -- vie perdue, et secondes entre deux piqûres
 
 local prochainePiqure = 0
+local habitues: { [Player]: true } = {} -- y reviennent après une chute, tant qu'ils n'ont pas pris la sortie
 
+-- Un point du stand : le tireur est vers z = 0 et regarde le fond, vers −Z.
 local function lieu(x: number, y: number, z: number): CFrame
-	return CFrame.new(ORIGINE + Vector3.new(x, y, z))
+	return CFrame.new(Carte.STAND_DE_TIR.ORIGINE + Vector3.new(x, y, z))
 end
 
 -- Personne ne tombe à l'eau : des murs invisibles, que les balles traversent.
 local function garder(parent: Instance)
-	local milieu, longueur = (DERRIERE + FOND) / 2, DERRIERE - FOND
+	local regles = Carte.STAND_DE_TIR
+	local milieu, longueur = (regles.DERRIERE + regles.FOND) / 2, regles.DERRIERE - regles.FOND
 	local function mur(taille: Vector3, place: CFrame)
 		local neuf = Instance.new("Part")
 		neuf.Name = "Limite"
@@ -43,10 +44,10 @@ local function garder(parent: Instance)
 		neuf.Parent = parent
 	end
 	for _, cote in { -1, 1 } do
-		mur(Vector3.new(1, MUR, longueur), lieu(cote * (LARGEUR / 2 - 1.6), MUR / 2, milieu))
+		mur(Vector3.new(1, MUR, longueur), lieu(cote * (regles.LARGEUR / 2 - 1.6), MUR / 2, milieu))
 	end
-	mur(Vector3.new(LARGEUR, MUR, 1), lieu(0, MUR / 2, DERRIERE))
-	mur(Vector3.new(LARGEUR, MUR, 1), lieu(0, MUR / 2, FOND + 2))
+	mur(Vector3.new(regles.LARGEUR, MUR, 1), lieu(0, MUR / 2, regles.DERRIERE))
+	mur(Vector3.new(regles.LARGEUR, MUR, 1), lieu(0, MUR / 2, regles.FOND + 2))
 end
 
 local function cibles(parent: Instance)
@@ -67,17 +68,21 @@ end
 ----------------------------------------------------------------------
 -- Entrer et sortir
 ----------------------------------------------------------------------
+local StandDeTir = {}
+
 local function envoyer(joueur: Player, ou: CFrame)
 	local personnage = joueur.Character
 	local racine = personnage and personnage:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if personnage and racine and Corps.debout(racine) then
+	local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
+	-- Pas Corps.debout : à peine apparu, il n'a pas encore reçu la vie que donne la simulation.
+	if personnage and racine and humanoide and humanoide.Health > 0 then
 		racine.AssemblyLinearVelocity = Vector3.zero
 		personnage:PivotTo(ou * CFrame.new(0, Corps.HAUTEUR + 0.5, 0))
 		Annonces.regard(joueur, ou)
 	end
 end
 
-local function porte(place: CFrame, titre: string, action: string, passer: (Player) -> ())
+local function porte(place: CFrame, titre: string, action: string, passer: (Player) -> (), parent: Instance)
 	local socle = Instance.new("Part")
 	socle.Name = "PorteDuStand"
 	socle.Anchored = true
@@ -95,43 +100,64 @@ local function porte(place: CFrame, titre: string, action: string, passer: (Play
 	invite.RequiresLineOfSight = false
 	invite.Parent = socle
 	invite.Triggered:Connect(passer)
-	socle.Parent = workspace
+	socle.Parent = parent
 end
 
-local function portes()
+local function portes(parent: Instance)
 	for equipe in Equipes do
 		porte(CFrame.new(Carte.STAND[equipe]), "Stand de tir", "S'entraîner", function(joueur: Player)
 			if joueur.Team and joueur.Team.Name == equipe then
-				envoyer(joueur, lieu(math.random(-8, 8), 0, 3))
+				StandDeTir.inviter(joueur)
+				StandDeTir.ramener(joueur)
 			end
-		end)
+		end, parent)
 	end
-	porte(lieu(0, 0, DERRIERE - 1.6), "Sortie", "Retour à la base", function(joueur: Player)
-		local equipe = joueur.Team and joueur.Team.Name
-		if equipe then
-			local points = Carte.DEPARTS[equipe]
-			envoyer(joueur, CFrame.new(points[math.random(#points)]) * Bases.regard(equipe))
-		end
-	end)
+	local sortie = lieu(0, 0, Carte.STAND_DE_TIR.DERRIERE - 1.6)
+	porte(sortie, "Sortie", "Retour à la base", function(joueur: Player)
+		StandDeTir.congedier(joueur)
+		envoyer(joueur, Bases.place(joueur))
+	end, parent)
 end
 
-local StandDeTir = {}
+-- Ce joueur s'entraîne : c'est ici qu'il apparaîtra.
+function StandDeTir.inviter(joueur: Player)
+	habitues[joueur] = true
+end
+
+function StandDeTir.congedier(joueur: Player)
+	habitues[joueur] = nil
+end
+
+-- À appeler à chaque apparition.
+function StandDeTir.ramener(joueur: Player)
+	if habitues[joueur] then
+		envoyer(joueur, lieu(math.random(-8, 8), 0, 3))
+	end
+end
 
 -- Ce joueur est-il au stand ?
 function StandDeTir.abrite(joueur: Player): boolean
 	local personnage = joueur.Character
-	return personnage ~= nil and (personnage:GetPivot().Position - ORIGINE).Magnitude < 400
+	return personnage ~= nil and Stand.dedans(personnage:GetPivot().Position)
 end
 
--- À appeler une fois la map prête : les mannequins sont habillés d'un de ses modèles.
-function StandDeTir.ouvrir()
+-- À appeler à chaque nouvelle map, une fois en place : les mannequins sont habillés d'un de ses modèles.
+function StandDeTir.dresser()
+	local ancien = workspace:FindFirstChild(DOSSIER)
+	if ancien then
+		ancien:Destroy()
+	end
 	local modele = Instance.new("Model")
-	modele.Name = "StandDeTir"
+	modele.Name = DOSSIER
 	modele.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	garder(modele)
 	cibles(modele)
+	portes(modele)
 	modele.Parent = workspace
-	portes()
+end
+
+function StandDeTir.demarrer()
+	Players.PlayerRemoving:Connect(StandDeTir.congedier)
 end
 
 -- Tout ce qu'on peut heurter au stand : de quoi en dessiner la mini-carte.
@@ -145,8 +171,10 @@ function StandDeTir.volumes(): { BasePart }
 	filtre.FilterType = Enum.RaycastFilterType.Include
 	filtre.FilterDescendantsInstances = { collisions }
 	filtre.MaxParts = 0 -- tous
-	local milieu = lieu(0, 0, (DERRIERE + FOND) / 2)
-	return workspace:GetPartBoundsInBox(milieu, Vector3.new(LARGEUR, 2 * MUR, DERRIERE - FOND), filtre)
+	local regles = Carte.STAND_DE_TIR
+	local milieu = lieu(0, 0, (regles.DERRIERE + regles.FOND) / 2)
+	local taille = Vector3.new(regles.LARGEUR, 2 * MUR, regles.DERRIERE - regles.FOND)
+	return workspace:GetPartBoundsInBox(milieu, taille, filtre)
 end
 
 -- Appelé à chaque pas de simulation : le tapis pique ceux qui marchent dessus.
@@ -155,10 +183,11 @@ function StandDeTir.avancer(maintenant: number)
 		return
 	end
 	prochainePiqure = maintenant + ENTRE_PIQURES
+	local regles = Carte.STAND_DE_TIR
 	for _, joueur in Players:GetPlayers() do
 		local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local ecart = if racine then racine.Position - TAPIS else nil
-		if racine and ecart and ecart.Y < 5 and Vector3.new(ecart.X, 0, ecart.Z).Magnitude < LIEU.RAYON_TAPIS then
+		local ecart = if racine then racine.Position - regles.ORIGINE - regles.TAPIS else nil
+		if racine and ecart and ecart.Y < 5 and Vector3.new(ecart.X, 0, ecart.Z).Magnitude < regles.RAYON_TAPIS then
 			local _, fatale = Degats.blesser(racine, PIQURE)
 			if fatale then
 				Annonces.ensuite(function()

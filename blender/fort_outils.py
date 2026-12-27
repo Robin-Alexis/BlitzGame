@@ -249,22 +249,6 @@ def lisser(P, pas=1.):
     r = np.concatenate(r + [P[-1:]]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(r, axis=0).T))]; u = np.linspace(0, s[-1], max(2, round(s[-1] / pas) + 1)); return np.stack([np.interp(u, s, r[:, k]) for k in (0, 1)], 1)
 
 
-def goudron(m, P, larg, h, dans, graine=0, teinte='93918B'):
-    """Rue goudronnée : chaussée grise, ligne jaune, fentes, bords mangés par le sable. dans : garder ce point (x, z) ?"""
-    from fort_terrain import brume
-    g = np.random.default_rng(graine); L = lisser(P, 2.2); d = unite(np.gradient(L, axis=0)); n = np.stack([-d[:, 1], d[:, 0]], 1); k = len(L); r = np.interp(np.arange(k), np.arange(0, k + 6, 3), g.uniform(-.75, .3, len(np.arange(0, k + 6, 3)))), np.interp(np.arange(k), np.arange(0, k + 6, 3), g.uniform(-.75, .3, len(np.arange(0, k + 6, 3))))
-    v = np.stack([-larg / 2 - .55 + r[0], -larg / 2 + r[0], np.full(k, -larg / 4), np.zeros(k), np.full(k, larg / 4), larg / 2 - r[1], larg / 2 + .55 - r[1]], 1); Q = L[:, None] + n[:, None] * v[..., None]; H = h(Q[..., 0], Q[..., 1]); H = H + np.array([-.12, .10, .13, .14, .13, .10, -.12]); V = np.stack([Q[..., 0], H, Q[..., 1]], -1); i = np.arange(k * 7).reshape(k, 7); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1); ok = np.array([dans(*p) for p in (L[1:] + L[:-1]) / 2]); q = q[ok].reshape(-1, 4)
-    if not len(q): return
-    b = brume(Q[..., 0], Q[..., 1], 9, graine + 3) * .5 + brume(Q[..., 0], Q[..., 1], 3, graine + 4) * .5; C = coul(teinte) * (1 + .10 * b)[..., None]; C[:, [0, 6]] = coul('CDB48A'); m.ajouter('Terre', V, np.tile(Y, (k * 7, 1)), np.r_[q[:, [0, 1, 2]], q[:, [0, 2, 3]]], teinte=C.reshape(-1, 3), uv=V.reshape(-1, 3)[:, [0, 2]] * SERRE / 11)
-    def trait(p, s, l, t, y):   # bande plate de p à s
-        e = unite(s - p); w = np.array([-e[1], e[0]]) * l / 2; W = np.array([p - w, s - w, s + w, p + w]); m.ajouter('Lisse', np.c_[W[:, 0], h(W[:, 0], W[:, 1]) + y, W[:, 1]], [Y] * 4, [(0, 1, 2), (0, 2, 3)], teinte=t)
-    for a in range(1, k - 2, 3):
-        if ok[a] and g.random() < .86: trait(L[a], L[a + 1] + (L[a + 1] - L[a]) * g.uniform(-.1, .25), .42, 'E3BC55', .165)
-    for _ in range(round(ok.sum() * .55)):   # fentes
-        a = int(g.choice(np.nonzero(ok)[0])); p = L[a] + n[a] * g.uniform(-.42, .42) * larg; t = g.uniform(0, 2 * pi)
-        for w in (.17, .13, .08): t += g.uniform(-.6, .6); s = p + np.array([cos(t), sin(t)]) * g.uniform(.8, 1.8); trait(p, s, w, '5F5C57', .16); p = s
-
-
 def brins(m, X_, Z_, H, graine=0, r=(.45, .95), h=(.7, 1.5), teintes=('8FB84E', 'A9C660', '7FA944', 'C5CE78'), n=6):
     """Touffes d'herbe légères : quelques lames pliées, visibles des deux côtés."""
     g = np.random.default_rng(graine); V, N, C, T = [], [], [], []; k = 0

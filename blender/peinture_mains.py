@@ -1,4 +1,4 @@
-"""Peint les mains : une vraie peau (teint, rougeurs, veines, plis, ongles, grain), la toile de la manche et l'écrou de laiton (python système).
+"""Peint les mains : une vraie peau (teint, rougeurs, veines, plis, ongles, grain), la mitaine, la toile de la manche et l'écrou de laiton (python système).
    python peinture_mains.py <dossier> [taille]      lit Mains.npz (brigade_mains.py) ; écrit Mains_Bleus et Mains_Rouges :
                                                     _c.jpg (couleur), _m.jpg (vert = rugosité, bleu = métal), _n.png (relief, format OpenGL)
 Chaque détail dépend de la place du point sur la main modelée, jamais du dépliage : la peau continue d'une plaque à l'autre, sans raccord.
@@ -9,11 +9,14 @@ from numba import njit
 from PIL import Image
 from scipy.interpolate import CubicSpline
 from scipy.ndimage import distance_transform_edt
-import peau, squelette as Q, gestes
+import gants, peau, squelette as Q, gestes
+from gants import GANT, OURLET
 from peau import CHAINES, LAITON, MANCHE, PALME, PEAU, REVERS, REVERS_
 from peindre_brigade import bruit, hexa, pas, vers
 
-TENUES = {'Bleus': {'revers': '3F74D6', 'manche': '2C56B2'}, 'Rouges': {'revers': 'CF4038', 'manche': 'A62B2B'}}
+TENUES = {'Bleus': {'revers': '3F74D6', 'manche': '2C56B2', 'gant': '22386F', 'paume': '141F3D', 'clair': '86A3D8', 'signe': 'ancre'},
+          'Rouges': {'revers': 'CF4038', 'manche': 'A62B2B', 'gant': '8E2128', 'paume': '4A0F17', 'clair': 'E09084', 'signe': 'engrenage'}}
+BLANC = 'F3F1EA'  # emblème des gants
 TEINT, PAUME, ROUGE, DORE, VEINE, PLI = 'E2A880', 'EBB595', 'CC6650', 'DBA768', '8FA09C', '94493A'
 ONGLE, LUNULE, BORD_ONGLE = 'E5AB92', 'EFC7B3', 'F0DAC2'
 OMBRE = np.array([.70, .46, .38], np.float32)  # teinte des creux : la lumière traverse un peu la peau, l'ombre y est chaude
@@ -38,25 +41,6 @@ def toile(uv, A, surface, t):
                 s[i, j] = surface[q]
                 for c in range(A.shape[2]): r[i, j, c] = u * A[q, 0, c] + v * A[q, 1, c] + w * A[q, 2, c]
     return r, s
-
-
-@njit(cache=True)
-def _doigts(P, X, R, A, D, L, deb):
-    """Pour chaque point : doigt le plus proche, distance à sa peau, place le long de sa ligne (bout dépassé compris), écart côté dos et en largeur."""
-    r = np.empty((len(P), 5), np.float32)
-    for i in range(len(P)):
-        m = 1e9; x, y, z = P[i, 0], P[i, 1], P[i, 2]
-        for c in range(len(deb) - 1):
-            for j in range(deb[c], deb[c + 1] - 1):
-                dx, dy, dz = X[j + 1, 0] - X[j, 0], X[j + 1, 1] - X[j, 1], X[j + 1, 2] - X[j, 2]; l2 = dx * dx + dy * dy + dz * dz + 1e-12; t = ((x - X[j, 0]) * dx + (y - X[j, 1]) * dy + (z - X[j, 2]) * dz) / l2; u = min(max(t, 0.), 1.)
-                vx, vy, vz = x - X[j, 0] - dx * u, y - X[j, 1] - dy * u, z - X[j, 2] - dz * u; e = np.sqrt(vx * vx + vy * vy + vz * vz) - R[j] - (R[j + 1] - R[j]) * u
-                if e < m:
-                    m = e; s = A[j] + (A[j + 1] - A[j]) * u
-                    if t > 1 and j == deb[c + 1] - 2: s += (t - 1) * np.sqrt(l2)
-                    r[i, 0] = c; r[i, 1] = e; r[i, 2] = s
-                    r[i, 3] = vx * (D[j, 0] * (1 - u) + D[j + 1, 0] * u) + vy * (D[j, 1] * (1 - u) + D[j + 1, 1] * u) + vz * (D[j, 2] * (1 - u) + D[j + 1, 2] * u)
-                    r[i, 4] = vx * (L[j, 0] * (1 - u) + L[j + 1, 0] * u) + vy * (L[j, 1] * (1 - u) + L[j + 1, 1] * u) + vz * (L[j, 2] * (1 - u) + L[j + 1, 2] * u)
-    return r
 
 
 @njit(cache=True)
@@ -113,29 +97,18 @@ def lumiere(P, N, W):
 
 
 # ---------------------------------------------------------------- repères sur la main modelée
-class Reperes:
-    """Où sont les ongles, les jointures, les plis et les veines."""
+class Reperes(gants.Reperes):
+    """Où sont aussi les ongles, les veines, les tendons et les lignes de la main."""
     def __init__(s):
-        l = peau.lignes(); X, R, A, D, L = [], [], [], [], []; s.deb = [0]; s.fin, s.bout, s.J = [], [], []; s.poings, s.phalanges = [], []
-        for n in CHAINES:
-            x, r, a, j = l[n]; t = Q.unite(np.gradient(x, axis=0)); axe = Q.POSE_PEAU[n + '1'][:3, :3] @ np.array(Q.ARTICULATIONS[n + '2'][1]) * (-1 if n == 'Pouce' else 1); d = Q.unite(np.cross(t, axe)); X.append(x); R.append(r); A.append(a); D.append(d); L.append(np.cross(d, t)); s.deb.append(s.deb[-1] + len(x)); s.fin.append(a[-1]); s.bout.append(r[-1]); s.J.append([*j, 9.][:3] if n != 'Pouce' else [j[0], j[1], 9.])
-            dos = lambda q: np.array([np.interp(q, a, x[:, i] + d[:, i] * r) for i in range(3)])
-            if n != 'Pouce': s.poings.append(dos(j[0]))
-            s.phalanges += [(dos(q), f) for q, f in (((j[1], 1.), (j[2], .75)) if n != 'Pouce' else ((j[1], 1.),))]
-        s.X, s.R, s.A, s.D, s.L = (np.concatenate(v).astype(np.float64) for v in (X, R, A, D, L)); s.deb = np.array(s.deb); s.fin, s.bout, s.J = np.array(s.fin), np.array(s.bout), np.array(s.J); s.ongle = np.array([DEMI_ONGLE[n] for n in CHAINES])
-        s.y = np.arange(-2.2, .1, .01); s.palme = [peau.souple(s.y, PALME[:, 0], PALME[:, k]) for k in (1, 2, 3)]
+        super().__init__(); s.ongle = np.array([DEMI_ONGLE[n] for n in CHAINES])
         s.veines = [(courbe((-.10, -1.0), (-.085, -.8), (-.05, -.6), (-.045, -.42), (.01, -.2), (.03, -.06)), 1.), (courbe((-.052, -.60), (-.10, -.44), (-.13, -.28), (-.165, -.08)), .7), (courbe((.17, -1.3), (.12, -1.12), (.03, -.98), (-.08, -.9)), .85), (courbe((-.21, -1.3), (-.17, -1.1), (-.11, -.93)), .7)]
         s.tendons = [courbe((z * .28, -.62), (z * .62, -.38), (z * .95, -.1)) for z in (.27, .095, -.09, -.255)]
         s.lignes = [(courbe((-.35, -.07), (-.2, -.115), (-.03, -.09), (.11, .0)), 1.), (courbe((.31, -.13), (.14, -.15), (-.06, -.21), (-.25, -.31)), .9), (courbe((.31, -.15), (.17, -.2), (.06, -.32), (.03, -.46), (.05, -.57)), 1.)]
 
-    def corps(s, P):
-        """Place autour de la paume et de l'avant-bras : hauteur, cosinus (1 = dos, -1 = creux), écart au milieu du dos et du creux (stud)."""
-        y = P[:, 1]; dos, creux, demi = (np.interp(y, s.y, q) for q in s.palme); a = (P[:, 0] - (dos + creux) / 2) / ((dos - creux) / 2); b = (P[:, 2] - peau.MILIEU * np.clip((y + .6) / .5, 0, 1)) / demi; r = np.hypot(a, b) + 1e-6; return y, a / r, demi * np.arctan2(b, a), demi * np.arctan2(b, -a)
-
 
 def peau_ici(P, doigt, pouce, M):
     """Relief de la peau (stud) et tout ce que la couleur doit savoir. doigt, pouce = part de ces os dans chaque point."""
-    f = _doigts(P, M.X, M.R, M.A, M.D, M.L, M.deb); c = f[:, 0].astype(int); s, a, b = f[:, 2], f[:, 3], f[:, 4]; r = M.bout[c]; dos, creux = pas(a / r, .1, .7), pas(-a / r, .1, .7); tremble = bruit(P, 9, 2, g=3) - .5; J = M.J[c]; y, cs, wd, wp = M.corps(P); main = 1 - np.clip(doigt + pas(pouce, .55, .95), 0, 1)
+    f = M.doigts(P); c = f[:, 0].astype(int); s, a, b = f[:, 2], f[:, 3], f[:, 4]; r = M.bout[c]; dos, creux = pas(a / r, .1, .7), pas(-a / r, .1, .7); tremble = bruit(P, 9, 2, g=3) - .5; J = M.J[c]; y, cs, wd, wp = M.corps(P); main = 1 - np.clip(doigt + pas(pouce, .55, .95), 0, 1)
 
     # ongles : une plaque bombée, un bourrelet doux autour, un bord libre
     lo, la = M.ongle[c].T; u, v = (s - M.fin[c] + .004) / lo, b / la; n = np.where(u < 0, 2.5, 3.4); d = np.where(a > 0, ((np.abs(u) ** n + np.abs(v) ** n) ** (1 / n) - 1) * la, .2); plaque = pas(-d, -.0015, .0035); libre = plaque * pas(u, .72, .80); tour = trait(d - .012, .010) * pas(-u, -.75, -.25)
@@ -174,7 +147,34 @@ def toile_ici(P, s):
     return H + .0034 * piqure, dict(fil=fil, froisse=froisse, piqure=piqure, y=y, t=t)
 
 
+def ancre(x, y):
+    """Distance au dessin de l'ancre (négative dedans), pour un cercle de rayon 1 ; y vers le haut."""
+    seg = lambda ax, ay, bx, by, r: np.hypot(x - ax - (bx - ax) * (t := np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)), y - ay - (by - ay) * t) - r
+    x = np.abs(x); anneau = np.abs(np.hypot(x, y - .47) - .115) - .055; bras = np.where(y < .10, np.abs(np.hypot(x, y - .06) - .50) - .075, 9.)
+    patte = np.maximum.reduce([(x - .50) * .87 + (y - .33) * .49, (.50 - x) * .87 + (y - .33) * .49, .02 - y + .12 * (x - .5)]); r = np.minimum.reduce([anneau, seg(0, .33, 0, -.5, .07), seg(0, .18, .27, .18, .06), bras, patte]); return r
+
+
+def engrenage(x, y):
+    """Distance au dessin de l'engrenage (négative dedans), pour un cercle de rayon 1."""
+    r, a = np.hypot(x, y), np.arctan2(y, x); dent = pas(np.cos(8 * a), -.25, .25); return np.maximum(r - (.47 + .15 * dent), .20 - r)
+
+
+def gant_ici(P, s, M):
+    """Relief du gant : cuir souple, coutures sur les côtés, sangle et emblème."""
+    cote, q, f = M.cote(P); y, _, wd, _ = M.corps(P); bord = (cote + .30) * (.26 + (.12 - .26) * q); paume = pas(-bord, -.002, .003); bande = pas(gants.sangle(P), -.001, .003); t = gants.patte(P); rabat = pas(t, -.001, .003); nu = 1 - bande
+    froisse = bruit(np.stack([P[:, 0], y * 1.7, P[:, 2]], 1), 4.2, 3, g=9) - .5; grain = sillons(P, .024); H = .0060 * froisse * (1 - .6 * bande) - .00040 * grain * nu; joint = trait(bord, .0050) * nu; H -= .0046 * joint
+    v = (1 - q) * y + q * f[:, 2]; pique = np.maximum(trait(np.abs(bord) - .015, .0042) * pas(np.abs((v / .034) % 1 - .5), .10, .18) * nu, trait(t - .017, .0045) * pas(np.abs(((P[:, 1] + np.arctan2(P[:, 2], P[:, 0] - Q.POIGNET[0]) * .24) / .030) % 1 - .5), .10, .18)); H += .0022 * pique + .0030 * rabat - .0036 * trait(gants.sangle(P), .0055)
+    x0, y0, e = P[:, 2] - .012, P[:, 1] - gants.EMBLEME[0], gants.EMBLEME[1]; dos = P[:, 0] > .2; signes = {n: pas(-g(x0 / e, y0 / e) * e, -.0018, .0018) * dos for n, g in (('ancre', ancre), ('engrenage', engrenage))}
+    return H, dict(paume=paume, bande=bande, rabat=rabat, froisse=froisse, grain=grain, joint=joint, pique=pique, signes=signes)
+
+
 # ---------------------------------------------------------------- peinture
+def peindre_gant(p, L, e, s, m, t):
+    """Couleur et rugosité du gant : cuir lisse et un peu brillant, plus sombre dans la paume, emblème blanc."""
+    un = lambda h: np.repeat(hexa(h)[None], len(p), 0); lent = bruit(p, 2.6, 3, g=4) - .5; X = un(t['gant']) * (1 + .20 * m['froisse'] + .12 * lent)[:, None]; X = vers(X, t['paume'], .92 * m['paume']); X = vers(X, t['paume'], np.maximum(m['bande'] * (1 - m['rabat']), s == OURLET)); X = X * (1 - .42 * m['joint'] - .05 * m['grain'])[:, None]; X = vers(X, t['clair'], .75 * m['pique'])
+    signe = m['signes'][t['signe']]; X = vers(X, BLANC, .97 * signe); X = X * (1 - (1 - L) * .60)[:, None] * (.80 + .28 * e)[:, None]; return X, .33 + .14 * lent + .05 * m['grain'] + .10 * m['paume'] + .10 * signe + .12 * m['joint']
+
+
 def peindre_peau(p, L, e, m, M):
     """Couleur et rugosité de la peau."""
     X = np.repeat(hexa(TEINT)[None], len(p), 0); lent, vif = bruit(p, 2.3, 3, g=1), bruit(p, 7.5, 3, g=5); bras = pas(-m['y'], .7, 1.2) * m['main']
@@ -189,6 +189,7 @@ def peindre_peau(p, L, e, m, M):
     # ongle : rosé, demi-lune claire à la base, bord libre presque blanc
     o = vers(np.repeat(hexa(ONGLE)[None], len(p), 0), LUNULE, .75 * pas(-m['u'] - .30 * (m['b'] / m['r']) ** 2, .50, .66)); o = o * (1 + .06 * m['b'] / m['r'])[:, None]; o = vers(o, BORD_ONGLE, .9 * m['libre']); X = X + (o - X) * m['plaque'][:, None]; X = vers(X, PLI, .42 * trait(m['d'], .0055) * (m['s'] > 0))
     X = X * (1 - (1 - L)[:, None] * .82 * (1 - OMBRE)); X = X * (1 - (1 - np.array([.66, .47, .40])) * pas(-m['y'], 1.17, 1.275)[:, None])  # entre les doigts, puis dans l'ombre de la manche
+    X = X * (1 - (1 - np.array([.62, .46, .40])) * (np.exp(-np.maximum(gants.FIN_BRAS - .012 - p[:, 1], 0) / .030) * .8)[:, None])  # l'ombre de l'ourlet du gant
     X = X * (.84 + .22 * e)[:, None]; rug = .50 + .10 * m['grain'] + .10 * (vif - .5) - .05 * np.clip(k, 0, 1) + .08 * m['interieur'] + .12 * np.clip(m['plis'], 0, 1); return X, rug + (.33 - rug) * m['plaque']
 
 
@@ -212,11 +213,11 @@ def tangentes(P, N, F, uv):
 
 def main(dossier, T=2048):
     d = np.load(f'{dossier}/Mains.npz'); P, W, F, uv, S = d['P'].astype(float), d['W'], d['sommet'], d['uv'].astype(float), d['surface']; N = np.zeros_like(P); np.add.at(N, F.ravel(), d['N'].reshape(-1, 3)); N = Q.unite(N); E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1), axis=0)
-    ouverte = peau.plier(P, N, W, gestes.articuler((0, 0, 0)))[1]; e = lisser(np.clip(.5 + .5 * ouverte @ np.array([.62, 0, .78]), 0, 1), E, 12)[:, 0]; L = lisser(np.where(np.isin(np.arange(len(P)), F[S == PEAU]), lumiere(P, N, W), 1), E, 6)[:, 0]  # lumière prise main grande ouverte : elle suit la peau, quelle que soit la pose
+    ouverte = peau.plier(P, N, W, gestes.articuler((0, 0, 0)))[1]; e = lisser(np.clip(.5 + .5 * ouverte @ np.array([.62, 0, .78]), 0, 1), E, 12)[:, 0]; L = lisser(np.where(np.isin(np.arange(len(P)), F[np.isin(S, (PEAU, GANT, OURLET))]), lumiere(P, N, W), 1), E, 6)[:, 0]  # lumière prise main grande ouverte : elle suit la peau, quelle que soit la pose
     num = {k: i for i, k in enumerate(Q.OS)}; doigt = W[:, [num[k] for k in Q.OS if k.rstrip('123') in CHAINES[:4]]].sum(1); pouce = W[:, num['Pouce1']] + W[:, num['Pouce2']]; tg, sens = tangentes(P, d['N'], F, uv)
     r, s = toile(uv, np.concatenate([P[F], d['N'], np.stack([L, e, doigt, pouce], 1)[F], tg, np.repeat(sens[:, None, None], 3, 1)], 2).astype(np.float32), S.astype(np.int64), T); plein = s >= 0; f = np.flatnonzero(plein.ravel()); A = r.reshape(T * T, -1)[f]; sf = s.ravel()[f]; del r; print('TOILE', f'remplie {plein.mean():.0%}', flush=True)
     M = Reperes(); C = {t: np.zeros((len(f), 3), np.float32) for t in TENUES}; rug, met, R = np.full(len(f), .6, np.float32), np.zeros(len(f), np.float32), np.zeros((len(f), 3), np.float32); R[:, 2] = 1; pas_ = .0016
-    for quoi in (PEAU, (REVERS_, MANCHE), LAITON):
+    for quoi in (PEAU, (GANT, OURLET), (REVERS_, MANCHE), LAITON):
         tous = np.flatnonzero(np.isin(sf, quoi))
         for i in range(0, len(tous), 300000):
             q = tous[i:i + 300000]; a = A[q].astype(np.float64); p, n = a[:, :3], Q.unite(a[:, 3:6]); u = Q.unite(a[:, 10:13] - n * (a[:, 10:13] * n).sum(1, keepdims=True)); v = np.cross(n, u) * a[:, 13:14]
@@ -224,10 +225,10 @@ def main(dossier, T=2048):
                 x, rug[q], met[q] = peindre_laiton(p, n)
                 for t in TENUES: C[t][q] = x
                 continue
-            ici = (lambda x: peau_ici(x, a[:, 8], a[:, 9], M)) if quoi == PEAU else (lambda x: toile_ici(x, sf[q])); h, m = ici(p); pente = np.stack([(ici(p + g * pas_)[0] - h) / pas_ for g in (u, v)], 1); R[q] = Q.unite(np.concatenate([-pente, np.ones((len(q), 1))], 1))
+            gante = quoi == (GANT, OURLET); ici = (lambda x: peau_ici(x, a[:, 8], a[:, 9], M)) if quoi == PEAU else (lambda x: gant_ici(x, sf[q], M)) if gante else (lambda x: toile_ici(x, sf[q])); h, m = ici(p); pente = np.stack([(ici(p + g * pas_)[0] - h) / pas_ for g in (u, v)], 1); R[q] = Q.unite(np.concatenate([-pente, np.ones((len(q), 1))], 1))
             for t in TENUES:
                 if quoi == PEAU and t != 'Bleus': C[t][q] = x; continue
-                x, rug[q] = peindre_peau(p, a[:, 6], a[:, 7], m, M) if quoi == PEAU else peindre_toile(p, n, a[:, 7], sf[q], m, TENUES[t]); C[t][q] = x
+                x, rug[q] = peindre_peau(p, a[:, 6], a[:, 7], m, M) if quoi == PEAU else peindre_gant(p, a[:, 6], a[:, 7], sf[q], m, TENUES[t]) if gante else peindre_toile(p, n, a[:, 7], sf[q], m, TENUES[t]); C[t][q] = x
     proche = distance_transform_edt(~plein, return_distances=False, return_indices=True); etaler = lambda v, vide: (lambda im: (im.__setitem__(f, v), im.reshape(T, T, -1)[proche[0], proche[1]][::-1])[1])(np.full((T * T, v.shape[1]), vide, np.float32))  # les bords débordent : pas de liseré noir
     octets = lambda x: (np.clip(x, 0, 1) * 255 + .5).astype(np.uint8); m = Image.fromarray(octets(etaler(np.stack([np.ones(len(f)), rug, met], 1), 0))); n = Image.fromarray(np.rint(127 + 127 * etaler(R, 0)).clip(0, 255).astype(np.uint8)); print('RELIEF', 'pente moyenne', f'{np.degrees(np.arccos(R[:, 2])).mean():.1f}°', 'forte', f'{np.degrees(np.arccos(np.percentile(R[:, 2], 1))):.0f}°', flush=True)
     for t in TENUES: Image.fromarray(octets(etaler(C[t], 0))).save(f'{dossier}/Mains_{t}_c.jpg', quality=95, subsampling=0); m.save(f'{dossier}/Mains_{t}_m.jpg', quality=95, subsampling=0); n.save(f'{dossier}/Mains_{t}_n.png'); print('PEINT', t, flush=True)

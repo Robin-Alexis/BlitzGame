@@ -27,7 +27,8 @@ local function points(angle: number): { Path2DControlPoint }
 	return liste
 end
 
-function Anneau.neuf(parent: GuiObject, diametre: number, epaisseur: number, couleur: Color3): Anneau
+-- « piste » : le cercle sombre sur lequel il avance ; faux pour s'en passer.
+function Anneau.neuf(parent: GuiObject, diametre: number, epaisseur: number, couleur: Color3, piste: boolean?): Anneau
 	local function cercle(cote: number, enfants: { any }?): Frame
 		return Theme.groupe({
 			AnchorPoint = Theme.MILIEU,
@@ -36,8 +37,10 @@ function Anneau.neuf(parent: GuiObject, diametre: number, epaisseur: number, cou
 			Parent = parent,
 		}, enfants)
 	end
-	local piste = Theme.creer("UIStroke", { Thickness = epaisseur, Color = Theme.NUIT, Transparency = 0.45 })
-	cercle(diametre - epaisseur, { Theme.rond(), piste })
+	if piste ~= false then
+		local bord = Theme.creer("UIStroke", { Thickness = epaisseur, Color = Theme.ENCRE, Transparency = 0.45 })
+		cercle(diametre - epaisseur, { Theme.rond(), bord })
+	end
 	local arc = Theme.creer("Path2D", { Color3 = couleur, Thickness = epaisseur * 0.7, Parent = cercle(diametre) })
 	return { arc = arc, part = -1 }
 end

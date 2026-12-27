@@ -1,10 +1,21 @@
 --!strict
--- Les premières secondes après une apparition, personne ne peut être blessé (le bouclier vient des points de départ).
--- Celui qui tire y renonce.
+-- Les premières secondes après une apparition, personne ne peut être blessé. Celui qui tire y renonce.
+
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Annonces = require(script.Parent.Annonces)
+local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
 
 local Protection = {}
+
+-- À chaque apparition. Le bouclier ne se voit pas : celui de Roblox couvre le joueur d'étoiles.
+function Protection.donner(personnage: Model)
+	local bouclier = Instance.new("ForceField")
+	bouclier.Visible = false
+	bouclier.Parent = personnage
+	Debris:AddItem(bouclier, Regles.PROTECTION)
+end
 
 local function bouclier(racine: BasePart): Instance?
 	local personnage = racine.Parent

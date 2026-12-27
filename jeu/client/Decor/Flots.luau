@@ -49,12 +49,12 @@ local function ajouter(objet: Instance)
 	end
 end
 
-function Flots.demarrer()
-	local carte = workspace:WaitForChild("Carte")
+function Flots.dresser(carte: Instance)
+	for _, liste in { flotteurs, volants, nuages, ailes } :: { { any } } do
+		table.clear(liste)
+	end
 	for _, nom in { "Objets", "Alentours" } do
-		local dossier = carte:WaitForChild(nom)
-		dossier.ChildAdded:Connect(ajouter)
-		for _, objet in dossier:GetChildren() do
+		for _, objet in (carte :: any)[nom]:GetChildren() do
 			ajouter(objet)
 		end
 	end

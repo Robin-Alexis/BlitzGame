@@ -9,32 +9,20 @@ CODE="partage simulation serveur client premier atelier/code atelier/chantier at
 JOURNAUX=construction/journaux
 mkdir -p "$JOURNAUX"
 
-le_jeu() {
-	rojo build default.project.json --output construction/Pagaille.rbxl
-}
-
-# Une place d'essai par map, avec les modèles bruts : atelier.project.json, où seul change le nom de la map.
-place() { # place <Map> <TITRE>
-	sed -e 's|"$path": "|&../|' -e "s|PortBoulon|$1|" -e "s|PORT-BOULON|$2|" atelier.project.json >"construction/$1.project.json"
-	rojo build "construction/$1.project.json" --output "construction/Pagaille_$1.rbxl"
-}
-
 types() {
-	rojo sourcemap atelier.project.json --output construction/sourcemap.json
+	rojo sourcemap default.project.json --output construction/sourcemap.json
 	# shellcheck disable=SC2086 # CODE est une liste de dossiers
 	luau-lsp analyze --platform=roblox --sourcemap=construction/sourcemap.json --definitions=@roblox=types/globalTypes.None.d.luau $CODE
 }
 
-controles="jeu PortBoulon FortFracas stylua selene types"
+controles="place stylua selene types"
 rm -f "$JOURNAUX"/*
 lancer() { # lancer <nom> <commande...> : en arrière-plan ; <nom>.ok dit que tout s'est bien passé
 	nom=$1
 	shift
 	{ "$@" >"$JOURNAUX/$nom.txt" 2>&1 && : >"$JOURNAUX/$nom.ok"; } &
 }
-lancer jeu le_jeu
-lancer PortBoulon place PortBoulon PORT-BOULON
-lancer FortFracas place FortFracas FORT-FRACAS
+lancer place rojo build default.project.json --output construction/Pagaille.rbxl
 # shellcheck disable=SC2086
 lancer stylua stylua --check $CODE
 # shellcheck disable=SC2086
@@ -48,7 +36,7 @@ for nom in $controles; do
 		echo "bon   $nom"
 	else
 		echo "RATÉ  $nom" >&2
-		cat "$JOURNAUX/$nom.txt" >&2
+		sort -u "$JOURNAUX/$nom.txt" >&2 # une même erreur revient pour chaque fichier qui la lit
 		rates=1
 	fi
 done

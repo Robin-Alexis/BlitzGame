@@ -1,35 +1,41 @@
 --!strict
--- Le tableau des scores : les deux équipes côte à côte, celle du joueur à gauche. Il s'ouvre avec Tab, ou en touchant le
--- chrono, et revient tout seul entre deux manches sous l'annonce du résultat. Il remplace la liste de Roblox.
+-- Le tableau des scores : les deux équipes côte à côte, celle du joueur à gauche ; ou un seul classement, quand chacun
+-- joue pour soi. Il s'ouvre avec Tab, ou en touchant le chrono ; entre deux manches, il accompagne l'écran de fin
+-- (Ecrans/Fin) sous l'annonce du résultat. Il remplace la liste de Roblox.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Camp = require(script.Parent.Parent.Camp)
-local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
-local Icones = require(script.Parent.Icones)
+local Compteur = require(script.Parent.Parent.Compteur)
+local Dessin = require(script.Parent.Dessin)
 local Manche = require(ReplicatedStorage.Partage.Manche)
+local Modes = require(ReplicatedStorage.Partage.Configuration.Modes)
 local Mouvement = require(script.Parent.Mouvement)
 local Theme = require(script.Parent.Theme)
 
-local LARGEUR, ENTETE, RANGEE = 590, 92, 54
+local LARGEUR, MARGE = 620, 22
+local PLAQUE = 88 -- hauteur du bandeau de l'équipe
+local PREMIERE, RANGEE, PAS = 148, 50, 56 -- rangées : la première, leur hauteur, de l'une à l'autre
 local RANGEES, MINIMUM = 8, 4 -- par équipe : au plus, et même vides
 local BATTEMENT = 0.2 -- secondes entre deux relectures
+local PLAQUES = { Bleus = "Bouton_Bleu", Rouges = "Bouton_Rouge" } -- ou sombre, pour un classement
+local PERDU = Color3.fromHex("FF8468")
 -- « place » : du bord droit du volet à celui de la colonne
 type Colonne = { titre: string, attribut: string, place: number }
 local COLONNES: { Colonne } = {
-	{ titre = "Élim.", attribut = Attributs.ELIMINATIONS, place = -262 },
-	{ titre = "Morts", attribut = Attributs.MORTS, place = -160 },
-	{ titre = "XP", attribut = Attributs.POINTS, place = -24 },
+	{ titre = "Élim.", attribut = Attributs.ELIMINATIONS, place = -272 },
+	{ titre = "Morts", attribut = Attributs.MORTS, place = -168 },
+	{ titre = "Points", attribut = Attributs.POINTS, place = -38 },
 }
 
 type Ligne = { cadre: Frame, portrait: ImageLabel, nom: TextLabel, valeurs: { TextLabel }, joueur: Player? }
 type Volet = {
-	cadre: Frame,
-	equipe: string,
-	entete: Frame,
-	emblemes: { [string]: Frame },
+	cadre: ImageLabel,
+	titre: string,
+	plaque: ImageLabel,
+	ecu: ImageLabel,
 	nom: TextLabel,
 	score: TextLabel,
 	lignes: { Ligne },
@@ -48,97 +54,93 @@ local attente = 0
 
 local function construireLigne(parent: Instance, rang: number): Ligne
 	local cadre = Theme.creer("Frame", {
-		Position = UDim2.fromOffset(10, ENTETE + 38 + (rang - 1) * (RANGEE + 6)),
-		Size = UDim2.new(1, -20, 0, RANGEE),
-		BackgroundColor3 = Theme.BLANC,
+		Position = UDim2.fromOffset(MARGE, PREMIERE + (rang - 1) * PAS),
+		Size = UDim2.new(1, -2 * MARGE, 0, RANGEE),
+		BackgroundColor3 = Theme.OMBRE,
 		Visible = false,
-		ZIndex = 3,
+		ZIndex = 2,
 		Parent = parent,
-	}, { Theme.coin(14) })
+	}, { Theme.coin(6) })
 	local portrait = Theme.creer("ImageLabel", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 8, 0.5, 0),
-		Size = UDim2.fromOffset(42, 42),
-		BackgroundColor3 = Theme.BRUME,
+		Position = UDim2.new(0, 6, 0.5, 0),
+		Size = UDim2.fromOffset(40, 40),
+		BackgroundColor3 = Theme.SABLE,
 		Parent = cadre,
-	}, { Theme.rond(), Theme.trait(2.5) })
+	}, { Theme.coin(5), Theme.trait(2) })
 	local nom = Theme.texte({
-		Position = UDim2.fromOffset(62, 0),
-		Size = UDim2.new(1, -370, 1, 0),
-		TextSize = 28,
+		Position = UDim2.fromOffset(60, 0),
+		Size = UDim2.new(1, -372, 1, 0),
+		TextSize = 26,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = cadre,
-	}, 3)
+	}, 2)
 	local valeurs = {}
 	for i, colonne in COLONNES do
-		valeurs[i] = Theme.texte({
+		valeurs[i] = Theme.titre({
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, colonne.place + 10, 0, 0),
+			Position = UDim2.new(1, colonne.place + MARGE, 0, 2),
 			Size = UDim2.new(0, 110, 1, 0),
-			TextSize = 28,
+			TextSize = 27,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Parent = cadre,
-		}, 3)
+		}, 2.5)
 	end
 	return { cadre = cadre, portrait = portrait, nom = nom, valeurs = valeurs, joueur = nil }
 end
 
-local function construireVolet(sens: number): Volet
-	local cadre = Theme.panneau({
-		Name = if sens < 0 then "Gauche" else "Droite",
-		AnchorPoint = Vector2.new(if sens < 0 then 1 else 0, 0),
-		Position = UDim2.new(0.5, sens * 5, 0.5, -220),
-		BackgroundTransparency = 0.12,
+local function construireVolet(nom: string): Volet
+	local cadre = Dessin.neuf("Toile", {
+		Name = nom,
 		Parent = voile,
-	}, 24)
-	local entete = Theme.creer("Frame", {
-		Size = UDim2.new(1, 0, 0, ENTETE),
-		ZIndex = 3,
+	})
+	local plaque = Dessin.neuf(PLAQUES.Bleus, {
+		Position = UDim2.fromOffset(14, 14),
+		Size = UDim2.new(1, -28, 0, PLAQUE),
+		ZIndex = 2,
 		Parent = cadre,
-	}, { Theme.coin(24) })
-	Theme.reflet(entete, 6, 18, 0.28)
-	local support = Theme.groupe({
-		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0, 56, 0.5, 0),
-		Size = UDim2.fromOffset(84, 84),
-		ZIndex = 3,
-		Parent = entete,
 	})
 	local volet: Volet = {
 		cadre = cadre,
-		equipe = "",
-		entete = entete,
-		emblemes = { Bleus = Icones.embleme(support, "Bleus", 84), Rouges = Icones.embleme(support, "Rouges", 84) },
-		nom = Theme.texte({
-			Position = UDim2.fromOffset(116, 0),
-			Size = UDim2.new(1, -230, 1, 0),
+		titre = "",
+		plaque = plaque,
+		ecu = Dessin.neuf("Embleme_Bleus", {
+			AnchorPoint = Theme.MILIEU,
+			Position = UDim2.new(0, 62, 0.5, -6),
+			Size = UDim2.fromOffset(137, 115),
+			ZIndex = 3,
+			Parent = plaque,
+		}),
+		nom = Theme.titre({
+			Position = UDim2.fromOffset(140, 0),
+			Size = UDim2.new(1, -280, 1, -6),
 			TextSize = 44,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 3,
-			Parent = entete,
+			Parent = plaque,
 		}, 4),
-		score = Theme.texte({
+		score = Theme.titre({
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -26, 0, 0),
-			Size = UDim2.new(0, 130, 1, 0),
-			TextSize = 62,
+			Position = UDim2.new(1, -28, 0, 0),
+			Size = UDim2.new(0, 130, 1, -6),
+			TextSize = 60,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 3,
-			Parent = entete,
-		}, 5),
+			Parent = plaque,
+		}, 4),
 		lignes = {},
 	}
 	for _, colonne in COLONNES do
 		Theme.texte({
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, colonne.place, 0, ENTETE + 6),
+			Position = UDim2.new(1, colonne.place, 0, PREMIERE - 34),
 			Size = UDim2.fromOffset(110, 28),
 			Text = colonne.titre,
-			TextColor3 = Theme.BRUME,
-			TextSize = 22,
+			TextColor3 = Theme.SABLE,
+			TextSize = 21,
 			TextXAlignment = Enum.TextXAlignment.Right,
-			ZIndex = 3,
+			ZIndex = 2,
 			Parent = cadre,
 		}, 2)
 	end
@@ -152,35 +154,33 @@ function Tableau.construire(parent: Instance)
 	voile = Theme.creer("Frame", {
 		Name = "Tableau",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.NOIR,
+		BackgroundColor3 = Theme.ENCRE,
 		BackgroundTransparency = 0.45,
 		Visible = false,
 		ZIndex = 20,
 		Parent = parent,
 	})
-	volets = { construireVolet(-1), construireVolet(1) }
+	volets = { construireVolet("Gauche"), construireVolet("Droite") }
 	tailleTitre = Theme.creer("UIScale", {})
-	titre = Theme.texte({
+	titre = Theme.titre({
 		Name = "Resultat",
 		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0.5, 0, 0.5, -326),
-		Size = UDim2.fromOffset(1200, 130),
-		FontFace = Theme.AFFICHE,
-		TextSize = 118,
+		Position = UDim2.new(0.5, 0, 0.5, -344),
+		Size = UDim2.fromOffset(1200, 140),
+		TextSize = 124,
 		ZIndex = 3,
 		Parent = voile,
-	}, 8)
+	}, 7)
 	tailleTitre.Parent = titre
 	suite = Theme.texte({
 		Name = "Suite",
 		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0.5, 0, 0.5, -252),
+		Position = UDim2.new(0.5, 0, 0.5, -262),
 		Size = UDim2.fromOffset(900, 40),
-		TextColor3 = Theme.BRUME,
-		TextSize = 32,
+		TextSize = 29,
 		ZIndex = 3,
 		Parent = voile,
-	}, 4)
+	}, 3)
 end
 
 function Tableau.maintenir(visible: boolean)
@@ -193,94 +193,114 @@ function Tableau.basculer()
 	attente = 0
 end
 
-local function compteur(joueur: Player, attribut: string): number
-	local valeur = joueur:GetAttribute(attribut)
-	return if type(valeur) == "number" then valeur else 0
-end
-
-local function membres(equipe: string): { Player }
+-- Les joueurs d'une équipe, ou tous, du meilleur au moins bon.
+local function classer(equipe: string?): { Player }
+	local premier = if equipe then Attributs.POINTS else Attributs.ELIMINATIONS
 	local liste = {}
 	for _, joueur in Players:GetPlayers() do
-		if joueur.Team and joueur.Team.Name == equipe then
+		if equipe == nil or (joueur.Team and joueur.Team.Name == equipe) then
 			table.insert(liste, joueur)
 		end
 	end
 	table.sort(liste, function(a, b)
-		local pa, pb = compteur(a, Attributs.POINTS), compteur(b, Attributs.POINTS)
+		local pa, pb = Compteur(a, premier), Compteur(b, premier)
 		return if pa ~= pb then pa > pb else a.Name < b.Name
 	end)
 	return liste
 end
 
-local function remplirLigne(ligne: Ligne, joueur: Player?, equipe: Equipes.Equipe)
+local function remplirLigne(ligne: Ligne, joueur: Player?)
 	ligne.cadre.Visible = joueur ~= nil
 	if joueur == nil then
 		return
 	end
-	local moi = joueur == Players.LocalPlayer
 	if ligne.joueur ~= joueur then
 		ligne.joueur = joueur
 		ligne.nom.Text = joueur.DisplayName
 		ligne.portrait.Image = `rbxthumb://type=AvatarHeadShot&id={joueur.UserId}&w=150&h=150`
 	end
-	ligne.cadre.BackgroundColor3 = if moi then equipe.vif else Theme.BLANC
-	ligne.cadre.BackgroundTransparency = if moi then 0.25 else 0.9
+	local moi = joueur == Players.LocalPlayer
+	ligne.cadre.BackgroundColor3 = if moi then Theme.JAUNE else Theme.OMBRE
+	ligne.cadre.BackgroundTransparency = if moi then 0.35 else 0.5
 	for i, colonne in COLONNES do
-		ligne.valeurs[i].Text = Theme.nombre(compteur(joueur, colonne.attribut))
+		ligne.valeurs[i].Text = Theme.nombre(Compteur(joueur, colonne.attribut))
 	end
 end
 
--- Rend le nombre de joueurs de l'équipe.
-local function remplir(volet: Volet, equipe: Equipes.Equipe, score: number): number
-	if volet.equipe ~= equipe.nom then
-		volet.equipe = equipe.nom
-		volet.nom.Text = equipe.nom
-		volet.entete.BackgroundColor3 = equipe.vif
-		for nom, embleme in volet.emblemes do
-			embleme.Visible = nom == equipe.nom
+-- « equipe » : nil pour un classement de tous. Le volet montre la liste à partir du rang « debut ».
+local function remplir(volet: Volet, equipe: string?, score: number, liste: { Player }, debut: number)
+	local nouveau = equipe or "Classement"
+	if volet.titre ~= nouveau then
+		volet.titre, volet.nom.Text = nouveau, nouveau
+		Dessin.changer(volet.plaque, if equipe then PLAQUES[equipe] else "Bouton_Sombre")
+		volet.ecu.Visible, volet.score.Visible = equipe ~= nil, equipe ~= nil
+		if equipe then
+			Dessin.changer(volet.ecu, `Embleme_{equipe}`)
 		end
 	end
 	volet.score.Text = tostring(score)
-	local liste = membres(equipe.nom)
 	for rang, ligne in volet.lignes do
-		remplirLigne(ligne, liste[rang], equipe)
+		remplirLigne(ligne, liste[debut + rang - 1])
 	end
-	return #liste
 end
 
-local function annoncer(etat: Manche.Etat, mienne: string, dt: number)
+-- Donne sa place à chaque volet : côte à côte, ou le premier seul au milieu.
+local function ranger(deux: boolean, plus: number)
+	local hauteur = PREMIERE + math.clamp(plus, MINIMUM, RANGEES) * PAS + 16
+	for i, volet in volets do
+		local x = if deux then (if i == 1 then -LARGEUR - 6 else 6) else -LARGEUR / 2
+		volet.cadre.Visible = deux or i == 1
+		volet.cadre.Position = UDim2.new(0.5, x, 0.5, -230)
+		volet.cadre.Size = UDim2.fromOffset(LARGEUR, hauteur)
+	end
+end
+
+local function relire(etat: Manche.Etat, equipes: boolean)
+	if not equipes then
+		local tous = classer()
+		remplir(volets[1], nil, 0, tous, 1)
+		remplir(volets[2], nil, 0, tous, RANGEES + 1)
+		ranger(#tous > RANGEES, #tous)
+		return
+	end
+	local mienne = Camp.mien()
+	local nous, eux = classer(mienne.nom), classer(mienne.adverse)
+	remplir(volets[1], mienne.nom, etat.scores[mienne.nom], nous, 1)
+	remplir(volets[2], mienne.adverse, etat.scores[mienne.adverse], eux, 1)
+	ranger(true, math.max(#nous, #eux))
+end
+
+-- Le résultat, vu du joueur : son titre, et la couleur qui va avec.
+local function verdict(etat: Manche.Etat, equipes: boolean): (string, Color3)
+	local gagnant = etat.gagnant
+	if gagnant == "" then
+		return "Égalité", Theme.CREME
+	elseif gagnant == (if equipes then Camp.mien().nom else tostring(Players.LocalPlayer.UserId)) then
+		return "Victoire", Theme.JAUNE
+	end
+	return "Défaite", PERDU
+end
+
+local function annoncer(etat: Manche.Etat, equipes: boolean, dt: number)
 	local fini = etat.phase == Manche.RESULTAT
 	ageResultat = if fini then ageResultat + dt else 0
 	titre.Visible, suite.Visible = fini, fini
-	if not fini then
-		return
+	if fini then
+		titre.Text, titre.TextColor3 = verdict(etat, equipes)
+		tailleTitre.Scale = Mouvement.arrivee(ageResultat, 0.35)
+		suite.Text = `Prochaine manche dans {math.max(0, math.ceil(etat.fin - workspace:GetServerTimeNow()))}`
 	end
-	if etat.gagnant == "" then
-		titre.Text, titre.TextColor3 = "ÉGALITÉ !", Theme.BLANC
-	elseif etat.gagnant == mienne then
-		titre.Text, titre.TextColor3 = "VICTOIRE !", Theme.JAUNE
-	else
-		titre.Text, titre.TextColor3 = "DÉFAITE…", Color3.fromHex("FF8A7A")
-	end
-	tailleTitre.Scale = Mouvement.arrivee(ageResultat, 0.35)
-	local reste = math.max(0, math.ceil(etat.fin - workspace:GetServerTimeNow()))
-	suite.Text = `Prochaine manche dans {reste}`
 end
 
-function Tableau.avancer(etat: Manche.Etat, dt: number)
-	voile.Visible = maintenu or fige or etat.phase == Manche.RESULTAT
-	local mienne = Camp.mien()
-	annoncer(etat, mienne.nom, dt)
+-- « fin » : l'écran de fin est ouvert.
+function Tableau.avancer(etat: Manche.Etat, fin: boolean, dt: number)
+	voile.Visible = maintenu or fige or fin
+	local equipes = Modes.parId[etat.mode].equipes
+	annoncer(etat, equipes, dt)
 	attente -= dt
 	if voile.Visible and attente <= 0 then
 		attente = BATTEMENT
-		local adverse = Equipes[mienne.adverse]
-		local nous = remplir(volets[1], mienne, etat.scores[mienne.nom])
-		local eux = remplir(volets[2], adverse, etat.scores[adverse.nom])
-		local rangees = math.clamp(math.max(nous, eux), MINIMUM, RANGEES)
-		for _, volet in volets do
-			volet.cadre.Size = UDim2.fromOffset(LARGEUR, ENTETE + 48 + rangees * (RANGEE + 6))
-		end
+		relire(etat, equipes)
 	end
 end
 

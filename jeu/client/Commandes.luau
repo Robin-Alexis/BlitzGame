@@ -1,18 +1,22 @@
 --!strict
--- Choix de l'arme et touches propres à l'affichage (menu, scores, style). Les actions de jeu — tirer, viser, recharger… —
+-- Choix de l'arme et touches propres à l'affichage (écrans, scores, style). Les actions de jeu — tirer, viser, recharger… —
 -- sont dans Simulation : elles passent par le serveur.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Chargeurs = require(ReplicatedStorage.Simulation.Chargeurs)
+local Classes = require(ReplicatedStorage.Partage.Configuration.Classes)
 local Combat = require(ReplicatedStorage.Simulation.Combat)
+local Equipement = require(ReplicatedStorage.Partage.Equipement)
 local Simulation = require(ReplicatedStorage.Simulation)
 local Suivi = require(script.Parent.Suivi)
 local Visee = require(script.Parent.Visee)
 local Vue = require(script.Parent.Vue)
 
--- Une touche par groupe d'armes ; appuyer de nouveau passe à l'arme suivante du groupe.
+-- Les chiffres du clavier. En partie : l'arme principale, la seconde, celle d'un colis. Au stand de tir, où l'on a tout :
+-- un groupe d'armes chacun ; appuyer de nouveau passe à la suivante du groupe.
 local GROUPES = { "Soldat", "Mitrailleur", "Medecin", "Sniper", "Furtif", "Demolisseur", "Ingenieur", "Hiver" }
 local CHIFFRES = {
 	Enum.KeyCode.One,
@@ -24,18 +28,21 @@ local CHIFFRES = {
 	Enum.KeyCode.Seven,
 	Enum.KeyCode.Eight,
 }
--- Actions de jeu suspendues pendant que le menu est ouvert
-local SUSPENDUES = { "TirerAction", "ViserAction", "FrapperAction" }
+local PORTEES = 3 -- armes qu'on peut avoir sur soi en partie
+-- Actions de jeu suspendues pendant qu'un écran est ouvert
+local SUSPENDUES = { "TirerAction", "ViserAction", "FrapperAction", "ObjetAction", "PouvoirAction" }
 
 -- Ce que l'interface veut savoir
-export type Rappels = { menu: (ouvert: boolean) -> (), scores: (visibles: boolean) -> () }
+export type Rappels = {
+	equipement: () -> (), -- le joueur veut voir ses classes et ses armes
+	pause: () -> (),
+	scores: (visibles: boolean) -> (),
+}
 
 local Commandes = {}
 
-Commandes.GROUPES = GROUPES
-
-local ouvert = false
-local rappels: Rappels? = nil
+local suspendu = false -- un écran est ouvert
+local porteur: BasePart? = nil -- la racine du joueur
 local derniere: string? = nil -- arme tenue avant celle-ci
 local actuelle: string? = nil
 local fixe = false -- derrière une mitrailleuse sur pied, on ne change pas d'arme : on la lâche d'abord
@@ -53,27 +60,45 @@ local function programmer(nom: string, valeur: any)
 	end
 end
 
+----------------------------------------------------------------------
+-- L'arme en main
+----------------------------------------------------------------------
+-- Les armes que porte le joueur : la principale, la seconde, puis celle d'un colis ; au stand de tir, toutes.
+function Commandes.armes(): { string }
+	local liste = {}
+	if porteur then
+		for numero, id in Armes.ORDRE do
+			if Chargeurs.lire(porteur, numero) then
+				table.insert(liste, id)
+			end
+		end
+	end
+	if #liste <= PORTEES then
+		local fiche = Classes[Equipement.classe(Players.LocalPlayer)]
+		local function rang(id: string): number
+			return if table.find(fiche.principales, id) then 1 elseif table.find(fiche.secondes, id) then 2 else 3
+		end
+		table.sort(liste, function(a, b)
+			return rang(a) < rang(b)
+		end)
+	end
+	return liste
+end
+
 function Commandes.choisir(id: string)
 	programmer("ArmeAction", Armes.parId[id].numero / Combat.PAS_DE_CHOIX)
 end
 
--- Tient ou relâche une action de jeu depuis un bouton de l'écran.
-function Commandes.presser(nom: string, tenue: boolean)
-	programmer(nom, tenue)
-end
-
--- Arme située « pas » rangs plus loin dans l'armurerie.
+-- L'arme portée « pas » rangs plus loin.
 function Commandes.defiler(pas: number)
-	local arme = if actuelle and not fixe then Armes.parId[actuelle] else nil
-	if arme then
-		Commandes.choisir(Armes.ORDRE[(arme.numero - 1 + pas) % #Armes.ORDRE + 1])
+	local liste = Commandes.armes()
+	local rang = if actuelle then table.find(liste, actuelle) else nil
+	if rang and not fixe then
+		Commandes.choisir(liste[(rang - 1 + pas) % #liste + 1])
 	end
 end
 
 local function choisirGroupe(groupe: string)
-	if fixe then
-		return
-	end
 	local premiere: string? = nil
 	local passee = false
 	for _, id in Armes.ORDRE do
@@ -91,26 +116,48 @@ local function choisirGroupe(groupe: string)
 	end
 end
 
+local function chiffre(rang: number)
+	local liste = Commandes.armes()
+	if fixe then
+		return
+	elseif #liste > PORTEES then
+		choisirGroupe(GROUPES[rang])
+	elseif liste[rang] then
+		Commandes.choisir(liste[rang])
+	end
+end
+
+-- Retient l'arme d'avant, pour y revenir d'une touche.
+function Commandes.avancer(suivi: Suivi.Suivi?)
+	porteur = if suivi then suivi.racine else nil
+	fixe = suivi ~= nil and suivi.poste ~= nil
+	if suivi and suivi.arme.id ~= actuelle and suivi.arme.id ~= Armes.SUR_PIED then
+		derniere, actuelle = actuelle, suivi.arme.id
+	end
+end
+
+----------------------------------------------------------------------
+-- Les actions de jeu
+----------------------------------------------------------------------
+-- Tient ou relâche une action de jeu depuis un bouton de l'écran.
+function Commandes.presser(nom: string, tenue: boolean)
+	programmer(nom, tenue)
+end
+
 -- La détente est-elle enfoncée ? (pour l'affichage et les sons : c'est la simulation qui tire)
 function Commandes.detente(): boolean
 	local tirer = action("TirerAction")
 	return tirer ~= nil and tirer.Enabled and tirer:GetState() == true
 end
 
-function Commandes.menuOuvert(): boolean
-	return ouvert
-end
-
-function Commandes.basculerMenu(voulu: boolean?)
-	ouvert = if voulu == nil then not ouvert else voulu
+-- Un écran s'ouvre ou se ferme : le clic qui choisit un bouton ne doit pas tirer.
+function Commandes.suspendre(oui: boolean)
+	suspendu = oui
 	for _, nom in SUSPENDUES do
 		local suspendue = action(nom)
 		if suspendue then
-			suspendue.Enabled = not ouvert
+			suspendue.Enabled = not oui
 		end
-	end
-	if rappels then
-		rappels.menu(ouvert)
 	end
 end
 
@@ -119,16 +166,7 @@ function Commandes.basculerStyle()
 	Vue.changerStyle(Vue.STYLES[rang % #Vue.STYLES + 1])
 end
 
--- Retient l'arme d'avant, pour y revenir d'une touche.
-function Commandes.avancer(suivi: Suivi.Suivi?)
-	fixe = suivi ~= nil and suivi.poste ~= nil
-	if suivi and suivi.arme.id ~= actuelle and suivi.arme.id ~= Armes.SUR_PIED then
-		derniere, actuelle = actuelle, suivi.arme.id
-	end
-end
-
 function Commandes.demarrer(quand: Rappels)
-	rappels = quand
 	local contexte = Instance.new("InputContext")
 	contexte.Name = "Affichage"
 
@@ -148,9 +186,8 @@ function Commandes.demarrer(quand: Rappels)
 		nouvelle.Parent = contexte
 	end
 
-	touche("Armurerie", { Enum.KeyCode.B, Enum.KeyCode.ButtonSelect }, function()
-		Commandes.basculerMenu()
-	end)
+	touche("Equipement", { Enum.KeyCode.B }, quand.equipement)
+	touche("Pause", { Enum.KeyCode.M, Enum.KeyCode.ButtonSelect }, quand.pause)
 	touche("Scores", { Enum.KeyCode.Tab, Enum.KeyCode.DPadDown }, function()
 		quand.scores(true)
 	end, function()
@@ -158,8 +195,10 @@ function Commandes.demarrer(quand: Rappels)
 	end)
 	touche("Style", { Enum.KeyCode.T, Enum.KeyCode.DPadUp }, Commandes.basculerStyle)
 	touche("Derniere", { Enum.KeyCode.Q, Enum.KeyCode.ButtonY }, function()
-		if derniere and not fixe then
+		if derniere and not fixe and table.find(Commandes.armes(), derniere) then
 			Commandes.choisir(derniere)
+		else
+			Commandes.defiler(1)
 		end
 	end)
 	touche("Suivante", { Enum.KeyCode.DPadRight }, function()
@@ -168,9 +207,9 @@ function Commandes.demarrer(quand: Rappels)
 	touche("Precedente", { Enum.KeyCode.DPadLeft }, function()
 		Commandes.defiler(-1)
 	end)
-	for rang, groupe in GROUPES do
-		touche(`Groupe{rang}`, { CHIFFRES[rang] }, function()
-			choisirGroupe(groupe)
+	for rang, code in CHIFFRES do
+		touche(`Chiffre{rang}`, { code }, function()
+			chiffre(rang)
 		end)
 	end
 
@@ -181,7 +220,7 @@ function Commandes.demarrer(quand: Rappels)
 	cran.KeyCode = Enum.KeyCode.MouseWheel
 	cran.Parent = molette
 	molette.StateChanged:Connect(function(valeur: number)
-		if valeur == 0 or ouvert then
+		if valeur == 0 or suspendu then
 			return
 		elseif Visee.lunette() then
 			Visee.grossir(math.sign(valeur))

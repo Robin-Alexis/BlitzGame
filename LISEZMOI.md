@@ -1,6 +1,6 @@
 # Mode d'emploi
 
-> **Le jeu actuel (Pagaille : deux maps et 30 armes) est plus bas, dans « Tester le jeu ».** Juste en dessous, c'est la première version, avec ses 19 armes.
+> **Le jeu actuel (Pagaille : deux maps, 7 classes et 30 armes) est plus bas, dans « Tester le jeu ».** Juste en dessous, c'est la première version, avec ses 19 armes.
 
 **Il faut un ordinateur avec Roblox Studio.**
 
@@ -25,9 +25,9 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 
 ## Tester le jeu
 
-1. Ouvre `jeu/Pagaille_Fort-Fracas.rbxl` ou `jeu/Pagaille_Port-Boulon.rbxl`, puis appuie sur **Jouer** (F5).
-2. Attends une petite minute : la map et les armes se fabriquent, une barre avance à l'écran.
-3. Tu arrives dans ta base. Des mannequins remplacent les adversaires, en ville comme au stand de tir.
+1. Ouvre `jeu/Pagaille.rbxl`, puis appuie sur **Jouer** (F5).
+2. Les menus arrivent en quelques secondes. Choisis ta classe, ta map et ton mode ; la map se monte pendant ce temps.
+3. Appuie sur **Jouer** : tu arrives dans ta base. Seul, tu changes de map ou de mode quand tu veux ; à plusieurs, c'est un vote pour la manche suivante. Des mannequins t'attendent au stand de tir.
 
 | Touche | Action |
 |---|---|
@@ -37,20 +37,17 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 | Maj | Courir |
 | Molette, ou 1 à 8 | Changer d'arme, ou aller droit à une classe |
 | A (Q en QWERTY) | Reprendre l'arme d'avant |
-| B | Armurerie : toutes les armes |
+| C | Pouvoir de ta classe |
+| F | Se servir de l'objet trouvé dans une caisse |
+| B | Changer d'équipement ; au stand de tir, toutes les armes |
+| M | Pause : classe, camp, map, mode |
 | T | Style doré |
 | Tab | Scores |
 | E | Entrer au stand de tir, ou en sortir : la porte au panneau rouge, au bout de la cour. À Fort-Fracas, prendre ou lâcher une mitrailleuse |
 
-**Voir la map sans jouer** : dans la barre de commande de Studio, cette ligne, puis une vingtaine de secondes d'attente.
+**Après un changement dans `jeu/`** : dans Git Bash, `sh jeu/verifier.sh` contrôle le code et reconstruit le jeu, à ouvrir dans `jeu/construction/Pagaille.rbxl`.
 
-```lua
-require(game.ServerStorage.Chantier).batir()
-```
-
-**Après un changement dans `jeu/`** : dans Git Bash, `sh jeu/verifier.sh` contrôle le code et reconstruit les deux maps, à ouvrir dans `jeu/construction/` (`Pagaille_FortFracas.rbxl` et `Pagaille_PortBoulon.rbxl`).
-
-**Lancer les tests** (84 à Fort-Fracas, 76 à Port-Boulon) : pendant une partie, vue Serveur, dans la barre de commande. Le résultat s'affiche dans la fenêtre Sortie.
+**Lancer les tests** (91 à Fort-Fracas) : pendant une partie, vue Serveur, dans la barre de commande. Le résultat s'affiche dans la fenêtre Sortie.
 
 ```lua
 require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 60)

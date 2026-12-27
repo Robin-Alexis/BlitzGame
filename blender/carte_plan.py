@@ -10,10 +10,10 @@ from PIL import Image, ImageDraw, ImageFilter
 from carte_regles import K
 
 ICI = os.path.dirname(os.path.abspath(__file__)); BRUT = os.path.join(ICI, '..', 'sortie', 'carte', 'brut')
-COTES = dict(PortBoulon=384, FortFracas=480)   # studs couverts par chaque dessin
+COTES = dict(PortBoulon=384, FortFracas=960)   # studs couverts par chaque dessin
 POINTS = 1024
 MER, SOL, CALE, GRADIN, MUR, CAISSE, TOIT, BORD, NAVIRE, PONT, CONTOUR = '5BA9CF', 'F6EBD0', 'A9B8C0', 'BFC9CC', '7A4F38', 'C99A62', 'E9C58C', '9A6B46', '2F8F93', 'EFE0C2', '4A2E22'
-PLAGE, HERBE, BLEU, ROUGE, MARCHE = 'EAD7A2', 'A8C46A', 'BCD5F3', 'F3C1B8', 'FBF1DA'
+PLAGE, HERBE, BLEU, ROUGE, MARCHE, ROCHE = 'EAD7A2', 'A8C46A', 'BCD5F3', 'F3C1B8', 'FBF1DA', 'B5A588'
 hexa = lambda c, a=255: (*bytes.fromhex(c), a)
 
 
@@ -63,8 +63,9 @@ def port_boulon():
 
 
 # ------------------------------------------------------------------ Fort-Fracas
-NIVEAUX = [(0, 'F6EBD0'), (4, 'F3E2BC'), (10, 'EFD3A0'), (16, 'E2BC85'), (26, 'CF9F66'), (36, 'BF8A54')]   # hauteur d'un sol ou d'un toit -> teinte
+NIVEAUX = [(0, 'F6EBD0'), (6, 'F3E2BC'), (14, 'EFD3A0'), (24, 'E2BC85'), (34, 'CF9F66'), (44, 'BF8A54')]   # hauteur d'un sol ou d'un toit -> teinte
 FEUILLUS = dict(Olivier=(3.4, '8FB05A'), Olivier2=(3.2, '8FB05A'), Cypres=(1.9, '5E8E4A'), Pin=(3.6, '6F9E50'), Palmier=(3.6, '7DB058'), PalmierHaut=(3.6, '7DB058'), Buisson=(1.8, '8FB05A'), GrandesFeuilles=(1.5, '7DB058'), GrandesFeuilles2=(1.5, '7DB058'))
+CULTURES = dict(ble='EBCB74', vigne='A9C05E', lavande='B9A5DA')
 COULEURS = lambda c: np.array(list(bytes.fromhex(c)), float)
 
 
@@ -72,11 +73,15 @@ def fort_fracas():
     """Tout se fait ici avec les mesures du plan (voir fort_regles) : ce qui vient du jeu, en studs, est ramené à cette taille."""
     import fort_terrain as T, fort_decor as F
     (KX, KY, KZ), sur = F.K, 2; cote = COTES['FortFracas'] / KX; n = POINTS * sur; k = n / cote; q = (np.arange(n) + .5) / k - cote / 2; X, Z = np.meshgrid(q, q); zs = np.abs(Z); D = json.load(open(f'{BRUT}/FortFracas/Controle.json')); EAU = D['regles']['EAU'] / KY
-    gros = n // 4; g = (np.arange(gros) + .5) / gros * cote - cote / 2; x, z = np.meshgrid(g, g); w = np.where(z < 0, -1., 1.); u, v = x * w, z * w; lisse = lambda f: np.asarray(Image.fromarray(f.astype('f4')).resize((n, n), Image.BICUBIC))   # le relief est doux : une grille quatre fois moins serrée suffit
-    loin = zs > 97; h = np.where(v > 97, F.hauteur_crete(u, v), T.hauteur(x, z)); H = lisse(h); gz, gx = np.gradient(h, cote / gros); raide = lisse(np.hypot(gx, gz)) > .8; vert = lisse(T.verdure(u, v)); P, l = T.LIGNES[T.RUE]; route, rue = lisse(T.aux_routes(u, v)) < 0, lisse(T.distance(u, v, P)) < l / 2; C = np.empty((n, n, 3)); mettre = lambda m, c: C.__setitem__(m, COULEURS(c))
-    mettre(H <= EAU, MER); mettre((H <= EAU) & (H > EAU - 3), '8CCBE2'); terre = H > EAU; mettre(terre, PLAGE); mettre(terre & (H > -1.1), SOL); mettre(terre & (H > -1.1) & (vert > .42), 'DDE0A2'); mettre(terre & (H > -1.1) & (vert > .8), 'C2D483')
-    mettre(terre & loin, 'B7CE78'); mettre(terre & loin & (H > 14), 'A3BF66'); mettre(terre & loin & (H > 22), '92B05A'); mettre(terre & raide & (H > -3), 'CDB78C'); mettre(route & (H > -1) & ~loin, 'FFF9E8'); mettre(rue & (H > -1) & ~loin, 'B5BEC3')
-    _, x1, z0, z1 = T.BASE; cour = (np.abs(X) < x1) & (zs > z0 + 1) & (zs < z1); mettre(cour & (Z > 0), BLEU); mettre(cour & (Z < 0), ROUGE); mettre((np.abs(X) < 34) & (np.abs(Z) < 34), 'F3E2BC')
+    gros = n // 4; g = (np.arange(gros) + .5) / gros * cote - cote / 2; x, z = np.meshgrid(g, g); lisse = lambda f: np.asarray(Image.fromarray(f.astype('f4')).resize((n, n), Image.BICUBIC))   # le relief est doux : une grille quatre fois moins serrée suffit
+    h = T.hauteur(x, z); H = lisse(h); gz, gx = np.gradient(h, cote / gros); raide, vert, loin = lisse(np.hypot(gx, gz)) > .8, lisse(T.verdure(x, z)), zs > T.pied_crete(X) + 1; route, rue = lisse(T.aux_routes(x, z)) < 0, lisse(T.aux_routes(x, z, True)) < 0; C = np.empty((n, n, 3)); mettre = lambda m, c: C.__setitem__(m, COULEURS(c)); u, v = np.where(Z < 0, -X, X), zs
+    mettre(H <= EAU, MER); mettre((H <= EAU) & (H > EAU - 3), '8CCBE2'); terre = H > EAU; mettre(terre, PLAGE); sec = terre & (H > EAU + 2.2); mettre(sec, SOL); mettre(sec & (vert > .42), 'DDE0A2'); mettre(sec & (vert > .8), 'C2D483')
+    mettre(terre & loin, 'B7CE78'); mettre(terre & loin & (H > 14), 'A3BF66'); mettre(terre & loin & (H > 22), '92B05A'); mettre(terre & raide & (loin | (H < 3)), 'CDB78C')
+    for nom, x0, x1, z0, z1 in T.CHAMPS: mettre((u > x0) & (u < x1) & (v > z0) & (v < z1), CULTURES[nom])
+    C[terre] *= (1 + lisse(np.clip((gx + gz) * .42, -.14, .14)))[terre][:, None]   # les collines : clair au nord-ouest, sombre au sud-est
+    mettre(route & sec & ~loin, 'FFF9E8'); mettre(rue & sec & ~loin, 'D9B98A')
+    x0, x1, z0, z1 = T.GRANDE_PLACE; mettre((u > x0) & (u < x1) & (v > z0) & (v < z1), 'E6CB9C'); mettre(np.hypot(X, zs - (z0 + z1) / 2) < 12, 'F6EBD0')
+    _, x1, z0, z1 = T.CAMP; cour = (np.abs(X) < x1) & (zs > z0 + 1) & (zs < z1); mettre(cour & (Z > 0), BLEU); mettre(cour & (Z < 0), ROUGE); mettre((np.abs(X) < 34) & (np.abs(Z) < 34), 'F3E2BC'); fort = F.PLACES['Fort'][1]
 
     # volumes : (contour, dessous, dessus, dimensions, sorte)
     from carte_controle import Volume
@@ -85,7 +90,7 @@ def fort_fracas():
         if not nom.startswith('Sol'): L += [(Volume(c, nom), 'mur') for c in cols]
     arbres = []
     for nom, x, y, z, a in D['poses']:
-        if abs(z) > 300: continue
+        if abs(z) > 480: continue   # le stand de tir, hors de la map
         if nom in FEUILLUS: arbres.append((x / KX, z / KZ, FEUILLUS[nom][0] / KX, FEUILLUS[nom][1])); continue
         L += [(Volume(c, nom, (x, y, z), a), 'objet') for c in D['objets'][nom][1]]
     for nom, x, y, z, a, e in F.bois():
@@ -95,7 +100,9 @@ def fort_fracas():
     for v, sorte in L:
         forme, c, t, R = v.forme, v.c / F.K, 2 * v.e / KX, v.R; s8 = np.array([(i, j, h) for i in (-.5, .5) for j in (-.5, .5) for h in (-.5, .5)]) * 2 * v.e
         if forme == 'C': u = np.arange(16) * np.pi / 8; s8 = np.concatenate([np.stack([np.full(16, b * v.e[0]), np.cos(u) * v.e[1], np.sin(u) * v.e[2]], 1) for b in (-1, 1)])
-        V = (s8 @ R.T + v.c) / F.K; A = enveloppe(V[:, [0, 2]]); bas, haut = V[:, 1].min(), V[:, 1].max(); e = V.max(0) - V.min(0); i, j = (((c[2], c[0]) + np.array(cote / 2)) * k).astype(int).clip(0, n - 1); pied = 4. if abs(c[0]) < 50 and abs(c[2]) < 44 else float(H[i, j])
+        i, j = (((c[2], c[0]) + np.array(cote / 2)) * k).astype(int).clip(0, n - 1); pied = T.H0 + fort if abs(c[0]) < 50 and abs(c[2]) < 44 else float(H[i, j])
+        if forme == 'S': r = v.e[0]; g = max(r * r - max(0, pied * F.K[1] - v.c[1]) ** 2, 0) ** .5; u = np.arange(20) * np.pi / 10; s8 = np.stack([np.cos(u) * g, np.where(u < 3, r, -r), np.sin(u) * g], 1)   # un rocher : le rond qui dépasse du sol
+        V = (s8 @ R.T + v.c) / F.K; A = enveloppe(V[:, [0, 2]]); bas, haut = V[:, 1].min(), V[:, 1].max(); e = V.max(0) - V.min(0)
         if len(A) > 2: fiches.append(dict(A=A, bas=bas, haut=haut, e=e, mince=min(t[0], t[2]) if forme != 'C' else t[1], aire=e[0] * e[2], mat=v.mat, sorte=sorte, forme=forme, ou=(i, j), pied=pied, R=R, c=c, t=t))
     fiches.sort(key=lambda f: f['haut'])
     niveau = lambda y: tuple(int(v) for v in [np.interp(y, [a for a, _ in NIVEAUX], [COULEURS(b)[i] for _, b in NIVEAUX]) for i in range(3)])
@@ -103,8 +110,9 @@ def fort_fracas():
 
     def teinter(f):
         if f['forme'] == 'R': return tuple(COULEURS(MARCHE).astype(int))
+        if f['forme'] == 'S': return tuple(COULEURS(ROCHE).astype(int))
         if f['sorte'] == 'objet': return tuple(COULEURS(CAISSE if f['aire'] > 2 else MUR).astype(int))
-        if f['mat'] == 'Cobblestone' or min(abs(f['haut'] - y) for y in (T.H0, T.H1, T.H2)) < .35: return niveau(f['haut'])   # éboulis, remparts et terrasses : on y marche
+        if f['mat'] == 'Cobblestone' or min(abs(f['haut'] - fort - y) for y in (T.H0, T.H1, T.H2)) < .35: return niveau(f['haut'])   # éboulis, remparts et terrasses : on y marche
         return tuple(COULEURS(MUR).astype(int)) if f['mince'] < 2.7 or f['e'][1] < 2.7 and f['aire'] < 14 else niveau(f['haut'])
 
     def calque(liste):
@@ -114,7 +122,7 @@ def fort_fracas():
             p = pt(f['A']); dc.polygon(p, fill=teinter(f)); dh.polygon(p, fill=float(f['haut'])); dm.polygon(p, fill=255)
             if f['forme'] == 'R' and f['e'][1] > 2.4:   # marches
                 lg = f['t'][2]
-                for v in np.arange(-lg / 2 + 1.1, lg / 2 - .3, 1.35): a = np.array([(-f['t'][0] / 2 + .3, 0, v), (f['t'][0] / 2 - .3, 0, v)]) @ f['R'].T + f['c']; dc.line(pt(a[:, [0, 2]]), fill=tuple(COULEURS(BORD).astype(int)), width=3)
+                for q in np.arange(-lg / 2 + 1.1, lg / 2 - .3, 1.35): a = np.array([(-f['t'][0] / 2 + .3, 0, q), (f['t'][0] / 2 - .3, 0, q)]) @ f['R'].T + f['c']; dc.line(pt(a[:, [0, 2]]), fill=tuple(COULEURS(BORD).astype(int)), width=3)
         return np.asarray(c, float), np.asarray(h), np.asarray(m) > 0
 
     def bords(c, h, m, saut=1.2, gras=5):

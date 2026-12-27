@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Bruitages = require(script.Parent.Parent.Effets.Bruitages)
 local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
-local Figurants = require(script.Parent.Figurants)
+local Figurants = require(ReplicatedStorage.Partage.Figurants)
 
 type Mouette = { vol: Carte.Vol, corps: Model, gauche: Model, droite: Model }
 
@@ -19,7 +19,8 @@ local mouettes: { Mouette } = {}
 local hasard = Random.new()
 local prochainCri = 0
 
-function Mouettes.demarrer(parent: Instance)
+function Mouettes.dresser(parent: Instance)
+	table.clear(mouettes)
 	for _, vol in Carte.MOUETTES do
 		local corps = Figurants.copier("MouetteCorps", parent)
 		local gauche, droite = Figurants.copier("MouetteAileG", parent), Figurants.copier("MouetteAileD", parent)

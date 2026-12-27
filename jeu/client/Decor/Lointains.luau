@@ -2,41 +2,39 @@
 -- L'arène et le stand de tir sont trop loin l'un de l'autre pour se voir : on ne dessine que le lieu où l'on est. Seul
 -- l'affichage change ; les murs et les règles restent en place.
 
-local Lointains = {}
+local Stand = require(game:GetService("ReplicatedStorage").Partage.Stand)
 
-local MILIEU = require(game:GetService("ReplicatedStorage").Partage.Donnees.Carte).STAND_DE_TIR.ORIGINE.Z / 2
+local Lointains = {}
 
 local surveilles: { Instance } = {}
 local auStand = false -- où est l'œil
 
 local function montrer(objet: Instance)
 	if objet:IsA("BasePart") then
-		local ici = (objet.Position.Z > MILIEU) == auStand
+		local ici = Stand.dedans(objet.Position) == auStand
 		objet.LocalTransparencyModifier = if ici then 0 else 1
 	end
 end
 
 local function surveiller(racine: Instance)
 	table.insert(surveilles, racine)
-	racine.DescendantAdded:Connect(montrer) -- ce qui arrive plus tard : la fin de la map, un nouveau mannequin
+	racine.DescendantAdded:Connect(montrer) -- les cibles du stand se relèvent
 	for _, objet in racine:GetDescendants() do
 		montrer(objet)
 	end
 end
 
-function Lointains.demarrer()
-	local carte = workspace:WaitForChild("Carte")
+function Lointains.dresser(carte: Instance)
+	table.clear(surveilles)
 	for _, nom in { "Batiments", "Objets", "Alentours" } do
-		surveiller(carte:WaitForChild(nom))
+		surveiller((carte :: any)[nom])
 	end
-	for _, nom in { "StandDeTir", "Mannequins" } do
-		surveiller(workspace:WaitForChild(nom))
-	end
+	surveiller(workspace.StandDeTir)
 end
 
 -- Vrai si l'œil est au stand de tir.
 function Lointains.auStand(): boolean
-	return workspace.CurrentCamera.CFrame.Position.Z > MILIEU
+	return Stand.dedans(workspace.CurrentCamera.CFrame.Position)
 end
 
 function Lointains.avancer()

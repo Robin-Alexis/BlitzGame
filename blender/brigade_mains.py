@@ -1,4 +1,4 @@
-"""Les mains de la Brigade : peau nue du bout des doigts au milieu de l'avant-bras, manche retroussée à la couleur de l'équipe, un écrou de laiton.
+"""Les mains de la Brigade : peau nue, mitaine et manche retroussée à la couleur de l'équipe, un écrou de laiton.
 Une main = un seul maillage plié par seize os (peau.py, squelette.py) : aucune pièce rapportée, donc aucun bord aux articulations.
    lancer.py -- brigade_mains.py <dossier>      lit Peau.npz (peau.py) ; écrit Mains.npz (de quoi peindre), Mains.json (tailles) et Mains.glb (MainD, MainG et leurs os)
 La main gauche est le miroir exact de la droite (même dépliage, même peinture)."""
@@ -8,8 +8,8 @@ import numpy as np
 import squelette as Q
 from gestes import triedre
 
-PEAU, REVERS, MANCHE, LAITON_ = range(4)  # surfaces, dans l'ordre que lit peinture_mains.py
-FINESSE = {PEAU: 1., REVERS: .8, MANCHE: .7, LAITON_: .8}  # place donnée à chaque surface dans l'image
+PEAU, REVERS, MANCHE, LAITON_, GANT, OURLET = range(6)  # surfaces, dans l'ordre que lit peinture_mains.py
+FINESSE = {PEAU: 1., REVERS: .8, MANCHE: .7, LAITON_: .8, GANT: 1.05, OURLET: .7}  # place donnée à chaque surface dans l'image
 
 
 # ------------------------------------------------------------------ modèle

@@ -91,9 +91,9 @@ def col_json(c): R = np.asarray(c['R']); return [c['forme'][0], c['mat'], *np.ro
 
 
 # ------------------------------------------------------------------ assemblage
-def assembler(carte):
-    """(modèle, angle) pour les bâtiments, objets du catalogue utilisés, poses des accessoires, alentours, figurants. « carte » : voir MAPS."""
-    P, A, F = carte.poses(), carte.alentours(), FIGURANTS + tuple(getattr(carte, 'FIGURANTS', ())); return carte.batiments(), {n: carte.objet(n) for n in sorted({p[0] for p in P} | {a[0] for a in A} | set(F))}, P, A, F
+def assembler(carte, dessin=True):
+    """(modèle, angle) pour les bâtiments, objets du catalogue utilisés, poses des accessoires, alentours, figurants. « carte » : voir MAPS. dessin faux : des bâtiments, les volumes seulement."""
+    P, A, F = carte.poses(), carte.alentours() if dessin else [], FIGURANTS + tuple(getattr(carte, 'FIGURANTS', ())); O = {n: carte.objet(n) for n in sorted({p[0] for p in P} | {a[0] for a in A} | set(F))}; Modele.dessine = dessin; return carte.batiments(), O, P, A, F
 
 
 DALLE = np.array([(-60., 0, -60), (60, 0, -60), (60, 0, 60), (-60, 0, 60)]), np.array([(0, 2, 1), (0, 3, 2)])
@@ -115,12 +115,12 @@ def controle(carte, bat, objets, P):
     boites = {}
     for n in {p[0] for p in P}: Q = np.concatenate([q[0] for q in objets[n].fondre().values()]); boites[n] = [Q.min(0).round(2).tolist(), Q.max(0).round(2).tolist()]
     R = carte.REGLES; cols = lambda L: [col_json(c) for c in L]
-    return dict(batiments=[[m.nom, a, cols(tourner_col(c, a=a) for c in m.col)] for m, a in bat], objets={n: [b, cols(objets[n].col)] for n, b in boites.items()}, poses=[[p[0], *(round(float(v), 3) for v in p[1:])] for p in P], limites=cols(carte.limites().col), regles={k: getattr(R, k, None) for k in ('EAU', 'DEMI_ARENE', 'DEPARTS', 'PORTES', 'STAND', 'BONUS', 'TREMPLINS', 'MANNEQUINS', 'MITRAILLEUSES')}, stand=R.TIR['z'])
+    return dict(batiments=[[m.nom, a, cols(tourner_col(c, a=a) for c in m.col)] for m, a in bat], objets={n: [b, cols(objets[n].col)] for n, b in boites.items()}, poses=[[p[0], *(round(float(v), 3) for v in p[1:])] for p in P], limites=cols(carte.limites().col), regles={k: getattr(R, k, None) for k in ('EAU', 'DEMI_ARENE', 'RIVAGE', 'DEPARTS', 'PORTES', 'STAND', 'BONUS', 'TREMPLINS', 'MITRAILLEUSES', 'ZONES', 'DRAPEAU', 'COLIS', 'SOLO')}, stand=R.TIR['z'])
 
 
 def main():
     args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; t0 = time.time(); dire = lambda *q: print(*q, round(time.time() - t0, 1), 's', flush=True); tri = lambda d: sum(len(q[4]) for q in d.values())
-    nom = next((a for a in args if a in MAPS), 'PortBoulon'); carte = import_module(MAPS[nom]); brut = os.path.join(BRUT, nom); bat, objets, P, A, F = assembler(carte)
+    nom = next((a for a in args if a in MAPS), 'PortBoulon'); carte = import_module(MAPS[nom]); brut = os.path.join(BRUT, nom); bat, objets, P, A, F = assembler(carte, '--controle' not in args)
     controler = lambda: json.dump(controle(carte, bat, objets, P), open(os.path.join(brut, 'Controle.json'), 'w'), separators=(',', ':'))
     if '--controle' in args: os.makedirs(brut, exist_ok=True); controler(); dire('CONTROLE ecrit'); return
     D = {m.nom: m.fondre() for m, _ in bat}; O = {n: m.fondre() for n, m in objets.items()}; compte = lambda: ('batiments', sum(tri(D[m.nom]) for m, _ in bat), 'accessoires', sum(tri(O[p[0]]) for p in P), 'alentours', sum(tri(O[a[0]]) for a in A)); dire('formes', *compte())
@@ -131,7 +131,7 @@ def main():
         dire('accessoires ombres')
     if '--photos' in args or '--blend' in args:
         import carte_vues as V, bpy
-        places = [(m.nom, (0, 0, 0), a, 1) for m, a in bat] + [(n, (x, y, z), a, 1) for n, x, y, z, a in P] + [(n, (x, y, z), a, e) for n, x, y, z, a, e in A] + [(n, (sg * x, y + (0 if n == 'SocleBonus' else 1.2), sg * z), 0, 1) for x, z, y in carte.REGLES.BONUS for sg in (1, -1) for n in ('SocleBonus', 'Trousse')] + getattr(carte, 'figurants', list)(); V.scene(1400, 788, 16); V.poser({**D, **O}, places); V.poser({'Mer': mer(carte).fondre()})
+        places = [(m.nom, (0, 0, 0), a, 1) for m, a in bat] + [(n, (x, y, z), a, 1) for n, x, y, z, a in P] + [(n, (x, y, z), a, e) for n, x, y, z, a, e in A] + [(n, (sg * x, y + (0 if n == 'SocleBonus' else 1.2), sg * z), 0, 1) for x, z, y in carte.REGLES.BONUS for sg in (1, -1) for n in ('SocleBonus', 'Trousse')] + getattr(carte, 'figurants', list)(); V.scene(1600, 900, 16); V.poser({**D, **O}, places); V.poser({'Mer': mer(carte).fondre()})
         if '--blend' in args: bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ICI, '..', 'sortie', 'carte', f'{nom}.blend'), compress=True)
         if '--photos' in args: d, *choix = [a for a in args[args.index('--photos') + 1:] if not a.startswith('--')]; [V.photo(f'{d}/{k}.jpg', *v) for k, v in json.load(open(d + '/vues.json')).items() if not choix or k in choix]
     if '--ranger' in args:

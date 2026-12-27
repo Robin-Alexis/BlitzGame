@@ -20,10 +20,10 @@ local PLAT = Vector3.new(1, 0, 1)
 
 local Tremplins = {}
 
--- Vitesse de départ et durée du vol pour aller d'un point à l'autre, en cloche.
-function Tremplins.elan(depuis: Vector3, vers: Vector3): (Vector3, number)
+-- Vitesse de départ et durée du vol pour aller d'un point à l'autre, en cloche. « arc » : hauteur de la cloche.
+function Tremplins.elan(depuis: Vector3, vers: Vector3, arc: number?): (Vector3, number)
 	local gravite, chemin = workspace.Gravity, (vers - depuis) * PLAT
-	local sommet = math.max(depuis.Y, vers.Y) + ARC
+	local sommet = math.max(depuis.Y, vers.Y) + (arc or ARC)
 	local montee, duree
 	repeat
 		montee = math.sqrt(2 * gravite * (sommet - depuis.Y))
@@ -38,9 +38,10 @@ local function dessus(pieds: Vector3, tremplin: Vector3): boolean
 	return ecart.Y > BAS and ecart.Y < HAUT and Vector2.new(ecart.X, ecart.Z).Magnitude < RAYON
 end
 
-local function lancer(racine: BasePart, vers: Vector3)
+-- Envoie quelqu'un vers un point du sol. Un tremplin, un grand bond ou un coup de pied : c'est le même vol.
+function Tremplins.lancer(racine: BasePart, vers: Vector3, arc: number?)
 	local but = vers + Vector3.yAxis * Corps.HAUTEUR
-	local vitesse, duree = Tremplins.elan(racine.Position, but)
+	local vitesse, duree = Tremplins.elan(racine.Position, but, arc)
 	racine.AssemblyLinearVelocity = vitesse
 	racine:SetAttribute(Attributs.ENVOL_BUT, but)
 	racine:SetAttribute(Attributs.ENVOL_DEBUT, time())
@@ -72,7 +73,7 @@ function Tremplins.SimulatePlayer(_: Player, humanoide: Humanoid, racine: BasePa
 	local pieds = racine.Position - Vector3.yAxis * Corps.HAUTEUR
 	for _, tremplin in Carte.TREMPLINS do
 		if dessus(pieds, tremplin.de) then
-			lancer(racine, tremplin.vers)
+			Tremplins.lancer(racine, tremplin.vers)
 			return
 		end
 	end

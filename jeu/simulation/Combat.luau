@@ -5,9 +5,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Atouts = require(script.Parent.Atouts)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Balistique = require(ReplicatedStorage.Partage.Balistique)
 local Chargeurs = require(script.Parent.Chargeurs)
+local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
 local Machine = require(script.Parent.Machine)
 local Postes = require(ReplicatedStorage.Partage.Postes)
@@ -31,6 +33,8 @@ export type Serveur = {
 	frapper: (coup: Coup) -> (),
 	avancer: () -> (),
 }
+
+local appuyee = Entrees.appuyee
 
 local PAS_DE_CHOIX = 64 -- le numéro d'arme voyage en fraction de 64, exacte en binaire
 
@@ -78,11 +82,6 @@ function Combat.brancher(actions: Serveur)
 	serveur = actions
 end
 
-local function appuyee(contexte: Instance, nom: string): boolean
-	local action = contexte:FindFirstChild(nom) :: InputAction?
-	return action ~= nil and (action :: InputAction):GetState() == true
-end
-
 -- L'arme demandée, si elle existe et si le serveur l'a donnée à ce joueur.
 local function armeDemandee(contexte: Instance, racine: BasePart): string?
 	local action = contexte:FindFirstChild("ArmeAction") :: InputAction?
@@ -96,6 +95,7 @@ local function armeDemandee(contexte: Instance, racine: BasePart): string?
 end
 
 -- Ce que veut le joueur. À un poste, il ne peut que tirer et recharger ; en le lâchant, il retrouve son arme d'avant.
+-- Avec un drapeau sur le dos, il ne court pas.
 local function entrees(contexte: Instance, humanoide: Humanoid, racine: BasePart, poste: Postes.Poste?): Machine.Entrees
 	local arme = armeDemandee(contexte, racine)
 	if poste then
@@ -115,27 +115,8 @@ local function entrees(contexte: Instance, humanoide: Humanoid, racine: BasePart
 		viser = appuyee(contexte, "ViserAction"),
 		recharger = appuyee(contexte, "RechargerAction"),
 		frapper = appuyee(contexte, "FrapperAction"),
-		courir = avance and appuyee(contexte, "CourirAction"),
+		courir = avance and appuyee(contexte, "CourirAction") and not Atouts.charge(racine),
 	}
-end
-
--- D'où et vers où regarde le joueur. La caméra vient de son écran : une valeur impossible est ramenée à sa tête, et à un
--- poste c'est l'arme sur son pied qui dit tout.
-local function regard(joueur: Player, racine: BasePart, poste: Postes.Poste?): (Vector3, Vector3)
-	local tete = racine.Position + Vector3.new(0, 1.5, 0)
-	local camera: CFrame = joueur:GetCameraState().CFrame
-	local position, direction = camera.Position, camera.LookVector
-	if not (math.abs(direction.Magnitude - 1) < 0.01) then -- vrai aussi si une valeur n'est pas un nombre
-		direction = racine.CFrame.LookVector
-	end
-	if poste then
-		local arme = Postes.vers(poste.rang, direction)
-		return Postes.oeil(arme), arme.LookVector
-	end
-	if not ((position - tete).Magnitude <= Regles.ECART_CAMERA_MAX) then
-		position = tete
-	end
-	return position, direction
 end
 
 function Combat.SimulatePlayer(joueur: Player, humanoide: Humanoid, racine: BasePart, contexte: Instance, pas: number)
@@ -157,7 +138,7 @@ function Combat.SimulatePlayer(joueur: Player, humanoide: Humanoid, racine: Base
 
 	if tir or coup then
 		local arme = Armes.parId[avant]
-		local origine, direction = regard(joueur, racine, poste)
+		local origine, direction = Entrees.regard(joueur, racine, poste)
 		local vitesse = racine.AssemblyLinearVelocity
 		local allure = Vector3.new(vitesse.X, 0, vitesse.Z).Magnitude / Regles.VITESSE_MARCHE
 		local angle = Balistique.dispersion(arme, e.visee, allure, e.precision)

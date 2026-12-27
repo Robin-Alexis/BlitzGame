@@ -9,7 +9,7 @@ import peau, volumes as V
 from squelette import unite
 
 COULEURS = {'Corps': (150, 156, 170), 'Chargeur': (214, 176, 70), 'Culasse': (120, 200, 190), 'Pompe': (176, 122, 74), 'Capot': (190, 140, 200), 'Barillet': (214, 176, 70)}
-GANT = np.array([(228, 172, 134), (62, 112, 212), (44, 84, 172), (230, 180, 70)], float)  # peau, revers, manche, écrou
+GANT = np.array([(228, 172, 134), (62, 112, 212), (44, 84, 172), (230, 180, 70), (52, 98, 200), (34, 42, 60)], float)  # peau, revers, manche, écrou, gant, ourlets
 LUMIERE = np.array([-.35, -.55, .76])
 
 

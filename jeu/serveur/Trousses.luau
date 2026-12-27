@@ -12,13 +12,13 @@ local Corps = require(ReplicatedStorage.Partage.Corps)
 local Degats = require(script.Parent.Degats)
 local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
 
-local DOSSIER = "Trousses"
 local RAYON, HAUTEUR = 3.2, 4 -- de la trousse au milieu du corps
 
 local Trousses = {}
 
-local retours: { number } = table.create(#Carte.TROUSSES, 0) -- pour chacune, l'heure où elle est de nouveau là
-local dossier: Folder
+local dossier = Instance.new("Folder")
+dossier.Name = "Trousses"
+local retours: { number } = {} -- pour chacune, l'heure où elle est de nouveau là
 
 local function proche(position: Vector3, trousse: Vector3): boolean
 	local ecart = position - trousse
@@ -44,7 +44,7 @@ function Trousses.avancer(maintenant: number)
 		local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if racine and blesse(racine) then
 			for rang, trousse in Carte.TROUSSES do
-				if maintenant >= retours[rang] and proche(racine.Position, trousse) then
+				if maintenant >= (retours[rang] or 0) and proche(racine.Position, trousse) then
 					ramasser(rang, racine, maintenant)
 					break
 				end
@@ -53,9 +53,12 @@ function Trousses.avancer(maintenant: number)
 	end
 end
 
-function Trousses.demarrer()
-	dossier = Instance.new("Folder")
-	dossier.Name = DOSSIER
+-- À appeler à chaque nouvelle map : toutes les trousses y sont.
+function Trousses.dresser()
+	for rang in retours do
+		dossier:SetAttribute(`T{rang}`, nil)
+	end
+	table.clear(retours)
 	dossier.Parent = ReplicatedStorage
 end
 

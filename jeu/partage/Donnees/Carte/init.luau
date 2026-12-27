@@ -1,13 +1,12 @@
 --!strict
--- Les règles de la map que l'on joue : points de départ, trousses, tremplins, mitrailleuses…
--- Une place ne contient qu'une map, nommée par l'attribut « Carte » de ReplicatedFirst.Chargement (voir atelier.project.json).
+-- Les règles de la map que l'on joue : points de départ, trousses, tremplins, mitrailleuses… La map peut changer entre deux
+-- manches, et cette table suit : lire chaque règle au moment de s'en servir, ne rien en retenir au chargement d'un module.
 -- Les modules de ce dossier sont écrits par blender/carte_ranger.py.
 
-local ReplicatedFirst = game:GetService("ReplicatedFirst")
+local Preparation = require(script.Parent.Parent.Preparation)
 
 export type ParEquipe<T> = { [string]: T }
 export type Tremplin = { de: Vector3, vers: Vector3 }
-export type Mannequin = { position: Vector3, demiTour: boolean, va: Vector3, periode: number }
 -- « angle » en degrés, 0 vers le nord ; puis jusqu'où elle tourne de chaque côté, se lève et s'abaisse.
 export type Mitrailleuse = { pied: Vector3, angle: number, debattement: number, haut: number, bas: number }
 export type Vol = { centre: Vector3, rayon: number, tour: number, phase: number } -- tour en secondes, négatif : à l'envers
@@ -28,9 +27,12 @@ export type Regles = {
 		TAPIS: Vector3,
 		RAYON_TAPIS: number,
 	},
+	ZONES: { Vector3 }, -- A, B et C, pour la domination
+	DRAPEAUX: ParEquipe<Vector3>,
+	COLIS: { Vector3 }, -- où tombent les caisses à objets
+	SOLO: { Vector3 }, -- où l'on arrive quand chacun joue pour soi
 	TROUSSES: { Vector3 },
 	TREMPLINS: { Tremplin },
-	MANNEQUINS: { Mannequin },
 	MITRAILLEUSES: { Mitrailleuse },
 	MOUETTES: { Vol },
 }
@@ -40,9 +42,10 @@ local CARTES: { [string]: Regles } = {
 	FortFracas = require(script.FortFracas) :: any,
 }
 
-local nom = ReplicatedFirst:WaitForChild("Chargement"):GetAttribute("Carte") :: string
+local enPlace = setmetatable({}, {
+	__index = function(_, regle)
+		return (CARTES[Preparation.carte()] :: any)[regle]
+	end,
+})
 
-local regles = CARTES[nom]
-assert(regles, `map inconnue : {nom}`)
-
-return regles
+return (enPlace :: any) :: Regles

@@ -549,6 +549,7 @@ local Armes = {}
 Armes.ORDRE = table.freeze(ORDRE)
 Armes.SUR_PIED = SUR_PIED
 Armes.parId = {} :: { [string]: Arme }
+Armes.outils = {} :: { [string]: Arme }
 
 local function assembler(id: string, numero: number): Arme
 	local fiche = FICHES[id]
@@ -595,10 +596,65 @@ local function assembler(id: string, numero: number): Arme
 	})
 end
 
+-- Ce qui blesse sans être une arme que l'on tient : la même fiche, sans les gestes. « souffle » : rayon de l'explosion.
+local function outil(id: string, nom: string, degats: number, souffle: number?): Arme
+	return table.freeze({
+		id = id,
+		numero = 0,
+		nom = nom,
+		groupe = "",
+		degats = degats,
+		dispersion = { 0, 0, 0 },
+		recul = { 0, 0 },
+		plombs = 1,
+		tete = 1,
+		portee = { Regles.PORTEE_MAX, Regles.PORTEE_MAX },
+		reste = 1,
+		distance = Regles.PORTEE_MAX,
+		zoom = Regles.CHAMP_DE_VISION,
+		mobilite = 1,
+		melee = 0,
+		projectile = if souffle
+			then {
+				vitesse = 85,
+				gravite = 95,
+				rayon = 0.4,
+				duree = 3,
+				souffle = souffle,
+				taille = Vector3.new(0.9, 0.9, 1.1),
+				couleur = Color3.fromHex("5F6B3A"),
+				tournoie = Vector3.new(-2, 0, 0),
+			}
+			else nil,
+		effet = "Rien",
+		feu = 0,
+		bague = Color3.new(),
+		depouille = nil,
+		temoins = {},
+		lunette = false,
+		sansVisee = true,
+		verrou = false,
+		chargeur = 0,
+		intervalle = 1,
+		infinie = true,
+		parBalle = false,
+		delaiTir = 0,
+		instantRecharge = 0,
+		instantCoup = 0,
+		durees = {},
+	})
+end
+
 for numero, id in ORDRE do
 	Armes.parId[id] = assembler(id, numero)
 end
 Armes.parId[SUR_PIED] = assembler(SUR_PIED, #ORDRE + 1)
 table.freeze(Armes.parId)
+
+Armes.outils.Grenade = outil("Grenade", "Grenade", 105, 12)
+Armes.outils.Botte = outil("Botte", "Grand coup de pied", 35)
+Armes.outils.Bond = outil("Bond", "Grand bond", 60, 10)
+Armes.outils.Tourelle = outil("Tourelle", "Tourelle", 7)
+table.freeze(Armes.outils)
 
 return Armes

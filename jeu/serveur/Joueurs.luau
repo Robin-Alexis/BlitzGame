@@ -1,6 +1,6 @@
 --!strict
--- Arrivée, équipement et vie des joueurs. La vie de référence est l'attribut de la racine ;
--- celle de l'Humanoid n'en est que la copie.
+-- Équipement et vie des joueurs. La vie de référence est l'attribut de la racine ; celle de l'Humanoid n'en est que la
+-- copie.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,40 +9,68 @@ local RunService = game:GetService("RunService")
 local Apparitions = require(script.Parent.Apparitions)
 local Arbitre = require(script.Parent.Arbitre)
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Atouts = require(ReplicatedStorage.Simulation.Atouts)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Chargeurs = require(ReplicatedStorage.Simulation.Chargeurs)
+local Classes = require(ReplicatedStorage.Partage.Configuration.Classes)
 local Corps = require(ReplicatedStorage.Partage.Corps)
+local Equipements = require(script.Parent.Equipements)
 local Etat = require(ReplicatedStorage.Simulation.Etat)
 local Groupes = require(script.Parent.Groupes)
 local Machine = require(ReplicatedStorage.Simulation.Machine)
+local Manche = require(ReplicatedStorage.Partage.Manche)
+local Objectifs = require(ReplicatedStorage.Partage.Objectifs)
 local Postes = require(ReplicatedStorage.Partage.Postes)
-local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
-
-local dernieres: { [Player]: string } = {} -- arme en main : on la retrouve en revenant
+local StandDeTir = require(script.Parent.StandDeTir)
 
 local Joueurs = {}
 
--- Au stand, tout le monde reçoit toutes les armes ; plus tard, celles de sa classe.
-local function dotation(_: Player): { string }
-	return Armes.ORDRE
+-- Ceux qui ont toutes les armes sur eux, au stand de tir ; oubliés avec leur corps.
+local complets: { [BasePart]: true } = setmetatable({} :: any, { __mode = "k" })
+
+-- Exactement ces armes, chargées. La mitrailleuse sur pied est à qui va la prendre.
+local function donner(racine: BasePart, armes: { string })
+	for id, arme in Armes.parId do
+		if id == Armes.SUR_PIED or table.find(armes, id) then
+			Chargeurs.ecrire(racine, arme.numero, arme.chargeur)
+		else
+			Chargeurs.retirer(racine, arme.numero)
+		end
+	end
 end
 
--- Appelé par la simulation du serveur, une fois par apparition.
+-- Appelé par la simulation du serveur, une fois par apparition ; puis au retour du stand de tir.
 function Joueurs.equiper(joueur: Player, racine: BasePart)
-	local armes = dotation(joueur)
-	racine:SetAttribute(Attributs.VIE_MAX, Regles.VIE_PAR_DEFAUT)
-	racine:SetAttribute(Attributs.VIE, Regles.VIE_PAR_DEFAUT)
-	for _, id in { Armes.SUR_PIED, table.unpack(armes) } do -- la mitrailleuse sur pied est à qui va la prendre
-		local arme = Armes.parId[id]
-		Chargeurs.ecrire(racine, arme.numero, arme.chargeur)
-	end
+	local equipement = Equipements.porte(joueur)
+	local vie = Classes[equipement.classe].vie
+	racine:SetAttribute(Attributs.VIE_MAX, vie)
+	racine:SetAttribute(Attributs.VIE, vie)
+	donner(racine, { equipement.principale, equipement.seconde })
 	Postes.ecrire(racine, nil)
 	racine:SetAttribute(Attributs.ENVOL_DEBUT, 0)
 	racine:SetAttribute(Attributs.ENVOL_FIN, 0)
 	racine:SetAttribute(Attributs.ENVOL_BUT, Vector3.zero)
-	local avant = dernieres[joueur]
-	local premiere = if avant and table.find(armes, avant) then avant else armes[1]
-	Etat.ecrire(racine, Machine.neuf(premiere, time()), premiere)
+	Atouts.preparer(racine)
+	Etat.ecrire(racine, Machine.neuf(equipement.principale, time()), equipement.principale)
+end
+
+-- Appelé à chaque pas de simulation du serveur : toutes les armes au stand de tir, les siennes ailleurs ; et le poids du
+-- drapeau sur le dos de qui le porte.
+function Joueurs.avancer()
+	for _, joueur in Players:GetPlayers() do
+		local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if racine and Etat.lire(racine) and Corps.debout(racine) then
+			local auStand = StandDeTir.abrite(joueur)
+			if auStand and not complets[racine] then
+				complets[racine] = true
+				donner(racine, Armes.ORDRE)
+			elseif complets[racine] and not auStand then
+				complets[racine] = nil
+				Joueurs.equiper(joueur, racine)
+			end
+			Atouts.charger(racine, Objectifs.porte(joueur))
+		end
+	end
 end
 
 -- Les chapeaux et les cheveux n'arrêtent pas les balles.
@@ -65,7 +93,7 @@ local function surveillerChute(joueur: Player, personnage: Model)
 		return
 	end
 	humanoide.Died:Once(function()
-		Apparitions.apres(joueur, personnage)
+		Apparitions.noterChute(joueur)
 		local racine = personnage:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if racine and not Corps.debout(racine) then
 			return -- déjà compté
@@ -92,34 +120,22 @@ end
 
 function Joueurs.demarrer()
 	local function accueillir(joueur: Player)
-		local function apparaitre(personnage: Model)
+		joueur.CharacterAdded:Connect(function(personnage: Model)
 			preparerCorps(personnage)
-			if joueur.Team then
-				Groupes.ranger(personnage, joueur.Team.Name)
-			end
+			Groupes.ranger(personnage, if joueur.Team and not Manche.solo() then joueur.Team.Name else nil)
 			surveillerChute(joueur, personnage)
-		end
-		joueur.CharacterAdded:Connect(apparaitre)
-		Apparitions.accueillir(joueur)
+		end)
 	end
-	Apparitions.ouvrir()
 	Players.PlayerAdded:Connect(accueillir)
 	for _, joueur in Players:GetPlayers() do
 		accueillir(joueur)
 	end
-	Players.PlayerRemoving:Connect(function(joueur)
-		dernieres[joueur] = nil
-	end)
 	RunService.PostSimulation:Connect(function()
 		for _, joueur in Players:GetPlayers() do
 			local personnage = joueur.Character
 			local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
 			if personnage and racine and racine:IsA("BasePart") then
 				recopierVie(personnage, racine)
-				local arme = racine:GetAttribute(Attributs.ARME)
-				if type(arme) == "string" and arme ~= Armes.SUR_PIED then
-					dernieres[joueur] = arme
-				end
 			end
 		end
 	end)

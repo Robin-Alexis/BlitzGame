@@ -9,20 +9,23 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Annonces = require(script.Parent.Annonces)
 local Arbitre = require(script.Parent.Arbitre)
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Atouts = require(ReplicatedStorage.Simulation.Atouts)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Cibles = require(ReplicatedStorage.Simulation.Cibles)
 local Corps = require(ReplicatedStorage.Partage.Corps)
+local Pouvoirs = require(ReplicatedStorage.Partage.Configuration.Pouvoirs)
 local Protection = require(script.Parent.Protection)
 local Rayons = require(ReplicatedStorage.Partage.Rayons)
+local Tourelles = require(ReplicatedStorage.Partage.Tourelles)
 
 local DEMI_CORPS = 2 -- du milieu d'un corps à son bord
 
--- Qui blesse, depuis quel corps et avec quelle arme.
+-- Qui blesse, depuis quel corps (le sien ou celui de sa tourelle) et avec quelle arme.
 export type Auteur = { joueur: Player, racine: BasePart, arme: Armes.Arme }
 
 local Degats = {}
 
--- Tous les adversaires encore debout.
+-- Tous les adversaires encore debout, avec les mannequins et les tourelles.
 function Degats.cibles(auteur: BasePart): { BasePart }
 	local liste = {}
 	for _, joueur in Players:GetPlayers() do
@@ -31,9 +34,12 @@ function Degats.cibles(auteur: BasePart): { BasePart }
 			table.insert(liste, racine :: BasePart)
 		end
 	end
-	for _, racine in CollectionService:GetTagged(Cibles.ETIQUETTE) do
-		if racine:IsDescendantOf(workspace) and Corps.debout(racine :: BasePart) then
-			table.insert(liste, racine :: BasePart)
+	for _, etiquette in { Cibles.ETIQUETTE, Tourelles.ETIQUETTE } do
+		for _, objet in CollectionService:GetTagged(etiquette) do
+			local racine = objet :: BasePart
+			if racine:IsDescendantOf(workspace) and Corps.debout(racine) and not Corps.allies(auteur, racine) then
+				table.insert(liste, racine)
+			end
 		end
 	end
 	return liste
@@ -72,7 +78,19 @@ function Degats.blesser(racine: BasePart, montant: number): (number, boolean)
 	return vie - reste, reste <= 0
 end
 
--- Blesse un adversaire, puis annonce à l'auteur la force de son coup ; rend vrai si la cible tombe.
+-- Ce qui passe, de 0 à 1, à travers ce que la cible a avalé ou enfilé.
+local function defense(racine: BasePart): number
+	local joueur = Players:GetPlayerFromCharacter(racine.Parent :: Model)
+	if joueur == nil then
+		return 1
+	elseif Protection.active(racine) or Atouts.sousEffet(racine, "Tonique") then
+		return 0
+	end
+	return if Atouts.exerce(joueur, racine, "Cuirasse") then Pouvoirs.REGLAGES.CUIRASSE else 1
+end
+
+-- Blesse un adversaire, puis annonce à l'auteur la force de son coup, sauf si c'est sa tourelle qui a tiré ; rend vrai si
+-- la cible tombe.
 function Degats.infliger(
 	auteur: Auteur,
 	racine: BasePart,
@@ -80,12 +98,13 @@ function Degats.infliger(
 	position: Vector3,
 	critique: boolean
 ): boolean
-	if Corps.allies(auteur.racine, racine) or Protection.active(racine) then
+	if Corps.allies(auteur.racine, racine) then
 		return false
 	end
-	local perdue, fatal = Degats.blesser(racine, montant)
-	if perdue > 0 then
-		Annonces.touche(auteur.joueur, position, math.round(montant), critique, fatal)
+	local recu = montant * defense(racine)
+	local perdue, fatal = Degats.blesser(racine, recu)
+	if perdue > 0 and (fatal or auteur.racine.Parent == auteur.joueur.Character) then
+		Annonces.touche(auteur.joueur, position, math.round(recu), critique, fatal)
 	end
 	if fatal then
 		Annonces.ensuite(function()

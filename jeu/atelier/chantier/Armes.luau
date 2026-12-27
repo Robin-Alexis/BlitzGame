@@ -2,12 +2,12 @@
 -- Les modèles 3D des armes et des mains, à partir des données de Blender : rangés dans ReplicatedStorage.Modeles
 -- exactement comme s'ils avaient été importés.
 
-local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ArmesDuJeu = require(ReplicatedStorage.Partage.Configuration.Armes)
 local Decodage = require(ReplicatedStorage.Atelier.Decodage)
+local Maillages = require(script.Parent.Maillages)
 local Parallele = require(script.Parent.Parallele)
 local Textes = require(script.Parent.Textes)
 
@@ -21,59 +21,8 @@ local REPERES: { [string]: Vector3 } = {
 
 local Armes = {}
 
--- Attache chaque sommet à ses os. Le jeu crée ensuite des Bone du même nom sous la pièce (client/Vue/Mains).
-local function attacher(objet: EditableMesh, sommets: { number }, peau: Decodage.Peau)
-	local os = table.create(#peau.os)
-	for i, un in peau.os do
-		os[i] = objet:AddBone({ Name = un.nom, CFrame = un.place, Virtual = false })
-	end
-	for i, sommet in sommets do
-		local siens = table.create(4)
-		for k, rang in peau.rangs[i] do
-			siens[k] = os[rang]
-		end
-		objet:SetVertexBones(sommet, siens)
-		objet:SetVertexBoneWeights(sommet, peau.poids[i])
-	end
-end
-
-local function maillage(donnees: Decodage.Maillage): EditableMesh
-	local objet = AssetService:CreateEditableMesh()
-	local sommets = objet:BatchAdd(Enum.MeshAttribute.Vertex, donnees.sommets)
-	local normales = objet:BatchAdd(Enum.MeshAttribute.Normal, donnees.normales)
-	local image = objet:BatchAdd(Enum.MeshAttribute.UV, donnees.image)
-	local indices = donnees.triangles
-	local n = #indices // 3
-	local faces, facesNormales, facesImage = table.create(n), table.create(n), table.create(n)
-	for i = 1, n do
-		local a, b, c = indices[3 * i - 2], indices[3 * i - 1], indices[3 * i]
-		faces[i] = { sommets[a], sommets[b], sommets[c] }
-		facesNormales[i] = { normales[a], normales[b], normales[c] }
-		facesImage[i] = { image[a], image[b], image[c] }
-	end
-	local identifiants = objet:BatchAdd(Enum.MeshAttribute.Face, faces)
-	objet:BatchSetFaceAttributes(identifiants, facesNormales)
-	objet:BatchSetFaceAttributes(identifiants, facesImage)
-	if donnees.peau then
-		attacher(objet, sommets, donnees.peau)
-	end
-	return objet
-end
-
--- Une fois figé, un maillage peut être envoyé aux joueurs et ne coûte plus rien à leur mémoire réservée.
-local function piece(donnees: Decodage.Maillage): MeshPart
-	local objet = maillage(donnees)
-	local resultat, contenu = AssetService:CreateDataModelContentAsync(Content.fromObject(objet))
-	objet:Destroy()
-	assert(resultat == Enum.CreateContentResult.Success, `{donnees.nom} : {resultat}`)
-	return AssetService:CreateMeshPartAsync(contenu, {
-		CollisionFidelity = Enum.CollisionFidelity.Box,
-		RenderFidelity = Enum.RenderFidelity.Precise,
-	})
-end
-
--- Lance la fabrication d'un modèle ; ses pièces y arrivent une à une.
-local function fabriquer(nom: string, source: Instance, equipe: Parallele.Equipe, parent: Instance)
+-- Un modèle entier, avec ses repères.
+local function fabriquer(nom: string, donnees: string, parent: Instance)
 	local modele = Instance.new("Model")
 	modele.Name = nom
 	for repere, position in REPERES do
@@ -83,16 +32,13 @@ local function fabriquer(nom: string, source: Instance, equipe: Parallele.Equipe
 		cube.Anchored = true
 		cube.Parent = modele
 	end
-	local donnees = assert(Textes.lire(source, "Modele"), `aucune donnée pour {nom}`)
-	for _, morceau in Decodage.maillages(Decodage.ouvrir(donnees)) do
-		equipe.lancer(nom, function()
-			local neuve = piece(morceau)
-			neuve.Name = if nom == MAINS then morceau.nom else `{nom}__{morceau.nom}`
-			neuve.Anchored = true
-			neuve.CFrame = CFrame.identity
-			neuve.Parent = modele
-		end)
-	end
+	Parallele.chacun(Decodage.maillages(Decodage.ouvrir(donnees)), function(morceau)
+		local neuve = Maillages.piece(morceau)
+		neuve.Name = if nom == MAINS then morceau.nom else `{nom}__{morceau.nom}`
+		neuve.Anchored = true
+		neuve.CFrame = CFrame.identity
+		neuve.Parent = modele
+	end)
 	modele.Parent = parent
 end
 
@@ -108,9 +54,11 @@ function Armes.autres(): { string }
 end
 
 function Armes.fabriquer(noms: { string }, equipe: Parallele.Equipe, parent: Instance)
-	local source = ServerStorage.DonneesAtelier
 	for _, nom in noms do
-		fabriquer(nom, source[nom], equipe, parent)
+		local donnees = assert(Textes.lire(ServerStorage.DonneesAtelier[nom], "Modele"), `aucune donnée pour {nom}`)
+		equipe.ajouter(nom, #donnees, function()
+			fabriquer(nom, donnees, parent)
+		end)
 	end
 end
 

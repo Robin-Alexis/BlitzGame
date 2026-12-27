@@ -1,4 +1,4 @@
-"""La peau des mains : une seule surface lisse, du poignet au bout des doigts, et les os qui la plient (python système, sans Blender).
+"""La peau des mains : une seule surface lisse, du poignet au bout des doigts, et les os qui la plient (python système, sans Blender). Le gant est dans gants.py.
    python peau.py <dossier>      écrit Peau.npz, que brigade_mains.py habille (dépliage, écrou, os) dans Blender
 Chaque doigt est un tube autour d'une courbe douce qui passe par ses articulations ; paume et doigts se fondent l'un dans l'autre.
 Il n'y a donc aucune jointure : quand la main bouge, chaque point suit un mélange de ses os les plus proches, et la peau s'étire sans se casser.
@@ -221,12 +221,14 @@ def nappe(i):
     siens = W[:, [k for k, n in enumerate(Q.OS) if n.rstrip('123') in NAPPES[i][:2]]].sum(1)
     if i: g &= ((e > 5e-4) | (e < -5e-4) & (e > -.07) & (siens > .03))[F].any(1)         # la paume et le pouce, confondus, sont dans la première nappe
     else: g &= ~((e < -.04) & (W[:, 0] > .97))[F].all(1)                                 # fond de la paume, toujours sous la racine des autres doigts
-    F = F[g]; v = np.unique(F); num = np.full(len(X), -1); num[v] = np.arange(len(v)); return X[v], num[F], N[v], None, W[v], PEAU
+    F = F[g]; v = np.unique(F); num = np.full(len(X), -1); num[v] = np.arange(len(v)); return (X[v], num[F], N[v], None, W[v], PEAU), (X, W)
 
 
 def modeler():
-    """Toute la main droite et son bras, sauf l'écrou de laiton : points, carreaux, normales, dépliage (aucun pour la peau), poids des os et surface."""
-    l = [nappe(0), nappe(1)]; bras = np.zeros((1, len(Q.OS))); bras[0, -1] = 1
+    """Toute la main droite et son bras, sauf l'écrou de laiton : points, carreaux, normales, dépliage (aucun pour la peau), poids des os et surface.
+    Le gant (gants.py) couvre la paume : la peau qu'il cache n'est pas gardée."""
+    import gants
+    peaux, pleines = zip(nappe(0), nappe(1)); peaux, gant = gants.enfiler(peaux, pleines); l = [*peaux, *gant]; bras = np.zeros((1, len(Q.OS))); bras[0, -1] = 1
     for (y, r), n, s in ((revers(), 34, REVERS_), (manche(), 30, MANCHE)): a = pi + 2 * pi * np.arange(n) / n; P, F, N, U = tournee(y, r, n, drape(y[:, None], a, .35 if s == REVERS_ else 1.)); l.append((P, F, N, U, np.repeat(bras, len(P), 0), s))
     return l
 

@@ -13,8 +13,11 @@ local Corps = require(ReplicatedStorage.Partage.Corps)
 local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
 local Lanceur = require(script.Parent.Parent.RunUnitTest)
 local Manche = require(ReplicatedStorage.Partage.Manche)
+local Modes = require(ReplicatedStorage.Partage.Configuration.Modes)
 local Points = require(ReplicatedStorage.Partage.Points)
 local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
+
+local MODE = "Melee"
 
 return function(t: Lanceur.TestContext)
 	local joueur = Players:GetPlayers()[1]
@@ -36,9 +39,10 @@ return function(t: Lanceur.TestContext)
 			joueur:SetAttribute(attribut, 0)
 		end
 		Manche.ecrire({
+			mode = MODE,
 			phase = Manche.JEU,
 			numero = avant.numero,
-			fin = workspace:GetServerTimeNow() + Regles.DUREE_MANCHE,
+			fin = workspace:GetServerTimeNow() + Modes.parId[MODE].duree,
 			scores = scores,
 			gagnant = "",
 		})
@@ -104,14 +108,15 @@ return function(t: Lanceur.TestContext)
 	end)
 
 	t.test("la manche s'arrête à l'objectif, et plus rien ne compte ensuite", function()
-		local presque = Regles.OBJECTIF - 1
+		local objectif = Modes.parId[MODE].objectif
+		local presque = objectif - 1
 		surUneManche({ Bleus = presque, Rouges = presque }, function(equipe)
 			Arbitre.eliminer(joueur, mannequin(), Armes.ORDRE[1], false, Vector3.new(0, 900, 0))
 			local etat = Manche.lire()
 			t.expect.equal(etat.phase, Manche.RESULTAT)
 			t.expect.equal(etat.gagnant, equipe)
 			Arbitre.eliminer(joueur, mannequin(), Armes.ORDRE[1], false, Vector3.new(0, 900, 0))
-			t.expect.equal(Manche.lire().scores[equipe], Regles.OBJECTIF)
+			t.expect.equal(Manche.lire().scores[equipe], objectif)
 			t.expect.equal(joueur:GetAttribute(Attributs.ELIMINATIONS), 1)
 		end)
 	end)

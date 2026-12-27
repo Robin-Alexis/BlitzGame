@@ -1,17 +1,12 @@
 --!strict
--- Les mannequins de paille : ceux du stand de tir, et ceux qui remplacent les adversaires sur la map tant qu'une équipe
--- est vide. Leurs mouvements et leur chute sont dans simulation/Cibles.
+-- Les mannequins de paille du stand de tir. Leurs mouvements et leur chute sont dans simulation/Cibles.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local Teams = game:GetService("Teams")
 
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
-local Bases = require(script.Parent.Bases)
-local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
 local Cibles = require(ReplicatedStorage.Simulation.Cibles)
-local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
+local Figurants = require(ReplicatedStorage.Partage.Figurants)
 local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
 
 local PAILLE = Color3.fromHex("E3BE6B")
@@ -52,8 +47,6 @@ local ZONES: { Zone } = {
 
 local Mannequins = {}
 
-local troupe: Folder -- ceux de la map
-
 local function souder(racine: BasePart, piece: BasePart)
 	local soudure = Instance.new("WeldConstraint")
 	soudure.Part0 = racine
@@ -80,8 +73,7 @@ end
 
 -- Ce qu'on voit : le modèle de Blender, bâti à l'origine et tourné vers +Z. Rend faux s'il manque.
 local function habiller(racine: BasePart, sol: CFrame): boolean
-	local figurants = ReplicatedStorage:FindFirstChild("Figurants")
-	local source = figurants and figurants:FindFirstChild("Mannequin")
+	local source = Figurants.trouver("Mannequin")
 	if source == nil then
 		return false
 	end
@@ -124,55 +116,6 @@ function Mannequins.creer(sol: CFrame, va: Vector3, periode: number, parent: Ins
 	CollectionService:AddTag(racine, Cibles.ETIQUETTE)
 	modele.Parent = parent
 	return racine
-end
-
-----------------------------------------------------------------------
--- Sur la map
-----------------------------------------------------------------------
-local function peupler(): Folder
-	local dossier = Instance.new("Folder")
-	dossier.Name = "Mannequins"
-	for _, un in Carte.MANNEQUINS do
-		Mannequins.creer(CFrame.new(un.position), un.va, un.periode, dossier)
-	end
-	return dossier
-end
-
--- La seule équipe où il y a du monde ; nil s'il y en a deux, ou aucune.
-local function seule(): string?
-	local presentes = {}
-	for nom in Equipes do
-		if #(Teams :: any)[nom]:GetPlayers() > 0 then
-			table.insert(presentes, nom)
-		end
-	end
-	return if #presentes == 1 then presentes[1] else nil
-end
-
--- Ils font face à ceux qui viennent les affronter.
-local function tourner(equipe: string)
-	local face = Bases.regard(equipe) * TOUR
-	for _, modele in troupe:GetChildren() do
-		local racine = (modele :: Model).PrimaryPart :: BasePart
-		local base = racine:GetAttribute(Attributs.BASE) :: CFrame
-		racine:SetAttribute(Attributs.BASE, CFrame.new(base.Position) * face)
-	end
-end
-
-function Mannequins.demarrer()
-	troupe = peupler()
-	local derniere: string? = nil
-	RunService.PostSimulation:Connect(function()
-		local equipe = seule()
-		if equipe == derniere then
-			return
-		end
-		derniere = equipe
-		if equipe then
-			tourner(equipe)
-		end
-		troupe.Parent = if equipe then workspace else nil
-	end)
 end
 
 return Mannequins

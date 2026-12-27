@@ -31,13 +31,22 @@ function Chargeurs.lire(racine: Instance, numero: number): number?
 	return if octet > 0 then octet - 1 else nil
 end
 
-function Chargeurs.ecrire(racine: Instance, numero: number, balles: number)
+local function poser(racine: Instance, numero: number, octet: number)
 	local nom, poids = place(numero)
 	local avant = contenu(racine, nom)
-	local apres = avant + (balles + 1 - avant // poids % OCTET) * poids
+	local apres = avant + (octet - avant // poids % OCTET) * poids
 	if apres ~= avant then
 		racine:SetAttribute(nom, apres)
 	end
+end
+
+function Chargeurs.ecrire(racine: Instance, numero: number, balles: number)
+	poser(racine, numero, balles + 1)
+end
+
+-- Le joueur n'a plus cette arme.
+function Chargeurs.retirer(racine: Instance, numero: number)
+	poser(racine, numero, 0)
 end
 
 return Chargeurs

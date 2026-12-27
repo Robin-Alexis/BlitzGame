@@ -5,7 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
-local Figurants = require(script.Parent.Figurants)
+local Figurants = require(ReplicatedStorage.Partage.Figurants)
 
 local HAUTEUR, FLOTTE = 1.7, 0.25 -- studs au-dessus du socle
 local TOUR = 5 -- secondes
@@ -52,7 +52,8 @@ local function croix(place: Vector3, parent: Instance): ParticleEmitter
 	return eclat
 end
 
-function Trousses.demarrer(parent: Instance)
+function Trousses.dresser(parent: Instance)
+	table.clear(trousses)
 	retours = ReplicatedStorage:WaitForChild("Trousses") :: Folder
 	for rang, place in Carte.TROUSSES do
 		local socle = Figurants.copier("SocleBonus", parent)

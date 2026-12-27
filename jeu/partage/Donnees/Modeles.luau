@@ -369,8 +369,8 @@ Modeles.Armes = {
 -- Mains : une seule peau pliée par des os. pivot, axe et ouvert (degrés, main grande ouverte) valent pour la droite, la gauche est son miroir ;
 -- commande : 1 doigts, 2 index, 3 pouce ; reposD et reposG : place de l'os dans la main telle qu'elle est modelée.
 Modeles.Mains = {
-	D = { centre = Vector3.new(0.1285, -0.0017, 2.388), taille = Vector3.new(1.2202, 1.1401, 6.024) },
-	G = { centre = Vector3.new(-0.1285, -0.0017, 2.388), taille = Vector3.new(1.2202, 1.1401, 6.024) },
+	D = { centre = Vector3.new(0.1106, -0.0108, 2.37), taille = Vector3.new(1.2559, 1.1691, 6.0601) },
+	G = { centre = Vector3.new(-0.1106, -0.0108, 2.37), taille = Vector3.new(1.2559, 1.1691, 6.0601) },
 	os = {
 		{
 			nom = "Paume",

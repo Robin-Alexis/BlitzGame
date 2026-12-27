@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 
 local Attributs = require(script.Parent.Attributs)
+local Manche = require(script.Parent.Manche)
 
 local Corps = {}
 
@@ -34,14 +35,26 @@ function Corps.cible(piece: Instance): BasePart?
 	return if racine and Corps.debout(racine) then racine else nil
 end
 
--- Deux joueurs de la même équipe (un joueur est son propre allié) ; les mannequins sont contre tout le monde.
+-- Le joueur à qui est ce corps : le sien, ou celui de sa tourelle ; nil pour un mannequin.
+function Corps.maitre(racine: BasePart): Player?
+	local joueur = Players:GetPlayerFromCharacter(racine.Parent :: Model)
+	if joueur then
+		return joueur
+	end
+	local id = racine:GetAttribute(Attributs.MAITRE)
+	return if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
+end
+
+-- Du même camp : on est son propre allié, et celui de sa tourelle. Les mannequins sont contre tout le monde.
 function Corps.allies(racine: BasePart, autre: BasePart): boolean
 	if racine == autre then
 		return true
 	end
-	local joueur = Players:GetPlayerFromCharacter(racine.Parent :: Model)
-	local second = Players:GetPlayerFromCharacter(autre.Parent :: Model)
-	return joueur ~= nil and second ~= nil and joueur.Team ~= nil and joueur.Team == second.Team
+	local joueur, second = Corps.maitre(racine), Corps.maitre(autre)
+	if joueur == nil or second == nil then
+		return false
+	end
+	return joueur == second or (not Manche.solo() and joueur.TeamColor == second.TeamColor)
 end
 
 return Corps

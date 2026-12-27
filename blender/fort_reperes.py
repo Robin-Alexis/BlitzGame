@@ -79,7 +79,7 @@ def moulin(m):
         with m.repere((-7.0, 0, 0)):
             with sur_mur(m, 'z', 0, -1): image(m, 'farine', -1.35, 1.35, 15.5, 19.2, .32)
     patine(m, SOL_T, .3, mats=('Rempart',))
-MOYEU = grand(-BUTTE + 11.2, 0., HAUT_T + 2.6)     # centre des ailes, en studs : x, z, hauteur ; elles regardent le fort
+MOYEU = grand(-BUTTE + 11.2, 0., HAUT_T + 2.6 + PLACES['Moulin'][1])     # centre des ailes, en studs : x, z, hauteur ; elles regardent le fort
 
 
 def ailes_moulin(m):
@@ -96,7 +96,7 @@ def ailes_moulin(m):
 
 # ------------------------------------------------------------------ bunker et petit fort
 def bunker(m, s):
-    """Bunker à demi enterré dans la dune : fente de tir au nord-est, deux portes, toit où l'on monte par la dune. Dedans, une grande salle et sa mitrailleuse."""
+    """Bunker à demi enterré dans la dune : fente de tir vers la route, deux portes, toit où l'on monte par la dune. Dedans, une grande salle et sa mitrailleuse."""
     (x, z, a), (bx, bz) = ABRI, DEMI_ABRI; e, yt, yh = 1.7, 7.0, 8.2; de, dd = ('Crepi', BETON), ('Crepi', 'E2DAC6'); bas = -1.5
     with m.repere((x, 0, z), ry=a):
         yp = yt - .04; fente, arriere, cote = Trou(1.5, 7.9, 1.75, 4.7), Trou(2.9, 7.7, bas, yp), Trou(-2.4, 2.4, bas, yp)   # portes jusqu'au plafond : sous un linteau, le calcul de chemin de Roblox renonce

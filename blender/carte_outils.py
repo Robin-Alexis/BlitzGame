@@ -28,6 +28,7 @@ def unite(v): v = np.asarray(v, float); return v / np.maximum(np.linalg.norm(v, 
 
 class Modele:
     """Formes visibles rangées par matière, et collisions."""
+    dessine = True      # faux : on ne garde que les volumes, bien plus vite (carte_construire --controle)
     def __init__(s, nom): s.nom, s.mat, s.col, s.R, s.O, s.e, s.solide, s.fin = nom, {}, [], np.eye(3), np.zeros(3), 1., True, True   # fin : arêtes adoucies
 
     @contextmanager
@@ -45,6 +46,7 @@ class Modele:
         finally: s.solide = a
 
     def ajouter(s, mat, V, N, T, teinte=BLANC, uv=None, axe=None, fil=None, ech_uv=1.):
+        if not s.dessine: return
         V, N, T = np.asarray(V, float).reshape(-1, 3), np.asarray(N, float).reshape(-1, 3), np.asarray(T, int).reshape(-1, 3); C = np.array(np.broadcast_to(coul(teinte), V.shape)); P = V * s.e @ s.R.T + s.O; Q = unite(N @ s.R.T)
         if uv is None:
             n = N.mean(0) if axe is None else np.eye(3)[axe]; droit = np.allclose(np.abs(s.R), np.rint(np.abs(s.R)), atol=1e-6); A = P if droit else V * s.e; n = s.R @ n if droit else n
@@ -60,6 +62,7 @@ class Modele:
 
     def grille(s, mat, o, du, dv, nu, nv, normale=None, **k):
         """Parallélogramme découpé en nu × nv cases."""
+        if not s.dessine: return
         o, du, dv = (np.asarray(q, float) for q in (o, du, dv)); a, b = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing='ij'); V = o + a[..., None] * du + b[..., None] * dv; n = unite(np.cross(du, dv)) if normale is None else np.asarray(normale, float)
         i = np.arange((nu + 1) * (nv + 1)).reshape(nu + 1, nv + 1); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); s.ajouter(mat, V, np.broadcast_to(n, V.shape), np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), **k)
 
@@ -69,6 +72,7 @@ class Modele:
     def bloc(s, x0, x1, y0, y1, z0, z1, mat='Slate'): s._col('Bloc', ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)), np.eye(3), mat)
     def bloc_libre(s, c, t, R, mat='Slate'): s._col('Bloc', c, t, np.asarray(R, float), mat)
     def cylindre(s, cx, cz, r, y0, y1, mat='Slate'): s._col('Cylindre', (cx, (y0 + y1) / 2, cz), (y1 - y0, 2 * r, 2 * r), tourne(90, 'z'), mat)
+    def boule(s, x, y, z, r, mat='Slate'): s._col('Sphere', (x, y, z), (2 * r,) * 3, np.eye(3), mat)
     def rampe(s, x0, x1, y0, y1, z0, z1, vers, mat='Slate'):
         """Pente qui monte de y0 à y1 vers 'x', 'X', 'z' ou 'Z' (majuscule : vers le grand côté)."""
         a = {'Z': 0, 'X': 90, 'z': 180, 'x': 270}[vers]; l, p = (x1 - x0, z1 - z0) if vers in 'zZ' else (z1 - z0, x1 - x0); s._col('Rampe', ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (l, y1 - y0, p), tourne(a), mat)
@@ -89,6 +93,7 @@ def boite(m, x0, x1, y0, y1, z0, z1, mat, teinte=BLANC, b=.12, sans='', fil=None
     """Boîte aux arêtes adoucies. sans : faces absentes, 'xXyYzZ' (minuscule : petit côté). col : matière de collision."""
     lo, hi = np.array([x0, y0, z0], float), np.array([x1, y1, z1], float); b = min(b, .45 * (hi - lo).min()) if m.fin and b >= .05 and (hi - lo).min() >= .24 else 0.; a_face = lambda a, s: 'xyz'[a] not in sans if s < 0 else 'XYZ'[a] not in sans
     if col: m.bloc(x0, x1, y0, y1, z0, z1, col)
+    if not m.dessine: return
     if fil is None and mat == 'Bois': fil = 'xyz'[int(np.argmax(hi - lo))]
     ld = [(lo[a] + (b if a_face(a, -1) else 0), hi[a] - (b if a_face(a, 1) else 0)) for a in range(3)]; clair = np.clip(coul(teinte) * arete, 0, 1.3)
     for a in range(3):

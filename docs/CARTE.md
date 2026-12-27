@@ -1,13 +1,13 @@
 # Les maps
 
-| Map | Fichier à ouvrir | En deux mots |
+| Map | Taille | En deux mots |
 |---|---|---|
-| **Fort-Fracas** | `jeu/Pagaille_Fort-Fracas.rbxl` | une île et son grand fort à moitié détruit, dans l'esprit de Malta Fort |
-| **Port-Boulon** | `jeu/Pagaille_Port-Boulon.rbxl` | un port fortifié et son ferry en cale sèche |
+| **Fort-Fracas** | 580 × 900 studs, 35 secondes d'une base à l'autre en marchant | une île vallonnée et son grand fort à moitié détruit, dans l'esprit de Malta Fort |
+| **Port-Boulon** | 270 × 350 studs, une quinzaine de secondes | un port fortifié et son ferry en cale sèche |
 
-Les deux sont complètes et jouables (27 décembre 2026). Photos dans `sortie/carte/photos/`, visite filmée dans `sortie/carte/`.
+Les deux sont complètes. Pour y jouer : « Tester le jeu », dans `LISEZMOI.md`. Photos dans `sortie/carte/photos/`, visite filmée dans `sortie/carte/`.
 
-**La règle à ne jamais oublier : grandes, claires et presque vides.** De larges rues, rien au milieu, un objet seulement s'il sert à s'abriter, à monter ou à se repérer. La première version avait beaucoup trop d'objets et pas assez de place : elle a été refusée. Tout a été agrandi d'une fois et demie, et presque tous les objets ont été retirés.
+**La règle à ne jamais oublier : grandes, claires et presque vides.** De larges espaces, rien au milieu, un objet seulement s'il sert à s'abriter, à monter ou à se repérer. La première version avait beaucoup trop d'objets et pas assez de place : elle a été refusée. La deuxième était encore bien trop petite : dix secondes d'une base à l'autre. Fort-Fracas a donc été refait en grand : les bâtiments n'ont pas grossi, ils ont été écartés, avec de la vraie campagne entre eux. **À Fort-Fracas, le relief fait l'abri, pas les objets** : une colline, un chemin creux, un muret, un gros rocher.
 
 Chacune est construite pour une moitié, puis tournée de 180° : les deux équipes ont exactement les mêmes chances. Partout ici, x va vers l'est, z vers le sud, y vers le haut ; 1 stud ≈ 30 cm. Les Bleus partent du sud, les Rouges du nord.
 
@@ -26,28 +26,32 @@ Les genres d'endroits et la façon de jouer, relevés sur le wiki et dans des vi
 
 ## Le plan
 
+Une île de 580 × 900 studs. Le fort est au milieu, sur sa butte ; une route pavée fait le tour et relie tout ; des sentiers de terre coupent à travers champs. D'une base à l'autre : 775 studs, 35 secondes en marchant, 25 en courant. Entre deux quartiers, environ 100 studs de collines, avec un endroit où s'abriter tous les 20 à 30 studs. D'une base, on ne voit jamais l'autre.
+
 | Zone | Où (moitié sud) | Rôle |
 |---|---|---|
-| Camp | x ±69, z 146 à 183 | départ, trois portes, porte du stand de tir |
-| Rue du camp | z 132 à 145 | relie les deux bouts de l'île |
-| Auberge | x −38 à −11, z 99 à 131 | grande salle, étage, terrasse face au fort, pont vers la forge |
-| Forge | x 11 à 38, z 90 à 117 | atelier ouvert sur la rue, terrasse |
-| Porche | x −78 à −50, z 108 à 131 | passage couvert, chambre et terrasse au-dessus |
-| Épicerie | x 50 à 78, z 105 à 131 | boutique, toit à coupole |
-| Fort, la cour | x ±51, z ±41, sol à y 5 | grande place vide bordée d'arcades : on s'y bat, on ne s'y cache pas |
-| Fort, les remparts | y 21 | chemin de ronde large de 13 studs, bastion à canons, un angle écroulé par où l'on monte |
-| Fort, les rotondes | autour de (±59, 0), de y 6 à y 34 | la mitrailleuse au rez-de-chaussée, une terrasse en haut, sous la coupole crevée |
-| Bunker | (−114, 75) | sa mitrailleuse regarde le fort ; on monte sur le toit par la dune |
-| Chapelle, petit fort | x −149 à −101, z 99 à 126 | coins calmes, plate-forme de guet |
-| Phare et moulin | (±129, 0), galerie à y 32 | même tour, mêmes escaliers : vue sur les remparts |
-| Hameau du phare | x 95 à 137, z 44 à 128 | trois maisons blanches au bord de la plage |
+| Camp | x ±69, z 386 à 423 | départ, trois portes, porte du stand de tir ; la crête boisée derrière ferme l'île |
+| Place du village | x ±39, z 220 à 284 | grande place dallée et vide, une rose des vents au milieu : c'est la zone A |
+| Auberge, forge | x ±44, z 177 à 218 | de part et d'autre de la route du fort, reliées par un pont de toit en toit |
+| Porche, épicerie | x −64 à −42 et 39 à 64, z 234 à 273 | passage couvert, boutique, terrasses sur la place |
+| Fort, la butte | autour de (0, 0) | dix studs de haut ; on y monte par la route au sud et au nord, par un sentier à l'est et à l'ouest, par l'aqueduc |
+| Fort, la cour | x ±51, z ±41, sol à y 15,6 | grande place vide bordée d'arcades : on s'y bat, on ne s'y cache pas. La zone B |
+| Fort, les remparts | y 31 | chemin de ronde large de 13 studs, bastion à canons, un angle écroulé par où l'on monte |
+| Fort, les rotondes | autour de (±59, 0), de y 16 à y 44 | la mitrailleuse au rez-de-chaussée, une terrasse en haut, sous la coupole crevée |
+| Aqueduc | de (−80, 74) à (−148, 142), dessus à y 14,6 | on marche dessus, du bastion à la campagne de l'ouest ; la route passe dessous |
+| Bunker | (−172, 100) | sa mitrailleuse regarde la route ; on monte sur le toit par la dune |
+| Chapelle, petit fort | (−180, 226) et (−255, 309) | coins calmes, plate-forme de guet |
+| Phare et moulin | (±230, 0), galerie à y 36 | même tour, mêmes escaliers : vue sur toute l'île |
+| Hameau et plage | x 168 à 226, z 111 à 208 | trois maisons blanches, des barques, la mer |
+| Ferme en ruine | (162, 311) | murs crevés, puits, bottes de paille |
+| Champs | blé (238, 84), vigne (80, 304), lavande (−210, 195) | on marche dedans ; un avion tombé près de la route du fort sert d'abri |
 
 ## Ce qui sert au jeu
 
 - **4 mitrailleuses sur pied**, une par bunker et une par rotonde. Touche E pour la prendre, encore E pour la lâcher. 150 cartouches et plus de dégâts que les autres armes automatiques, mais on ne bouge plus et elle ne tourne pas partout. Une seule personne à la fois.
-- **6 tremplins** : de la rue au rempart, du rempart aux toits, du pied du fort à la terrasse d'une rotonde.
-- **18 trousses de soin** : 50 points de vie, de retour après 15 secondes.
-- **12 mannequins** : ils remplacent les adversaires tant qu'une équipe est vide.
+- **10 tremplins** : deux grands à la sortie de chaque camp, qui lancent jusque sur la place du village ; du pied de la butte au bastion, du rempart à la plaine, du pied du fort à la terrasse d'une rotonde.
+- **26 trousses de soin** : 50 points de vie, de retour après 15 secondes.
+- **Pour les modes** : 3 zones (A et C sur les deux places, B dans la cour du fort), 2 drapeaux devant les camps, 16 endroits à ciel ouvert où tombent les caisses à objets, 20 arrivées pour le chacun pour soi.
 - Bases protégées, mer mortelle et stand de tir : comme à Port-Boulon, plus bas.
 
 # Port-Boulon
@@ -83,7 +87,6 @@ Chez les Rouges, la halle s'appelle Vis & Compagnie et la base Grand Atelier.
 
 - **6 tremplins** : du fond de la cale au quai, du quai à la terrasse d'une tour, de la rue à la terrasse de la halle.
 - **16 trousses de soin** : 50 points de vie, de retour après 15 secondes.
-- **16 mannequins** : ils remplacent les adversaires tant qu'une équipe est vide. La moitié sont immobiles, les autres vont et viennent.
 - **Bases** : l'équipe d'en face ne peut pas y entrer, et on est protégé 3 secondes en arrivant (tirer y met fin).
 - **La mer** : y tomber élimine. Le fond de la cale est au sec.
 - **Stand de tir** : la porte au panneau rouge, au bout de la cour, touche E. Cinq couloirs de 10 à 100 mètres, neuf mannequins, et un tapis à clous pour perdre un peu de vie et essayer les armes qui soignent. Rien de ce qu'on y fait ne compte dans la manche : les annonces félicitent, mais ne promettent pas de points.
@@ -99,18 +102,20 @@ Les maps sortent de scripts Blender, dans `blender/`. Ce qui commence par `carte
 | `carte_outils.py`, `fort_outils.py` | blocs biseautés, murs percés ou en ruine, escaliers, routes de pierre, collisions |
 | `carte_elements.py` | fenêtres, volets, balcons, stores, corniches, toits, enseignes |
 | `carte_port.py`, `carte_ville.py` | les bâtiments de Port-Boulon |
-| `fort_terrain.py`, `fort_fort.py`, `fort_village.py`, `fort_reperes.py` | l'île ; le fort ; le village et le camp ; le phare, le moulin, le bunker, la chapelle et le pied des mitrailleuses |
+| `fort_plan.py` | où est chaque bâtiment de Fort-Fracas : décalage, hauteur du sol, angle. **Pour déplacer un quartier, c'est le seul endroit à changer** : ses trousses, ses objets et ses tremplins le suivent |
+| `fort_terrain.py` | l'île : côte, collines, terrains plats, routes, champs, et les volumes du sol |
+| `fort_fort.py`, `fort_village.py`, `fort_reperes.py`, `fort_campagne.py` | le fort ; le village et le camp ; le phare, le moulin, le bunker, la chapelle et le pied des mitrailleuses ; la grande place, l'aqueduc, la ferme, les murets, les rochers |
 | `carte_stand.py` | le stand de tir |
 | `carte_objets.py`, `fort_objets.py` | les accessoires : caisses, tonneaux, palmiers, mannequin, jeep, dirigeable… |
 | `carte_decor.py`, `fort_decor.py` | où sont posés les accessoires, et le paysage autour |
-| `carte_regles.py`, `fort_regles.py` | départs, portes, trousses, tremplins, mannequins, mitrailleuses : ces places ne sont écrites nulle part ailleurs |
+| `carte_regles.py`, `fort_regles.py` | départs, portes, trousses, tremplins, mitrailleuses, zones, drapeaux, caisses à objets : ces places ne sont écrites nulle part ailleurs |
 | `carte_textures.py`, `carte_affiches.py`, `fort_affiches.py` | les matières, les enseignes et les affiches |
 | `carte_construire.py`, `carte_ranger.py` | assemblent une map, puis la rangent dans `jeu/atelier/carte` |
-| `carte_controle.py` | cherche, sans Studio, ce qui gênerait un joueur : passage bouché, trousse dans un mur, objet qui flotte |
+| `carte_controle.py` | cherche, sans Studio, ce qui gênerait un joueur : passage bouché, trousse dans un mur, objet qui flotte, caisse à objets sous un toit ; mesure aussi les distances et les durées |
 | `carte_film.py`, `carte_film.luau` | les photos et la visite filmée, prises dans le jeu : places de caméra, trajets, montage. Le mode d'emploi est en tête de `carte_film.py` |
 | `carte_trous.py` | appelé par `carte_controle.py` : cherche les fentes par où l'on verrait la mer sous le sol, et le décor que l'on traverserait avec la tête (bannière trop basse, feuillage, bac à fleurs) |
 
-Après un changement, depuis `blender/` (deux minutes), avec `FortFracas` ou `PortBoulon`. Le contrôle doit finir par `SOUCIS 0` :
+Après un changement, depuis `blender/` (trois minutes), avec `FortFracas` ou `PortBoulon`. Le contrôle doit finir par `SOUCIS 0`. Pour un essai rapide, sans rien dessiner, remplacer `--ranger` par `--controle` (quinze secondes) :
 
 ```sh
 "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P carte_construire.py -- FortFracas --ranger
@@ -129,7 +134,7 @@ Puis reconstruire la place : voir « Tester le jeu » dans `LISEZMOI.md`.
 require(game.ServerStorage.Chantier).batir()
 ```
 
-- Les collisions sont des blocs et des pentes simples, invisibles. Les escaliers sont des pentes lisses : on ne bute pas sur les marches.
+- Les collisions sont des blocs, des pentes et des cylindres simples, invisibles ; des boules pour les gros rochers. Les escaliers sont des pentes lisses : on ne bute pas sur les marches.
 - La mer est en vraie eau de Roblox autour de la map, puis en grandes plaques de la même couleur jusqu'à l'horizon : l'eau très lointaine coûtait cher.
 - La mini-carte est dessinée à partir des collisions (`carte_plan.py`).
 

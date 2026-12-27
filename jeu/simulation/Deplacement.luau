@@ -1,24 +1,26 @@
 --!strict
--- Groupe « Déplacement » : la vitesse du joueur, selon sa classe, son arme, sa course, sa visée et le froid. Derrière une
--- mitrailleuse sur pied, il ne marche ni ne saute.
+-- Groupe « Déplacement » : la vitesse du joueur, selon sa classe, son arme, sa course, sa visée, ce qu'il a avalé et le
+-- froid. Derrière une mitrailleuse sur pied, il ne marche ni ne saute.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Atouts = require(script.Parent.Atouts)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Classes = require(ReplicatedStorage.Partage.Configuration.Classes)
+local Equipement = require(ReplicatedStorage.Partage.Equipement)
 local Postes = require(ReplicatedStorage.Partage.Postes)
 local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
 
 local Deplacement = {}
 
-function Deplacement.vitesse(arme: Armes.Arme, course: boolean, visee: boolean): number
+function Deplacement.vitesse(classe: string, arme: Armes.Arme, course: boolean, visee: boolean): number
 	local allure = if course then Regles.FACTEUR_COURSE elseif visee then Regles.FACTEUR_VISEE else 1
-	return Regles.VITESSE_MARCHE * Classes[arme.groupe].vitesse * arme.mobilite * allure
+	return Regles.VITESSE_MARCHE * Classes[classe].vitesse * arme.mobilite * allure
 end
 
-function Deplacement.SimulatePlayer(_: Player, humanoide: Humanoid, racine: BasePart, _: Instance, _: number)
+function Deplacement.SimulatePlayer(joueur: Player, humanoide: Humanoid, racine: BasePart, _: Instance, _: number)
 	local arme = Armes.parId[racine:GetAttribute(Attributs.ARME) :: any]
 	if arme == nil then
 		return
@@ -26,7 +28,8 @@ function Deplacement.SimulatePlayer(_: Player, humanoide: Humanoid, racine: Base
 	local fixe = Postes.lire(racine) ~= nil
 	local course = racine:GetAttribute(Attributs.COURSE) == true
 	local visee = racine:GetAttribute(Attributs.VISEE) == true
-	local vitesse = if fixe then 0 else Deplacement.vitesse(arme, course, visee)
+	local vitesse = if fixe then 0 else Deplacement.vitesse(Equipement.classe(joueur), arme, course, visee)
+	vitesse *= Atouts.allure(joueur, racine)
 	local givre = racine:GetAttribute(Attributs.GIVRE)
 	if type(givre) == "number" and time() < givre then
 		vitesse *= Regles.FACTEUR_GIVRE

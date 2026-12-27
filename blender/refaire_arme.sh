@@ -2,7 +2,7 @@
 # Refait une ou plusieurs armes, du modèle jusqu'au jeu. Depuis Git Bash :
 #   sh refaire_arme.sh GrandCerf [Autre ...]      environ 2 minutes par arme
 # À lancer après avoir modifié brigade_*.py (forme, matières) ou gestes_armes.py (animations).
-# Ensuite : sh ../jeu/verifier.sh, puis ouvrir jeu/construction/Pagaille_FortFracas.rbxl.
+# Ensuite : sh ../jeu/verifier.sh, puis ouvrir jeu/construction/Pagaille.rbxl.
 set -eu
 cd "$(dirname "$0")"
 [ $# -gt 0 ] || { echo "Usage : sh refaire_arme.sh <Nom> [Nom ...]" >&2; exit 1; }

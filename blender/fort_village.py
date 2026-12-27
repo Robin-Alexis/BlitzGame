@@ -1,4 +1,5 @@
-"""Le village entre le camp et le fort : auberge, forge, porche, épicerie, hameau du phare ; et le camp de départ.
+"""Le village entre le camp et le fort : auberge, forge, porche, épicerie, hameau du phare ; et le camp de départ. Chaque maison est bâtie
+autour de sa place d'origine ; fort_plan dit où elle est vraiment.
 Peu de maisons, mais grandes, avec de larges rues entre elles et des salles vides. Celles de la grande rue ont leur terrasse à la même
 hauteur, HE, et un pont de bois les relie."""
 from fort_fort import *
@@ -68,7 +69,7 @@ def auberge(m, s):
 
 def pont_rue(m, s):
     """Pont de bois au-dessus de la grande rue. Rien ne pend dessous : du camp, on voit la porte du fort."""
-    passerelle_bois(m, 'x', AUBERGE[1], FORGE[0], 71.6, 74.6, HE, 63)
+    passerelle_bois(m, 'x', AUBERGE[1] + PLACES['Auberge'][0] - PLACES['Forge'][0], FORGE[0], 71.6, 74.6, HE, 63)
 
 
 def forge(m, s):
@@ -128,7 +129,7 @@ def epicerie(m, s):
 # ------------------------------------------------------------------ maisons fermées, hameau
 def hameau(m, s):
     """Les maisons blanches au pied du phare ; celle du pêcheur est ouverte."""
-    a, c, e = HAMEAU; logis(m, s, *a, 13., ENDUITS[0], graine=21, portes=[('o', 80.)], poutres='ne', bas=1.); logis(m, s, *e, 10.6, ENDUITS[2], graine=24, portes=[('e', 34.)], poutres='ns', bas=1.6)
+    a, c, e = HAMEAU; logis(m, s, *a, 13., ENDUITS[0], graine=21, portes=[('e', 83.5)], poutres='ne', bas=1.); logis(m, s, *e, 10.6, ENDUITS[2], graine=24, portes=[('e', 28.5)], poutres='ns', bas=1.6)
     with m.repere(((e[0] + e[1]) / 2, 0, (e[2] + e[3]) / 2)): coupole(m, 0, 10.6, 0, 2.6, teinte=ENDUITS[0])
     x0, x1, z0, z1 = c; o = lambda u, y, l=3., h=4.: passage(u, l, h, y0=y, arc=1.2, larg=.62)   # maison du pêcheur
     murs(m, s, c, -2.4, HE, dict(o=[fen(53.4, 2.6, 2.6, 3.8, s=s), fen(47.8, 3., 1.9, 3.6, s=s, volets=None, grille=True)], n=[o(85, 2.6, 4.)], s=[passage(86.9, 4.6, 7.4), fen(81.9, 2.8, 2.4, 3.8, s=s, fleurs='E8506A')], e=[o(48.9, 5.8, 2.4, 2.8), passage(54., 4.4, 7.4)]), ENDUITS[0], 7); piece(m, *c, mat='Bois', teinte='CDB48C'); etage(m, *c, [(80.4, 83.5, 47.4, 56.6), (83.5, 87.4, 47.4, 50.5)], poutres='x'); terrasse(m, *c, HE, 1.5, ENDUITS[0], sol_=None)

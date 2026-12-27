@@ -3,7 +3,6 @@
 -- Ces essais interrogent les volumes de collision, les mêmes que ceux sur lesquels on marche et tire en jeu.
 
 local PathfindingService = game:GetService("PathfindingService")
-local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
@@ -11,6 +10,7 @@ local Corps = require(ReplicatedStorage.Partage.Corps)
 local Double = require(script.Parent.Parent.Double)
 local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
 local Lanceur = require(script.Parent.Parent.RunUnitTest)
+local Preparation = require(ReplicatedStorage.Partage.Preparation)
 local Rayons = require(ReplicatedStorage.Partage.Rayons)
 local Tremplins = require(ReplicatedStorage.Simulation.Tremplins)
 
@@ -19,7 +19,8 @@ local TAILLE = Vector3.new(2.2, 4.6, 2.2) -- un joueur debout
 local CARRURE, STATURE = 1, 5 -- le même, pour le calcul de chemin
 local LEVEE = 0.5 -- au-dessus du sol : ce qu'un joueur enjambe sans y penser
 local HAUTEUR_ESCALIER = 3 -- une rampe plus basse se saute
-local PATIENCE, PAUSE = 6, 0.5 -- secondes ; Roblox prépare ses chemins petit à petit : au début, il lui en manque
+local PATIENCE, PAUSE = 12, 0.5 -- secondes ; Roblox prépare ses chemins petit à petit : au début, il lui en manque
+local CIEL = 300 -- studs : d'où tombent les caisses à objets
 
 -- Les escaliers tournants, où le calcul de chemin de Roblox renonce. Des tours à galerie : on y envoie un marcheur.
 type Colimacon = {
@@ -29,13 +30,13 @@ type Colimacon = {
 }
 local COLIMACONS: { [string]: { Colimacon } } = {
 	FortFracas = {
-		{ axe = Vector3.new(129, 7.28, 0), pied = 210, porte = 720 },
-		{ axe = Vector3.new(-129, 7.28, 0), pied = 30, porte = 540 },
+		{ axe = Vector3.new(229.5, 11.18, 0), pied = 210, porte = 720 },
+		{ axe = Vector3.new(-229.5, 11.18, 0), pied = 30, porte = 540 },
 	},
 }
 local MARCHES, GALERIE, TOURELLE = 4.9, 12.8, 18 -- studs de l'axe : où l'on marche, et jusqu'où va la tour
 
-local colimacons: { Colimacon } = COLIMACONS[ReplicatedFirst.Chargement:GetAttribute("Carte") :: string] or {}
+local colimacons: { Colimacon } = COLIMACONS[Preparation.carte()] or {}
 
 -- Ne regarde que les volumes de la map.
 local function volumes(): Instance
@@ -141,6 +142,24 @@ local function baliser(escaliers: { WedgePart }): Folder
 	return zones
 end
 
+-- Où se jouent les modes : les zones, les drapeaux, les caisses à objets, et où l'on arrive quand chacun joue pour soi.
+type Lieu = { quoi: string, point: Vector3 }
+local function lieux(): { Lieu }
+	local liste: { Lieu } = {}
+	local function ajouter(quoi: string, points: { Vector3 })
+		for _, point in points do
+			table.insert(liste, { quoi = quoi, point = point })
+		end
+	end
+	ajouter("zone", Carte.ZONES)
+	for equipe, point in Carte.DRAPEAUX do
+		ajouter(`drapeau des {equipe}`, { point })
+	end
+	ajouter("caisse à objets", Carte.COLIS)
+	ajouter("arrivée en solo", Carte.SOLO)
+	return liste
+end
+
 -- Le devant d'une porte de base, du côté de la map.
 local function sortie(equipe: string): Vector3
 	return Carte.PORTES[equipe][2] + Vector3.zAxis * 5 * (if equipe == "Rouges" then 1 else -1)
@@ -165,14 +184,18 @@ return function(t: Lanceur.TestContext)
 		end
 	end)
 
-	t.test("chaque mannequin est planté dans le sol, au large", function()
-		for _, un in Carte.MANNEQUINS do
-			for _, part in { -1, 0, 1 } do -- d'un bout à l'autre de son va-et-vient
-				local point = un.position + un.va * part
-				pose("mannequin", point)
-				local obstacle = gene(point)
-				assert(not obstacle, `mannequin en {point} : dans {obstacle}`)
-			end
+	t.test("ce qui sert aux modes de jeu est au sol, et libre", function()
+		for _, lieu in lieux() do
+			pose(lieu.quoi, lieu.point)
+			local obstacle = gene(lieu.point)
+			assert(not obstacle, `{lieu.quoi} en {lieu.point} : bloqué par {obstacle}`)
+		end
+	end)
+
+	t.test("rien n'arrête une caisse à objets qui tombe du ciel", function()
+		for _, point in Carte.COLIS do
+			local impact = rayon(point + Vector3.yAxis * CIEL, -Vector3.yAxis * (CIEL - 1))
+			assert(not impact, `caisse en {point} : retenue par {impact and impact.Instance}`)
 		end
 	end)
 
@@ -245,6 +268,15 @@ return function(t: Lanceur.TestContext)
 					but = if perche(point, tour) then seuil(tour) else but
 				end
 				assert(joignable(sortie(equipe), but), `aucun chemin des {equipe} vers {but}`)
+			end
+		end)
+
+		t.test(`depuis leur base, les {equipe} rejoignent tout ce qui sert aux modes de jeu`, function()
+			for _, lieu in lieux() do
+				assert(
+					joignable(sortie(equipe), lieu.point),
+					`aucun chemin des {equipe} vers {lieu.quoi} en {lieu.point}`
+				)
 			end
 		end)
 	end

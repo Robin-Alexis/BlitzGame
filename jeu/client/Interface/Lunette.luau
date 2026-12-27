@@ -71,7 +71,7 @@ local function construireRond()
 		local fin = (i / HALOS) ^ 0.6
 		anneau(0.5 - 0.009 * i, 0.0094, HALO, 0.42 + 0.55 * fin, 2)
 	end
-	anneau(0.5 + BAGUE, 1.6, Theme.NOIR, 0.05, 3) -- tout ce qui est hors du verre
+	anneau(0.5 + BAGUE, 1.6, Color3.new(), 0.05, 3) -- tout ce qui est hors du verre
 	bague = anneau(0.5, BAGUE, Theme.AMBRE, 0, 4)
 	-- Reflets de la bague, puis ses deux arêtes sombres
 	local reflet = anneau(0.5 + BAGUE * 0.42, BAGUE * 0.3, Theme.BLANC, 0, 5)
@@ -143,11 +143,11 @@ local function construireReglette()
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(1, -96, 0.27, 0),
 		Size = UDim2.new(0, 18, 0.28, 0),
-		BackgroundColor3 = Theme.NUIT,
-		BackgroundTransparency = 0.25,
+		BackgroundColor3 = Theme.KAKI,
+		BackgroundTransparency = 0.2,
 		ZIndex = 8,
 		Parent = ecran,
-	}, { Theme.coin(9), Theme.trait(4, Theme.BLANC) })
+	}, { Theme.coin(9), Theme.trait(3, Theme.CREME, 2), Theme.trait(6, Theme.ENCRE, 1) })
 	for bout, texte in { [0] = "+", [1] = "−" } do
 		local signe = Theme.texte({
 			AnchorPoint = Theme.MILIEU,
@@ -164,11 +164,11 @@ local function construireReglette()
 	poignee = Theme.creer("Frame", {
 		AnchorPoint = Theme.MILIEU,
 		Size = UDim2.fromOffset(46, 24),
-		BackgroundColor3 = Theme.AMBRE,
+		BackgroundColor3 = Theme.JAUNE,
 		ZIndex = 9,
 		Parent = fond,
 	}, { Theme.coin(9), Theme.trait(4) })
-	valeur = Theme.texte({
+	valeur = Theme.titre({
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(0, -14, 0.5, 0),
 		Size = UDim2.fromOffset(90, 34),

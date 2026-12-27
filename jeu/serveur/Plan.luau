@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local TRACE = "Trace"
 local EMPRISE, HAUTEUR = 0.9, 1.4 -- plus petit que cela, un objet ne gêne pas le passage : on ne le dessine pas
 local PLAFOND = 8 -- ce qui commence plus haut est un toit : on passe dessous
 local BAS, HAUT = 3, 9 -- d'une caisse à un mur : la couleur fonce avec la hauteur
@@ -29,7 +30,7 @@ local function tracer(piece: BasePart): BasePart?
 		return nil
 	end
 	local trace = Instance.new("Part")
-	trace.Name = "Trace"
+	trace.Name = TRACE
 	trace.Anchored = true
 	trace.CanCollide, trace.CanQuery, trace.CanTouch = false, false, false
 	trace.Shape = if piece:IsA("Part") then piece.Shape else Enum.PartType.Block
@@ -39,17 +40,18 @@ local function tracer(piece: BasePart): BasePart?
 	return trace
 end
 
--- À appeler une fois la map prête.
+-- À appeler une fois la map en place ; si elle l'a déjà été, son plan a gardé ses tracés.
 function Plan.dresser(volumes: { BasePart })
-	local plan = ReplicatedStorage:FindFirstChild("Plan") or Instance.new("Folder")
-	plan.Name = "Plan"
+	local plan = ReplicatedStorage.Plan
+	if plan:FindFirstChild(TRACE) then
+		return
+	end
 	for _, piece in volumes do
 		local trace = tracer(piece)
 		if trace then
 			trace.Parent = plan
 		end
 	end
-	plan.Parent = ReplicatedStorage
 end
 
 return Plan

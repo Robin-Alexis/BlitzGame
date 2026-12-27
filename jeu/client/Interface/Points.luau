@@ -1,49 +1,47 @@
 --!strict
--- En bas à droite du centre : les points gagnés dans la manche, à côté de l'insigne. Ils défilent jusqu'au nouveau total.
+-- En bas à droite du centre : les points gagnés dans la manche, à côté d'une étoile. Ils défilent jusqu'au nouveau total.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
-local Icones = require(script.Parent.Icones)
+local Dessin = require(script.Parent.Dessin)
 local Mouvement = require(script.Parent.Mouvement)
 local Theme = require(script.Parent.Theme)
 
-local LARGEUR, HAUTEUR, INSIGNE = 232, 56, 56
+local OR = Color3.fromHex("F5A623")
 
 local Points = {}
 
 local nombre: TextLabel
+local plein: ImageLabel
 local taille: UIScale
 local total, montre, age = 0, 0, math.huge
 
 function Points.construire(parent: Instance)
-	local fond = Theme.panneau({
+	local cadre = Dessin.neuf("Bande", {
 		Name = "Points",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(0.5, 528, 1, -34),
-		Size = UDim2.fromOffset(LARGEUR, HAUTEUR),
+		Miroir = true,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 400, 1, -28),
 		Parent = parent,
-	}, 16)
-	nombre = Theme.texte({
-		Position = UDim2.fromOffset(16, 0),
-		Size = UDim2.new(1, -62, 1, 0),
-		TextSize = 36,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		ZIndex = 4,
-		Parent = fond,
-	}, 4)
+	})
+	plein = Dessin.neuf("BandePleine", { Miroir = true, ImageColor3 = OR, Parent = cadre })
+	nombre = Theme.titre({
+		Position = UDim2.fromOffset(8, 2),
+		Size = UDim2.new(1, -52, 1, 0),
+		TextSize = 38,
+		ZIndex = 3,
+		Parent = cadre,
+	}, 3.5)
 	taille = Theme.creer("UIScale", {})
-	Icones.insigne(
-		Theme.groupe({
-			AnchorPoint = Theme.MILIEU,
-			Position = UDim2.new(1, -2, 0.5, -2),
-			Size = UDim2.fromOffset(INSIGNE, INSIGNE),
-			ZIndex = 5,
-			Parent = fond,
-		}, { taille }),
-		INSIGNE
-	)
+	local etoile = Dessin.neuf("Etoile", {
+		AnchorPoint = Theme.MILIEU,
+		Position = UDim2.new(1, 0, 0.5, -4),
+		ZIndex = 4,
+		Parent = cadre,
+	})
+	taille.Parent = etoile
 end
 
 function Points.avancer(dt: number)
@@ -52,8 +50,8 @@ function Points.avancer(dt: number)
 	total = actuel
 	montre = if total < montre then total else math.min(total, Mouvement.vers(montre, total, 7, dt) + 40 * dt)
 	nombre.Text = Theme.nombre(math.floor(montre + 0.5))
-	nombre.TextColor3 = Theme.BLANC:Lerp(Theme.JAUNE, math.exp(-2.5 * age))
-	taille.Scale = Mouvement.rebond(age, 0.4)
+	plein.ImageColor3 = OR:Lerp(Theme.BLANC, 0.7 * math.exp(-3 * age))
+	taille.Scale = Mouvement.rebond(age, 0.25)
 end
 
 return Points

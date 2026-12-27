@@ -1,21 +1,23 @@
 --!strict
--- L'allure de l'interface : des panneaux de verre bleu nuit, des couleurs franches, des lettres rondes et blanches au
--- contour épais, et des dessins en autocollants (un liseré blanc, puis un bord sombre).
+-- L'allure de l'interface : de la toile kaki découpée de travers, un trait d'encre, un liseré crème coupé comme au
+-- pochoir, des lettres rondes et grasses. Les dessins sont posés par Dessin ; ici, les couleurs, les lettres et les cadres.
 
 local Theme = {}
 
-Theme.NUIT = Color3.fromHex("141B34")
-Theme.VERRE = Color3.fromHex("1D2748")
-Theme.BRUME = Color3.fromHex("B9C6EA") -- textes secondaires
+Theme.ENCRE = Color3.fromHex("17130D") -- contours, et lettres sur fond clair
+Theme.CREME = Color3.fromHex("FFF4D6") -- lettres et pochoirs
+Theme.SABLE = Color3.fromHex("D8CDA2") -- textes secondaires
+Theme.OMBRE = Color3.fromHex("2A2719") -- bandeaux et rangées posés sur la toile
+Theme.KAKI = Color3.fromHex("8F8A4E")
 Theme.BLANC = Color3.new(1, 1, 1)
-Theme.NOIR = Color3.fromHex("0A0D16")
-Theme.VERT = Color3.fromHex("3FD65C")
-Theme.AMBRE = Color3.fromHex("FFB638")
-Theme.JAUNE = Color3.fromHex("FFD93B")
-Theme.ROUGE = Color3.fromHex("F53B45")
+Theme.VERT = Color3.fromHex("5AC63D")
+Theme.AMBRE = Color3.fromHex("FFA02B")
+Theme.JAUNE = Color3.fromHex("FFCB3D") -- ce qu'on gagne, et ce qui est prêt à servir
+Theme.PAILLE = Color3.fromHex("FFE27A")
+Theme.ROUGE = Color3.fromHex("F0453C")
 
-Theme.RONDE = Font.fromEnum(Enum.Font.FredokaOne)
-Theme.AFFICHE = Font.fromEnum(Enum.Font.LuckiestGuy) -- les grandes annonces
+Theme.LETTRES = Font.fromName("BuilderSans", Enum.FontWeight.ExtraBold)
+Theme.TITRES = Font.fromName("LuckiestGuy") -- titres, nombres et boutons ; elle n'a pas de « ∞ »
 
 Theme.MILIEU, Theme.CENTRE = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 
@@ -55,6 +57,20 @@ function Theme.rond(): Instance
 	return Theme.creer("UICorner", { CornerRadius = UDim.new(0.5, 0) })
 end
 
+-- Des objets à la suite, sur une ligne (ou une colonne), chacun à son rang LayoutOrder.
+function Theme.liste(ecart: number, proprietes: { [string]: any }?): UIListLayout
+	local objet: UIListLayout = Theme.creer("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, ecart),
+	})
+	for nom, valeur in (proprietes or {}) :: { [string]: any } do
+		(objet :: any)[nom] = valeur
+	end
+	return objet
+end
+
 -- Dégradé de couleur et de transparence ; ce qui vaut nil ne change pas.
 function Theme.degrade(rotation: number, couleurs: { Color3 }?, transparence: { { number } }?): UIGradient
 	local objet = Theme.creer("UIGradient", { Rotation = rotation })
@@ -79,7 +95,7 @@ end
 function Theme.trait(epaisseur: number, couleur: Color3?, ordre: number?): UIStroke
 	return Theme.creer("UIStroke", {
 		Thickness = epaisseur,
-		Color = couleur or Theme.NUIT,
+		Color = couleur or Theme.ENCRE,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		ZIndex = ordre or 1,
 	})
@@ -87,16 +103,16 @@ end
 
 -- Contour autour des lettres, pour rester lisible sur n'importe quel décor.
 function Theme.contour(epaisseur: number, couleur: Color3?): UIStroke
-	return Theme.creer("UIStroke", { Thickness = epaisseur, Color = couleur or Theme.NUIT })
+	return Theme.creer("UIStroke", { Thickness = epaisseur, Color = couleur or Theme.ENCRE })
 end
 
--- Texte blanc et rond, centré ; « contour » : épaisseur de son bord.
+-- Texte crème, centré ; « contour » : épaisseur de son bord.
 function Theme.texte(proprietes: { [string]: any }, contour: number?): TextLabel
 	local objet = Theme.creer("TextLabel", {
 		BackgroundTransparency = 1,
-		FontFace = Theme.RONDE,
+		FontFace = Theme.LETTRES,
 		Text = "",
-		TextColor3 = Theme.BLANC,
+		TextColor3 = Theme.CREME,
 	})
 	for nom, valeur in proprietes do
 		objet[nom] = valeur
@@ -107,37 +123,23 @@ function Theme.texte(proprietes: { [string]: any }, contour: number?): TextLabel
 	return objet
 end
 
--- Reflet posé sur la moitié haute d'un panneau ou d'une barre.
-function Theme.reflet(parent: Instance, marge: number, rayon: number, force: number)
-	Theme.creer("Frame", {
-		Name = "Reflet",
-		Position = UDim2.fromOffset(marge, marge),
-		Size = UDim2.new(1, -2 * marge, 0.5, -marge),
-		BackgroundColor3 = Theme.BLANC,
-		ZIndex = 2,
-		Parent = parent,
-	}, { Theme.coin(rayon), Theme.degrade(90, nil, { { 0, 1 - force }, { 1, 1 } }) })
+-- La même chose en lettres cartoon, pour un titre ou un nombre.
+function Theme.titre(proprietes: { [string]: any }, contour: number?): TextLabel
+	local objet = Theme.texte(proprietes, contour)
+	objet.FontFace = Theme.TITRES
+	return objet
 end
 
--- Panneau de verre : fond translucide, bord épais, ombre douce et reflet. Son contenu se place à partir du ZIndex 3.
-function Theme.panneau(proprietes: { [string]: any }, rayon: number?): any
-	local arrondi = rayon or 18
-	local cadre = Theme.creer("Frame", { BackgroundColor3 = Theme.VERRE, BackgroundTransparency = 0.28 }, {
-		Theme.coin(arrondi),
-		Theme.trait(4),
-		Theme.creer("UIShadow", {
-			Color = Theme.NUIT,
-			BlurRadius = UDim.new(0, 18),
-			Offset = UDim2.fromOffset(0, 8),
-			Transparency = 0.5,
-			ShowBehindParent = false,
-		}),
+-- Bandeau sombre dont les deux bouts se fondent dans le décor.
+function Theme.bandeau(proprietes: { [string]: any }, couleur: Color3?, force: number?): Frame
+	local plein = 1 - (force or 0.62)
+	local objet: Frame = Theme.creer("Frame", { BackgroundColor3 = couleur or Theme.ENCRE }, {
+		Theme.degrade(0, nil, { { 0, 1 }, { 0.28, plein }, { 0.72, plein }, { 1, 1 } }),
 	})
-	Theme.reflet(cadre, 6, math.max(4, arrondi - 5), 0.2)
 	for nom, valeur in proprietes do
-		cadre[nom] = valeur
+		(objet :: any)[nom] = valeur
 	end
-	return cadre
+	return objet
 end
 
 -- Un nombre entier, avec une espace entre les milliers.

@@ -10,6 +10,16 @@ export type Gain = { motif: string, points: number }
 
 local Points = {}
 
+-- Ce que rapporte le reste, et comment on l'annonce au joueur.
+Points.EXPLOITS = table.freeze({
+	Zone = { nom = "Zone prise", points = 100 },
+	DrapeauVole = { nom = "Drapeau volé", points = 50 },
+	DrapeauRendu = { nom = "Drapeau rendu", points = 75 },
+	DrapeauMarque = { nom = "Drapeau ramené", points = 200 },
+	Colis = { nom = "Colis ouvert", points = 25 },
+	Tourelle = { nom = "Tourelle détruite", points = 50 },
+}) :: { [string]: { nom: string, points: number } }
+
 -- « serie » : éliminations enchaînées, celle-ci comprise.
 function Points.gains(critique: boolean, serie: number): { Gain }
 	local gains = { { motif = "Elimination", points = Regles.POINTS_ELIMINATION } }

@@ -1,6 +1,7 @@
 --!strict
--- L'interface du joueur, en deux couches : celle de l'œil (viseur, lunette, blessures), qui couvre tout l'écran, et celle
--- des indicateurs, qui évite l'encoche des téléphones. Dessinée pour 1080 points de haut, puis mise à l'échelle.
+-- L'interface du joueur, en trois couches : celle de l'œil (viseur, lunette, repères, blessures), qui couvre tout l'écran ;
+-- celle des indicateurs, qui évite l'encoche des téléphones ; et celle des écrans (accueil, classes, pause…), qui cache
+-- les deux autres. Dessinée pour 1080 points de haut, puis mise à l'échelle.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -9,25 +10,40 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Adversaire = require(script.Adversaire)
-local Aide = require(script.Aide)
-local Armurerie = require(script.Armurerie)
+local Annonce = require(script.Annonce)
+local Arrivee = require(script.Parent.Arrivee)
+local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Attente = require(script.Attente)
-local Bandeaux = require(script.Bandeaux)
+local Aura = require(script.Aura)
 local Boutons = require(script.Boutons)
 local Bruitages = require(script.Parent.Effets.Bruitages)
-local Camp = require(script.Parent.Camp)
+local Buts = require(script.Buts)
 local Carte = require(script.Carte)
+local Cases = require(script.Cases)
 local Chiffres = require(script.Chiffres)
+local Commandes = require(script.Parent.Commandes)
+local Consigne = require(script.Consigne)
+local Ecrans = require(script.Ecrans)
+local Elimination = require(script.Elimination)
+local Exploits = require(script.Exploits)
+local Hangar = require(script.Parent.Hangar)
 local Invite = require(script.Invite)
 local Journal = require(script.Journal)
 local Lunette = require(script.Lunette)
 local Manche = require(ReplicatedStorage.Partage.Manche)
 local Munitions = require(script.Munitions)
+local Nouvelles = require(script.Nouvelles)
 local Points = require(script.Points)
+local Presentation = require(script.Presentation)
+local Rangee = require(script.Rangee)
+local Reperes = require(script.Reperes)
+local Rideau = require(script.Rideau)
 local Score = require(script.Score)
+local Stand = require(ReplicatedStorage.Partage.Stand)
 local Suivi = require(script.Parent.Suivi)
 local Tableau = require(script.Tableau)
 local Theme = require(script.Theme)
+local Trouvaille = require(script.Trouvaille)
 local Vie = require(script.Vie)
 local Viseur = require(script.Viseur)
 
@@ -36,14 +52,16 @@ local PETIT = 0.45 -- sur un téléphone, on grossit un peu, tant que tout tient
 -- Ce que Roblox affiche d'habitude et que nos indicateurs remplacent
 local REMPLACES = { Enum.CoreGuiType.Health, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList }
 
-type Couche = { ecran: ScreenGui, taille: UIScale, jeu: Frame } -- « jeu » disparaît quand le menu est ouvert
+type Couche = { ecran: ScreenGui, taille: UIScale, jeu: Frame }
 
 local Interface = {}
 
 local oeil: Couche
 local indicateurs: Couche
+local ecrans: Couche
 local combat: Frame -- ce qui n'a de sens que pendant une manche
 local vivant: Frame -- ce qui n'a de sens que debout
+local finie = false -- la manche, à l'image d'avant
 
 local function couche(nom: string, marges: Enum.ScreenInsets, rang: number): Couche
 	local taille = Theme.creer("UIScale", {})
@@ -58,10 +76,58 @@ local function couche(nom: string, marges: Enum.ScreenInsets, rang: number): Cou
 	return { ecran = ecran, taille = taille, jeu = jeu }
 end
 
+-- Le joueur est au stand de tir, où l'on a toutes les armes et où rien ne compte.
+local function auStand(suivi: Suivi.Suivi?): boolean
+	return suivi ~= nil and Stand.dedans(suivi.racine.Position)
+end
+
+----------------------------------------------------------------------
+-- Les écrans
+----------------------------------------------------------------------
+-- « nom » : l'écran qui vient de s'ouvrir ; nil, retour à la partie.
+local function changerEcran(nom: string?)
+	local enJeu = nom == nil
+	Hangar.montrer(nom)
+	oeil.jeu.Visible, indicateurs.jeu.Visible = enJeu, enJeu
+	UserInputService.MouseIconEnabled = not enJeu -- en jeu, la flèche de la souris cacherait la cible
+	Commandes.suspendre(not enJeu)
+	Boutons.lacher()
+end
+
+-- Entre deux manches, l'écran de fin s'ouvre de lui-même ; la suivante le referme.
+local function suivreManche(suivi: Suivi.Suivi?, manche: Manche.Etat)
+	local avant = finie
+	finie = manche.phase == Manche.RESULTAT
+	if finie and not avant then
+		local joue = Players.LocalPlayer:GetAttribute(Attributs.EN_JEU) and not auStand(suivi)
+		if joue and Ecrans.ouvert() == nil then
+			Ecrans.ouvrir("Fin")
+		end
+	elseif avant and not finie and Ecrans.ouvert() == "Fin" then
+		Ecrans.ouvrir(nil)
+	end
+end
+
+-- Les classes et leurs armes ; au stand de tir, toutes les armes.
+function Interface.equiper()
+	Ecrans.basculer(if auStand(Suivi.lire()) then "Armurerie" else "Classes")
+end
+
+function Interface.pause()
+	Ecrans.basculer("Pause")
+end
+
+function Interface.montrerScores(visibles: boolean)
+	Tableau.maintenir(visibles)
+end
+
+----------------------------------------------------------------------
+-- Construction
+----------------------------------------------------------------------
 local function ecouter()
 	ReplicatedStorage.Reseau.Touche.OnClientEvent:Connect(
 		function(position: Vector3, degats: number, critique: boolean, fatale: boolean)
-			Chiffres.ajouter(position, degats, critique, fatale)
+			Chiffres.ajouter(position, degats, critique)
 			Viseur.toucher(critique, fatale)
 			Bruitages.touche(critique, fatale)
 		end
@@ -71,86 +137,133 @@ local function ecouter()
 		Journal.ajouter(avis)
 		Attente.eliminer(avis)
 		if avis.tueur == Players.LocalPlayer then
-			Bandeaux.eliminer(avis.critique, avis.serie, avis.compte)
+			Elimination.annoncer(avis)
 		end
 	end)
+	Nouvelles.demarrer()
 end
 
-function Interface.demarrer()
+local function construireOeil()
 	oeil = couche("Oeil", Enum.ScreenInsets.None, 1)
+	Aura.construire(oeil.jeu)
+	Reperes.construire(oeil.jeu)
 	Lunette.construire(oeil.jeu)
 	Vie.construireBlessure(oeil.jeu)
+	Attente.construireVoile(oeil.jeu)
 	Viseur.construire(oeil.jeu)
 	Adversaire.construire(oeil.jeu)
 	Chiffres.construire(oeil.jeu)
+end
 
+local function construireIndicateurs()
 	indicateurs = couche("Indicateurs", Enum.ScreenInsets.DeviceSafeInsets, 2)
 	Carte.construire(indicateurs.jeu)
 	Score.construire(indicateurs.jeu, Tableau.basculer)
 	combat = Theme.groupe({ Name = "Combat", Size = UDim2.fromScale(1, 1), Parent = indicateurs.jeu })
+	Rangee.construire(combat)
 	Points.construire(combat)
 	Journal.construire(combat)
-	Bandeaux.construire(combat)
-	Aide.construire(combat)
+	Presentation.construire(combat)
+	Elimination.construire(combat)
+	Exploits.construire(combat)
+	Annonce.construire(combat)
 	Boutons.construire(combat)
-	Attente.construire(combat)
+	Attente.construire(combat, Interface.equiper)
 	vivant = Theme.groupe({ Name = "Vivant", Size = UDim2.fromScale(1, 1), Parent = combat })
 	Vie.construire(vivant)
-	Munitions.construire(vivant)
+	Consigne.construire(vivant)
+	Munitions.construire(vivant, Interface.equiper)
+	Cases.construire(vivant, function(action, tenue)
+		Boutons.arreterCourse()
+		Commandes.presser(action, tenue)
+	end)
+	Trouvaille.construire(vivant)
 	Invite.construire(vivant)
-	Tableau.construire(indicateurs.jeu)
-	Armurerie.construire(indicateurs.ecran)
+end
 
-	local ecrans = Players.LocalPlayer:WaitForChild("PlayerGui")
-	oeil.ecran.Parent, indicateurs.ecran.Parent = ecrans, ecrans
+function Interface.demarrer()
+	construireOeil()
+	construireIndicateurs()
+	ecrans = couche("Ecrans", Enum.ScreenInsets.None, 3)
+	Tableau.construire(ecrans.jeu)
+	Ecrans.construire(ecrans.jeu, changerEcran)
+	local joueur = Players.LocalPlayer:WaitForChild("PlayerGui")
+	oeil.ecran.Parent, indicateurs.ecran.Parent, ecrans.ecran.Parent = joueur, joueur, joueur
+	Rideau.construire(joueur)
 	for _, natif in REMPLACES do
 		StarterGui:SetCoreGuiEnabled(natif, false)
 	end
-	Interface.montrerMenu(false)
+	Ecrans.ouvrir("Accueil")
 	ecouter()
 end
 
-function Interface.montrerMenu(visible: boolean)
-	oeil.jeu.Visible, indicateurs.jeu.Visible = not visible, not visible
-	UserInputService.MouseIconEnabled = visible -- en jeu, la flèche de la souris cacherait la cible
-	Armurerie.montrer(visible)
-	Boutons.lacher()
+-- Une nouvelle map est arrivée.
+function Interface.dresser()
+	Carte.dresser()
 end
 
-function Interface.montrerScores(visibles: boolean)
-	Tableau.maintenir(visibles)
-end
-
-function Interface.avancer(suivi: Suivi.Suivi?, dt: number)
-	local taille = workspace.CurrentCamera.ViewportSize
-	local echelle = math.min(math.max(PETIT, taille.Y / HAUTEUR), taille.X / LARGEUR)
-	oeil.taille.Scale, indicateurs.taille.Scale = echelle, echelle
-
-	local hauteur = taille.Y / echelle
+----------------------------------------------------------------------
+-- À chaque image
+----------------------------------------------------------------------
+local function avancerOeil(suivi: Suivi.Suivi?, echelle: number, dt: number)
+	local hauteur = workspace.CurrentCamera.ViewportSize.Y / echelle
 	Lunette.avancer(suivi, hauteur)
 	Viseur.avancer(suivi, hauteur, dt)
 	Adversaire.avancer(echelle, dt)
 	Chiffres.avancer(echelle, dt)
 	Vie.avancer(suivi, dt)
+	Aura.avancer(suivi, dt)
+end
+
+-- Ce qu'il y a à prendre et à défendre, montré partout où ça sert.
+local function avancerButs(suivi: Suivi.Suivi?, manche: Manche.Etat, echelle: number, dt: number)
+	local ailleurs = auStand(suivi)
+	local tous, poses = {}, {}
+	if not ailleurs then
+		tous, poses = Buts.lire(manche)
+	end
+	Carte.avancer(poses)
+	Rangee.avancer(tous)
+	Reperes.avancer(if suivi then poses else {}, echelle)
+	Consigne.avancer(suivi, manche, tous, dt)
+	Presentation.avancer(manche, suivi ~= nil and not ailleurs, dt)
+end
+
+function Interface.avancer(suivi: Suivi.Suivi?, dt: number)
+	local taille = workspace.CurrentCamera.ViewportSize
+	local echelle = math.min(math.max(PETIT, taille.Y / HAUTEUR), taille.X / LARGEUR)
+	oeil.taille.Scale, indicateurs.taille.Scale, ecrans.taille.Scale = echelle, echelle, echelle
 
 	local manche = Manche.lire()
-	Carte.placer(GuiService.TopbarInset.Max.Y / echelle + 12)
-	Carte.avancer()
-	Score.avancer(manche, Camp.mien().nom, dt)
+	local haut = GuiService.TopbarInset.Max.Y / echelle + 10
+	Carte.placer(haut)
+	Journal.placer(haut + Carte.HAUTEUR + 10)
+	suivreManche(suivi, manche)
+	avancerOeil(suivi, echelle, dt)
+	avancerButs(suivi, manche, echelle, dt)
+	Score.avancer(manche, dt)
 	Points.avancer(dt)
 	Journal.avancer(dt)
-	Bandeaux.avancer(dt)
-	Aide.avancer(dt)
+	Elimination.avancer(dt)
+	Exploits.avancer(dt)
+	Annonce.avancer(dt)
+	Trouvaille.avancer(dt)
 	Boutons.avancer(suivi, echelle, dt)
 	Invite.avancer(suivi ~= nil and suivi.poste ~= nil, dt)
-	Attente.avancer(suivi ~= nil, dt)
-	Tableau.avancer(manche, dt)
-	Armurerie.avancer(suivi, dt)
-	combat.Visible = manche.phase == Manche.JEU
+	Rideau.avancer(not Hangar.ouvert(), dt)
+	combat.Visible = manche.phase == Manche.JEU and Arrivee.faite()
 	vivant.Visible = suivi ~= nil
+	if Arrivee.faite() then
+		Attente.avancer(suivi ~= nil, combat.Visible and Ecrans.ouvert() == nil, dt)
+	else
+		Attente.oublier()
+	end
+	Tableau.avancer(manche, Ecrans.ouvert() == "Fin", dt)
 	if suivi then
 		Munitions.avancer(suivi, dt)
+		Cases.avancer(suivi, dt)
 	end
+	Ecrans.avancer(suivi, dt, taille.X / echelle)
 end
 
 return Interface

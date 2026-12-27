@@ -34,16 +34,20 @@ return table.freeze({
 	SOUFFLE_BORD = 0.35,
 
 	-- Vie
-	VIE_PAR_DEFAUT = 100,
 	DELAI_RETOUR = 3,
 	PROTECTION = 3, -- secondes sans pouvoir être blessé, au retour ; tirer y met fin
 	SOIN_TROUSSE = 50,
 	RETOUR_TROUSSE = 15, -- secondes avant qu'une trousse de soin revienne
 
-	-- Manche
-	OBJECTIF = 30, -- éliminations d'une équipe pour gagner
-	DUREE_MANCHE = 300,
-	DUREE_RESULTAT = 10, -- entre deux manches
+	-- Manche : l'objectif et la durée dépendent du mode, voir Modes
+	DUREE_RESULTAT = 14, -- entre deux manches
+
+	-- Colis
+	COLIS_PREMIER = 15, -- secondes, du début de la manche au premier largage
+	COLIS_SUIVANT = 20, -- d'un colis ouvert ou perdu au suivant
+	COLIS_CHUTE = 7, -- secondes sous son parachute
+	COLIS_ATTENTE = 40, -- au sol, avant de disparaître
+	COLIS_RAYON = 4.5, -- pour l'ouvrir
 
 	-- Points
 	POINTS_ELIMINATION = 50,

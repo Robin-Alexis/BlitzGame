@@ -7,7 +7,6 @@ export type Equipe = {
 	clair: Color3, -- du haut vers le bas des dégradés
 	vif: Color3,
 	sombre: Color3,
-	embleme: string, -- voir Interface.Icones
 }
 
 local Equipes: { [string]: Equipe } = {
@@ -17,7 +16,6 @@ local Equipes: { [string]: Equipe } = {
 		clair = Color3.fromHex("6CC4FF"),
 		vif = Color3.fromHex("2E7BFF"),
 		sombre = Color3.fromHex("163A8C"),
-		embleme = "Ancre",
 	},
 	Rouges = {
 		nom = "Rouges",
@@ -25,7 +23,6 @@ local Equipes: { [string]: Equipe } = {
 		clair = Color3.fromHex("FF9A78"),
 		vif = Color3.fromHex("F03A45"),
 		sombre = Color3.fromHex("8A1830"),
-		embleme = "Engrenage",
 	},
 }
 

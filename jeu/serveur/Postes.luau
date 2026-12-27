@@ -88,7 +88,13 @@ local function inviter(rang: number, parent: Instance)
 	socle.Parent = parent
 end
 
-function Postes.demarrer()
+-- À appeler à chaque nouvelle map.
+function Postes.dresser()
+	local ancien = workspace:FindFirstChild(Partage.DOSSIER)
+	if ancien then
+		ancien:Destroy()
+	end
+	table.clear(demandes)
 	local dossier = Instance.new("Model")
 	dossier.Name = Partage.DOSSIER
 	dossier.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -96,6 +102,9 @@ function Postes.demarrer()
 		inviter(rang, dossier)
 	end
 	dossier.Parent = workspace
+end
+
+function Postes.demarrer()
 	Players.PlayerRemoving:Connect(function(joueur)
 		demandes[joueur] = nil
 	end)

@@ -116,6 +116,40 @@ function Bruitages.soin()
 	Sons.jouer("Retours", Melanges.SOIN)
 end
 
+-- Quelqu'un se sert d'un objet ou d'un pouvoir ; « position » : celle d'un autre que le joueur.
+function Bruitages.atout(id: string, position: Vector3?)
+	local couches = Melanges.ATOUTS[id]
+	if couches then
+		Sons.jouer(if position then "Monde" else "Mecanique", couches, position)
+	end
+end
+
+function Bruitages.reacteur(position: Vector3?)
+	Sons.jouer(if position then "Monde" else "Mecanique", Melanges.REACTEUR, position)
+end
+
+function Bruitages.tourelle(position: Vector3)
+	Sons.jouer("Monde", Melanges.TOURELLE, position)
+end
+
+function Bruitages.tourelleDetruite(position: Vector3)
+	Sons.jouer("Monde", Melanges.TOURELLE_DETRUITE, position)
+end
+
+-- Un colis touche le sol, ou quelqu'un l'ouvre.
+function Bruitages.colis(position: Vector3, ouvert: boolean)
+	Sons.jouer("Monde", if ouvert then Melanges.COLIS_OUVERT else Melanges.COLIS_POSE, position)
+end
+
+-- Une nouvelle de la partie ; « bonne » : pour le camp du joueur.
+function Bruitages.nouvelle(bonne: boolean)
+	Sons.jouer("Retours", if bonne then Melanges.BONNE_NOUVELLE else Melanges.MAUVAISE_NOUVELLE)
+end
+
+function Bruitages.trouvaille()
+	Sons.jouer("Retours", Melanges.TROUVAILLE)
+end
+
 -- Une touche confirmée par le serveur. Un beau coup (à la tête, ou deux éliminations de suite) fait rire le tireur.
 function Bruitages.touche(critique: boolean, fatale: boolean)
 	if not fatale then
@@ -163,10 +197,13 @@ function Bruitages.demarrer()
 	for _, couches in Melanges.MARQUES do
 		Sons.preparer("Mecanique", couches)
 	end
-	for _, nom in { "PRESQUE_VIDE", "DERNIERE", "CLIC_A_VIDE", "DOUILLE", "PAS", "SAUT", "RECEPTION" } do
+	for _, couches in Melanges.ATOUTS do
+		Sons.preparer("Mecanique", couches)
+	end
+	for _, nom in { "PRESQUE_VIDE", "DERNIERE", "CLIC_A_VIDE", "DOUILLE", "PAS", "SAUT", "RECEPTION", "REACTEUR" } do
 		Sons.preparer("Mecanique", (Melanges :: any)[nom])
 	end
-	for _, nom in { "TOUCHE", "CRITIQUE", "ELIMINATION", "RIRE", "SOIN" } do
+	for _, nom in { "TOUCHE", "CRITIQUE", "ELIMINATION", "RIRE", "SOIN", "BONNE_NOUVELLE", "MAUVAISE_NOUVELLE" } do
 		Sons.preparer("Retours", (Melanges :: any)[nom])
 	end
 	for _, nom in { "CRI", "TREMPLIN", "PLOUF", "MOUETTE" } do

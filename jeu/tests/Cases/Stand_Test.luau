@@ -9,6 +9,7 @@ local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
 local Cibles = require(ReplicatedStorage.Simulation.Cibles)
 local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
 local Lanceur = require(script.Parent.Parent.RunUnitTest)
+local Stand = require(ReplicatedStorage.Partage.Stand)
 
 local JEU_ADMIS = 0.05 -- studs
 local PORTEE_INVITE = 12 -- une invite est accrochée tout près de la porte qu'elle ouvre
@@ -55,7 +56,7 @@ return function(t: Lanceur.TestContext)
 		end
 		local retour = false
 		for _, place in places do
-			retour = retour or (place - stand:GetPivot().Position).Magnitude < 200
+			retour = retour or Stand.dedans(place)
 		end
 		assert(retour, "on ne peut pas revenir du stand")
 	end)

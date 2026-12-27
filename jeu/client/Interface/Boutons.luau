@@ -7,53 +7,45 @@ local UserInputService = game:GetService("UserInputService")
 local Bouton = require(script.Parent.Bouton)
 local Camera = require(script.Parent.Parent.Camera)
 local Commandes = require(script.Parent.Parent.Commandes)
-local Icones = require(script.Parent.Icones)
+local Dessin = require(script.Parent.Dessin)
 local Suivi = require(script.Parent.Parent.Suivi)
 local Theme = require(script.Parent.Theme)
 
 type Reglage = {
 	action: string,
-	icone: (Instance, number) -> (),
+	icone: string,
 	place: Vector2, -- depuis le bouton de saut, ou depuis le coin en bas à gauche
 	agauche: boolean?,
 	diametre: number,
 	bascule: boolean?, -- un appui pour commencer, un autre pour arrêter
 	poste: boolean?, -- sert aussi derrière une mitrailleuse sur pied
-	couleur: Color3?,
 }
 local COURIR = "CourirAction"
--- Tirer, viser ou frapper met fin à la course : elle ne reprend pas toute seule ensuite.
-local COUPENT = { TirerAction = true, ViserAction = true, FrapperAction = true }
+-- Tirer ou viser met fin à la course : elle ne reprend pas toute seule ensuite.
+local COUPENT = { TirerAction = true, ViserAction = true }
 local PAUSE = 2 -- secondes sans bouger avant d'oublier la course : le temps de reposer le pouce sur le manche
 local REGLAGES: { Reglage } = {
-	{
-		action = "TirerAction",
-		icone = Icones.cartouche,
-		place = Vector2.new(-215, -95),
-		diametre = 176,
-		couleur = Theme.ROUGE,
-		poste = true,
-	},
-	{ action = "ViserAction", icone = Icones.mire, place = Vector2.new(-20, -195), diametre = 124, bascule = true },
-	{
-		action = "RechargerAction",
-		icone = Icones.recharge,
-		place = Vector2.new(-200, -275),
-		diametre = 110,
-		poste = true,
-	},
-	{ action = "FrapperAction", icone = Icones.poing, place = Vector2.new(-385, -60), diametre = 110 },
+	{ action = "TirerAction", icone = "Tirer", place = Vector2.new(-215, -95), diametre = 184, poste = true },
+	{ action = "ViserAction", icone = "Viser", place = Vector2.new(-20, -195), diametre = 128, bascule = true },
+	{ action = "RechargerAction", icone = "Recharger", place = Vector2.new(-200, -278), diametre = 114, poste = true },
 	{
 		action = COURIR,
-		icone = Icones.course,
+		icone = "Courir",
 		place = Vector2.new(110, -360),
 		agauche = true,
-		diametre = 116,
+		diametre = 120,
 		bascule = true,
 	},
 }
 
-type Touche = { reglage: Reglage, objet: TextButton, doigt: InputObject?, avant: Vector2, active: boolean }
+type Touche = {
+	reglage: Reglage,
+	objet: ImageButton,
+	icone: ImageLabel,
+	doigt: InputObject?,
+	avant: Vector2,
+	active: boolean,
+}
 
 local Boutons = {}
 
@@ -68,14 +60,13 @@ local function changer(touche: Touche, active: boolean)
 		return
 	end
 	touche.active = active
-	touche.objet.BackgroundTransparency = if active then 0.05 else 0.35
-	if touche.reglage.bascule then
-		touche.objet.BackgroundColor3 = if active then Theme.AMBRE else Theme.VERRE
-	end
+	Dessin.changer(touche.objet, if active then "RondVif" else "Rond")
+	touche.icone.ImageColor3 = if active then Theme.ENCRE else Theme.CREME
 	Commandes.presser(touche.reglage.action, active)
 end
 
-local function arreterCourse()
+-- Le joueur fait autre chose que courir.
+function Boutons.arreterCourse()
 	for _, touche in touches do
 		if touche.reglage.action == COURIR then
 			changer(touche, false)
@@ -88,19 +79,23 @@ local function ou(entree: InputObject): Vector2
 end
 
 local function construire(parent: Instance, reglage: Reglage): Touche
-	local objet: TextButton = Theme.creer("TextButton", {
+	local objet = Dessin.bouton("Rond", {
 		Name = reglage.action,
 		AnchorPoint = Theme.MILIEU,
 		Size = UDim2.fromOffset(reglage.diametre, reglage.diametre),
-		AutoButtonColor = false,
-		BackgroundColor3 = reglage.couleur or Theme.VERRE,
-		BackgroundTransparency = 0.35,
-		Text = "",
 		Parent = parent,
-	}, { Theme.rond(), Theme.trait(5) })
-	reglage.icone(Theme.groupe({ Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = objet }), reglage.diametre * 0.56)
+	})
+	local icone = Dessin.neuf(reglage.icone, {
+		AnchorPoint = Theme.MILIEU,
+		Position = Theme.CENTRE,
+		Size = UDim2.fromScale(0.56, 0.56),
+		ImageColor3 = Theme.CREME,
+		ZIndex = 2,
+		Parent = objet,
+	})
 	Bouton.animer(objet)
-	local touche: Touche = { reglage = reglage, objet = objet, doigt = nil, avant = Vector2.zero, active = false }
+	local touche: Touche =
+		{ reglage = reglage, objet = objet, icone = icone, doigt = nil, avant = Vector2.zero, active = false }
 	objet.InputBegan:Connect(function(entree: InputObject)
 		if touche.doigt or not Bouton.doigtPose(entree) then
 			return
@@ -108,7 +103,7 @@ local function construire(parent: Instance, reglage: Reglage): Touche
 		touche.doigt, touche.avant = entree, ou(entree)
 		immobile = 0
 		if COUPENT[reglage.action] then
-			arreterCourse()
+			Boutons.arreterCourse()
 		end
 		changer(touche, not (reglage.bascule and touche.active))
 	end)
@@ -184,7 +179,7 @@ function Boutons.avancer(suivi: Suivi.Suivi?, taille: number, dt: number)
 	end
 	immobile = if suivi.humanoide.MoveDirection.Magnitude < 0.1 then immobile + dt else 0
 	if immobile > PAUSE then
-		arreterCourse()
+		Boutons.arreterCourse()
 	end
 end
 

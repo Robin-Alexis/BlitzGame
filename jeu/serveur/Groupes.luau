@@ -1,6 +1,6 @@
 --!strict
 -- Qui arrête quoi. Les joueurs traversent leurs alliés, jamais leurs adversaires. La porte d'une base ne laisse passer
--- que ses joueurs. Les tirs, eux, ne s'arrêtent ni sur ces portes ni sur les murs invisibles qui bornent la map.
+-- que ses joueurs ; quand chacun joue pour soi, elle ne laisse passer personne. Les tirs, eux, ne s'arrêtent ni sur ces portes ni sur les murs invisibles qui bornent la map.
 
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,7 @@ local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
 local Rayons = require(ReplicatedStorage.Partage.Rayons)
 
 local LIMITES = "Limites" -- posé par le chantier de la map
+local SOLO = "Solo" -- ceux qui n'ont pas d'équipe
 
 local Groupes = {}
 
@@ -29,6 +30,7 @@ end
 function Groupes.preparer()
 	inscrire(Rayons.GROUPE)
 	inscrire(LIMITES)
+	inscrire(SOLO)
 	separer(Rayons.GROUPE, LIMITES)
 	for equipe in Equipes do
 		local porte = Groupes.porte(equipe)
@@ -40,11 +42,12 @@ function Groupes.preparer()
 	end
 end
 
--- Range tout le corps d'un joueur, présent et à venir, dans le groupe de son équipe.
-function Groupes.ranger(personnage: Model, equipe: string)
+-- Range tout le corps d'un joueur, présent et à venir, dans le groupe de son équipe ; nil : il n'en a pas.
+function Groupes.ranger(personnage: Model, equipe: string?)
+	local groupe = equipe or SOLO
 	local function classer(objet: Instance)
 		if objet:IsA("BasePart") then
-			objet.CollisionGroup = equipe
+			objet.CollisionGroup = groupe
 		end
 	end
 	personnage.DescendantAdded:Connect(classer)

@@ -21,9 +21,11 @@ DEPARTS = [grand(*p) for p in ((-32, 110), (-20, 112.5), (-9, 110), (9, 110), (2
 PORTES = [grand(*p) for p in ((-30, 98), (0, 98), (30, 98))]     # sorties de la base
 PORTE = grand(9, 0, 9.8)[::2]               # leur largeur et leur hauteur
 STAND = grand(-41.4, 107.5)                 # porte du stand de tir, dans la cour de la base
-MANNEQUINS = [          # x, z, sol, puis en studs le va-et-vient (x, z) et la durée d'un aller-retour
-    (*grand(*p), *q) for p, q in (((2.2, 35.8, 0), (8, 0, 6)), ((-17.5, 56.8, 0), (0, 0, 0)), ((17.8, 79.5, 0), (0, 7, 6.5)), ((68.8, 17.8, 0), (0, 8, 7)),
-        ((-57.8, 34.8, 0), (0, 0, 0)), ((-50.2, 59.5, 13), (0, 0, 0)), ((0, 8.2, FOND_DE_CALE), (9, 0, 7.5)), ((-82.6, 66., 10), (0, 0, 0)))]
+# Pour les modes de jeu : zones à prendre (celle de la moitié sud, puis celle du milieu), drapeau, colis, et où l'on arrive quand chacun joue pour soi
+ZONES = [(-1.2, 57.2, 0), (0, 0, -18.2)]
+DRAPEAU = (15.2, 124.8, 0)
+COLIS = [(-66.8, 88.8, 16.9), (103.2, 28.8, 0), (-82.2, 54.2, 0), (-26.2, 92.2, 0), (105.8, 131.8, 0), (-106.2, 73.2, 0)]
+SOLO = [(-1.2, 57.2, 0), (103.2, 28.8, 0), (-82.2, 54.2, 0), (-24.8, 71.2, 0), (105.8, 131.8, 0), (-106.2, 130.8, 0), (15.2, 124.8, 0), (-106.2, 73.2, 0)]
 MITRAILLEUSES = []      # x, z, sol, angle (0 : vers le nord), puis jusqu'où elle tourne de chaque côté, se lève et s'abaisse : en degrés
 MOUETTES = [            # les deux moitiés : centre (x, y, z), rayon, durée d'un tour (négative : dans l'autre sens), décalage
     (15, 60, 30, 64, 27, 0), (15, 64, 30, 68, 27, .5), (-45, 70, -60, 54, -24, 0), (-45, 66, -60, 60, -24, .42),
@@ -38,10 +40,12 @@ def luau(R):
     v = lambda *a: 'Vector3.new(' + ', '.join(f'{round(float(q), 2) + 0:g}' for q in a) + ')'; v2 = lambda q: f'Vector2.new({q[0]}, {q[1]})'; t = lambda L, n='\t\t': ''.join(f'{n}{x},\n' for x in L); deux = lambda L: [(sg * x, y, sg * z) for sg in (1, -1) for x, z, y in L]
     table = lambda L: '{\n' + t(L) + '\t}' if L else '{}'; camp = lambda L: ''.join(f'\t\t{nom} = {{\n' + t([v(sg * x, 0, sg * z) for x, z in L], '\t\t\t') + '\t\t},\n' for nom, sg in (('Bleus', 1), ('Rouges', -1)))
     sauts = [f'{{ de = {v(sg * x, y, sg * z)}, vers = {v(sg * a, b, sg * c)} }}' for sg in (1, -1) for x, z, y, a, b, c in R.TREMPLINS]
-    cibles = [f'{{ position = {v(sg * x, y, sg * z)}, demiTour = {"true" if sg < 0 else "false"}, va = {v(a, 0, c)}, periode = {p:g} }}' for sg in (1, -1) for x, z, y, a, c, p in R.MANNEQUINS]
     affuts = [f'{{ pied = {v(sg * x, y, sg * z)}, angle = {(a + (0 if sg > 0 else 180)) % 360:g}, debattement = {d:g}, haut = {h:g}, bas = {b:g} }}' for sg in (1, -1) for x, z, y, a, d, h, b in R.MITRAILLEUSES]
+    (a, b), zones = R.ZONES, []; zones = [(a[0], a[2], a[1]), (b[0], b[2], b[1]), (-a[0], a[2], -a[1])]
     vols = [f'{{ centre = {v(x, y, z)}, rayon = {r:g}, tour = {d:g}, phase = {p:g} }}' for x, y, z, r, d, p in R.MOUETTES]
     return ('--!strict\n-- Écrit par blender/carte_ranger.py à partir de blender/' + R.__name__ + '.py : ne pas modifier ici.\n-- En studs, au niveau du sol : x vers l\'est, z vers le sud. Les Bleus sont au sud, les Rouges au nord.\n\nreturn table.freeze({\n'
         f'\tEAU = {R.EAU},\n\tDEMI_ARENE = {v2(R.DEMI_ARENE)}, -- au-delà, tomber à l\'eau est mortel\n\tRIVAGE = {v2(R.RIVAGE)}, -- où l\'eau commence\n\tDEPARTS = {{\n{camp(R.DEPARTS)}\t}},\n\tPORTES = {{ -- sorties des bases\n{camp(R.PORTES)}\t}},\n\tPORTE = {v2(R.PORTE)}, -- leur largeur et leur hauteur\n'
         f'\tSTAND = {{ -- portes du stand de tir, dans la cour des bases\n\t\tBleus = {v(R.STAND[0], 0, R.STAND[1])},\n\t\tRouges = {v(-R.STAND[0], 0, -R.STAND[1])},\n\t}},\n\tSTAND_DE_TIR = {{ -- au large ; DERRIERE et FOND sont comptés depuis ORIGINE, où se tient le tireur\n\t\tORIGINE = {v(0, 0, TIR["z"])},\n\t\tLARGEUR = {TIR["largeur"]},\n\t\tDERRIERE = {TIR["derriere"]},\n\t\tFOND = {TIR["fond"]},\n\t\tTAPIS = {v(TIR["tapis"][0], 0, TIR["tapis"][1])},\n\t\tRAYON_TAPIS = {TIR["rayon"]},\n\t}},\n'
-        f'\tTROUSSES = {table([v(*p) for p in deux(R.BONUS)])},\n\tTREMPLINS = {table(sauts)},\n\tMANNEQUINS = {table(cibles)},\n\tMITRAILLEUSES = {table(affuts)}, -- 0° : vers le nord ; débattement de chaque côté, vers le haut et vers le bas\n\tMOUETTES = {table(vols)},\n}})\n')
+        f'\tZONES = {{ -- A, B et C\n{t([v(*p) for p in zones])}\t}},\n\tDRAPEAUX = {{\n\t\tBleus = {v(R.DRAPEAU[0], R.DRAPEAU[2], R.DRAPEAU[1])},\n\t\tRouges = {v(-R.DRAPEAU[0], R.DRAPEAU[2], -R.DRAPEAU[1])},\n\t}},\n'
+        f'\tCOLIS = {table([v(*p) for p in deux(R.COLIS)])},\n\tSOLO = {table([v(*p) for p in deux(R.SOLO)])}, -- où l\'on arrive quand chacun joue pour soi\n'
+        f'\tTROUSSES = {table([v(*p) for p in deux(R.BONUS)])},\n\tTREMPLINS = {table(sauts)},\n\tMITRAILLEUSES = {table(affuts)}, -- 0° : vers le nord ; débattement de chaque côté, vers le haut et vers le bas\n\tMOUETTES = {table(vols)},\n}})\n')

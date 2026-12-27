@@ -31,21 +31,21 @@ function Adversaire.construire(parent: Instance)
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(300, 28),
-		TextSize = 27,
+		TextSize = 26,
 		Parent = cadre,
-	}, 3)
+	}, 2.5)
 	local fond = Theme.creer("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
 		Size = UDim2.new(1, 0, 0, 10),
-		BackgroundColor3 = Theme.NUIT,
+		BackgroundColor3 = Theme.ENCRE,
 		BackgroundTransparency = 0.2,
 		Parent = cadre,
-	}, { Theme.coin(5), Theme.trait(2.5) })
+	}, { Theme.coin(3), Theme.trait(2) })
 	barre = Theme.creer("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		Parent = fond,
-	}, { Theme.coin(5) })
+	}, { Theme.coin(3) })
 end
 
 -- « echelle » : pixels réels par point d'interface.

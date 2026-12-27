@@ -1,15 +1,13 @@
 --!strict
--- Au début de chaque partie, dans la place d'essai seulement : fabrique la map et les armes, puis donne le départ.
--- Ce dossier n'existe pas dans le vrai jeu, où tout est déjà dans la place : voir atelier.project.json.
+-- Au début de chaque partie : fait fabriquer ce que montrent les menus, les ouvre, puis finit les armes et les
+-- personnages. La map, elle, est demandée au chantier par serveur/Cartes.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Chantier = require(ServerStorage.Chantier)
+local Preparation = require(ReplicatedStorage.Partage.Preparation)
 local Textes = require(ServerStorage.Chantier.Textes)
-
-local preparation = ReplicatedStorage.Preparation
 
 -- Les textures des armes sont fabriquées chez le joueur, qui les demande ici.
 local function donner(_: Player, nom: unknown, style: unknown): string?
@@ -20,18 +18,11 @@ local function donner(_: Player, nom: unknown, style: unknown): string?
 	return if source then Textes.lire(source, style) else nil
 end
 
-local function jouable()
-	preparation:SetAttribute("Avancement", 1)
-	preparation:SetAttribute("EnCours", false)
-end
-
-if RunService:IsStudio() then
-	ReplicatedStorage.Atelier.Demande.OnServerInvoke = donner
-	if Chantier.pret() then
-		jouable()
-	else
-		print(Chantier.batir(function(part)
-			preparation:SetAttribute("Avancement", part)
-		end, jouable))
-	end
-end
+ReplicatedStorage.Atelier.Demande.OnServerInvoke = donner
+workspace.Notice:Destroy() -- le panneau qu'on voit dans Studio, avant de jouer
+local depart = os.clock()
+Chantier.menus(Preparation.avancer)
+Preparation.ouvrirMenus()
+print(`Menus en {math.round(os.clock() - depart)} s`)
+Chantier.reste()
+print(`Toutes les armes et tous les personnages en {math.round(os.clock() - depart)} s`)

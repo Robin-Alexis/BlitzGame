@@ -9,7 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
-local Figurants = require(script.Parent.Figurants)
+local Figurants = require(ReplicatedStorage.Partage.Figurants)
 local Horloge = require(script.Parent.Parent.Horloge)
 local Partage = require(ReplicatedStorage.Partage.Postes)
 local Vue = require(script.Parent.Parent.Vue)
@@ -24,7 +24,8 @@ local Postes = {}
 
 local mitrailleuses: { Mitrailleuse } = {}
 
-function Postes.demarrer(parent: Instance)
+function Postes.dresser(parent: Instance)
+	table.clear(mitrailleuses)
 	for rang, affut in Carte.MITRAILLEUSES do
 		local modele = Figurants.copier(Armes.SUR_PIED, parent)
 		if modele then

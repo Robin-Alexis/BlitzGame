@@ -34,9 +34,29 @@ def triangles(dossier):
 
 
 @njit(cache=True)
-def dessiner(tri, x0, z0, pas, nx, nz, fin, debut, y, dessus):
-    """Ce que l'on voit de chaque sol de la grille, en fin × fin points par maille : la plus haute surface, pas plus de « dessus » studs plus haut ; nan s'il
-    n'y en a pas."""
+def pentes(debut, y, nx, nz, pas):
+    """De combien un sol penche : 1 à plat, 2 à 60 degrés et plus. Une marche n'est pas une pente : il faut que ça monte d'un côté et descende de l'autre."""
+    r = np.ones(len(y))
+    for c in range(nx * nz):
+        i, j = c // nz, c % nz
+        for s in range(debut[c], debut[c + 1]):
+            p = 0.
+            for di, dj in ((1, 0), (0, 1)):
+                e = [0., 0.]
+                for k, g in enumerate((-1, 1)):
+                    a, b = i + g * di, j + g * dj
+                    if not (0 <= a < nx and 0 <= b < nz): continue
+                    for q in range(debut[a * nz + b], debut[a * nz + b + 1]):
+                        if abs(y[q] - y[s]) < 3.: e[k] = g * (y[q] - y[s])
+                if e[0] * e[1] > 0: p += min(abs(e[0]), abs(e[1])) ** 2
+            r[s] = min(2., np.sqrt(1 + p / pas ** 2))
+    return r
+
+
+@njit(cache=True)
+def dessiner(tri, x0, z0, pas, nx, nz, fin, debut, y, dessous, dessus):
+    """Ce que l'on voit de chaque sol de la grille, en fin × fin points par maille : la plus haute surface, pas plus de « dessus » studs plus haut,
+    ni de « dessous » plus bas ; nan s'il n'y en a pas."""
     vu = np.full((len(y), fin * fin), np.nan); p = pas / fin
     for t in range(len(tri)):
         a, b, c = tri[t]; ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]; vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
@@ -48,10 +68,10 @@ def dessiner(tri, x0, z0, pas, nx, nz, fin, debut, y, dessus):
             X = x0 + (i + .5) * p - a[0]
             for j in range(j0, j1 + 1):
                 Z = z0 + (j + .5) * p - a[2]; k = (uz * X - ux * Z) / n1; l = (vx * Z - vz * X) / n1
-                if k < -1e-4 or l < -1e-4 or k + l > 1.0001: continue
+                if k < -1e-3 or l < -1e-3 or k + l > 1.001: continue       # deux mailles voisines, arrondies chacune de son côté, se joignent à deux millièmes près
                 h = a[1] + l * uy + k * vy; m = (i // fin) * nz + j // fin; q = (i % fin) * fin + j % fin
                 for s in range(debut[m], debut[m + 1]):
-                    if -DESSOUS < h - y[s] < dessus[s] and not h <= vu[s, q]: vu[s, q] = h
+                    if -dessous[s] < h - y[s] < dessus[s] and not h <= vu[s, q]: vu[s, q] = h
     return vu
 
 
@@ -101,7 +121,7 @@ def a_regarder(debut, y, nx, nz, da, ya, dv, bas, haut):
             for a in range(max(0, i - 1), min(nx, i + 2)):
                 for b in range(max(0, j - 1), min(nz, j + 2)):
                     plein = False
-                    for k in range(dv[a * nz + b], dv[a * nz + b + 1]): plein |= bas[k] < y[s] + .1 and haut[k] > y[s] - .6; mur |= bas[k] < y[s] + 1.5 and haut[k] > y[s] + 1.5
+                    for k in range(dv[a * nz + b], dv[a * nz + b + 1]): plein |= bas[k] < y[s] + .1 and haut[k] > y[s] - .6; mur |= bas[k] < y[s] + DESSOUS and haut[k] > y[s] + DESSOUS
                     bord |= not plein
             if pres and not bord: r[s] = FIN * FIN // 2 + 1 if mur else FIN
     return r
@@ -144,7 +164,7 @@ def chercher(dossier, G, marche, sols, pleins, pas):
     """« marche » : ceux des sols de la grille G où l'on va à pied. « sols » : la même grille, jusqu'au pied des murs ; « pleins » : (colonne, bas, haut) des
     volumes. Rend ceux des « sols » qu'on ne voit pas, les fentes [(longueur, x, z, y), …], et ce qui arrive au visage [(pièce, sols de G où cela gêne), …]."""
     ranger = lambda c: np.searchsorted(c, np.arange(G.nx * G.nz + 1)); tri, piece, noms = triangles(dossier); seuil = a_regarder(sols.debut, sols.y, G.nx, G.nz, ranger(G.cel[marche]), G.y[marche], ranger(pleins[0]), pleins[1], pleins[2])
-    cle = lambda g, m: g.cel[m] * 1e4 + np.round(g.y[m], 2); pied = np.isin(cle(sols, slice(None)), cle(G, marche)); vu = dessiner(tri, G.x0, G.z0, pas, G.nx, G.nz, FIN, sols.debut, sols.y, np.where(pied, DESSOUS, DESSUS)); absent = np.isnan(vu)
+    cle = lambda g, m: g.cel[m] * 1e4 + np.round(g.y[m], 2); pied = np.isin(cle(sols, slice(None)), cle(G, marche)); bas = DESSOUS * pentes(sols.debut, sols.y, G.nx, G.nz, pas); vu = dessiner(tri, G.x0, G.z0, pas, G.nx, G.nz, FIN, sols.debut, sols.y, bas, np.where(pied, bas, DESSUS)); absent = np.isnan(vu)
     sans = (seuil > 0) & (absent.sum(1) >= seuil); C = coutures(sols.debut, sols.y, G.nx, G.nz, (seuil > 0) & ~absent.any(1), vu)
     t = au_visage(tri, G.x0, G.z0, pas, G.nx, G.nz, G.debut, G.y, marche); q = np.where(t < 0, -1, piece[t]); visage = [(noms[k], q == k) for k in np.unique(q[q >= 0])]
     if not C: return sans, [], visage

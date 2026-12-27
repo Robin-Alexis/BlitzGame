@@ -40,6 +40,7 @@ local modeles: { [string]: Modele } = {} -- par nom et style
 local recentes: { Demande } = {} -- avec l'atelier : armes gardées prêtes, la dernière utilisée à la fin
 local file: { Demande } = {}
 local occupe = false
+local enCours: Demande? = nil
 
 local function cle(nom: string, style: string): string
 	return nom .. "/" .. style
@@ -202,6 +203,7 @@ local function travailler()
 	occupe = true
 	while #file > 0 do
 		local demande = table.remove(file, 1) :: Demande
+		enCours = demande
 		local voulu = cle(demande.nom, demande.style)
 		if modeles[voulu] == nil then
 			local ok, resultat = pcall(preparer, demande)
@@ -213,7 +215,23 @@ local function travailler()
 		end
 		task.wait()
 	end
-	occupe = false
+	occupe, enCours = false, nil
+end
+
+-- Passe en tête de la file ; plusieurs armes demandées à la fois n'y sont chacune qu'une fois.
+local function presser(nom: string, style: string)
+	if enCours and enCours.nom == nom and enCours.style == style then
+		return
+	end
+	local demande: Demande = { nom = nom, style = style }
+	for i, autre in file do
+		if autre.nom == nom and autre.style == style then
+			demande = table.remove(file, i) :: Demande
+			break
+		end
+	end
+	table.insert(file, 1, demande)
+	task.spawn(travailler)
 end
 
 -- Avec l'atelier : l'arme qu'on montre est la dernière à libérer.
@@ -233,11 +251,7 @@ function Bibliotheque.obtenir(nom: string, style: string): Modele?
 		rajeunir(nom, style)
 		return if os.clock() >= (pretes[nom] or 0) then modele else nil
 	end
-	local premiere = file[1]
-	if premiere == nil or premiere.nom ~= nom or premiere.style ~= style then
-		table.insert(file, 1, { nom = nom, style = style })
-	end
-	task.spawn(travailler)
+	presser(nom, style)
 	return nil
 end
 

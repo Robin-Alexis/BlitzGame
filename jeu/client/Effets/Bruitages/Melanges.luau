@@ -164,6 +164,49 @@ Melanges.MOUETTE = bruit(-4, c("Mouette"))
 Melanges.PLOUF = bruit(2, c("Plouf"), c("Basse", 0.7, -6))
 Melanges.TREMPLIN = bruit(-4, c("Lanceur", 1.25), c("Corde", 0.8, -2), c("Basse", 1.3, -6), c("Passage", 0.9, -9, 0.05))
 
+-- Objets et pouvoirs, au moment où l'on s'en sert
+Melanges.ATOUTS = {
+	Kit = bruit(-4, c("Equipement"), c("Loquet", 0.9, -5), c("Souffle", 1.25, -3, 0.06), c("Haleine", 0.9, -5, 0.1)),
+	Tonique = bruit(-1, c("Coffre", 0.85), c("Acier", 0.7, -5), c("Souffle", 0.85, -3, 0.03), c("Basse", 0.8, -4)),
+	Cafe = bruit(-5, c("Aspiration", 1.25), c("Haleine", 1.1, -3, 0.35), c("Basse", 1.2, -9)),
+	Munitions = bruit(
+		-2,
+		c("Enclenche", 0.85),
+		c("Chargeur", 0.9, -3, 0.08),
+		c("Clac", 0.9, -2, 0.2),
+		c("Basse", 1.1, -9)
+	),
+	Grenade = bruit(-7, c("Loquet", 1.05), c("Passage", 0.8, -4, 0.06), c("Equipement", 1, -5)),
+	Botte = bruit(2, c("Claque", 0.85), c("Massif", 0.75, -3), c("Basse", 0.9, -3), c("Passage", 0.7, -8)),
+	SecondSouffle = bruit(-3, c("Souffle", 1.05), c("Haleine", 0.85, -3), c("Basse", 1, -8)),
+	Cuirasse = bruit(-1, c("Metal", 0.7), c("Massif", 0.8, -2), c("Acier", 0.75, -5), c("Basse", 0.85, -5)),
+	Tournee = bruit(-3, c("Souffle", 0.95), c("Equipement", 0.95, -4), c("Haleine", 0.9, -5, 0.08)),
+	Lynx = bruit(-4, c("Loquet", 0.8), c("SousBasse", 0.9, -2), c("Passage", 0.65, -6, 0.04)),
+	Fondu = bruit(-3, c("Aspiration", 0.8), c("Bouffee", 0.7, -3), c("SousBasse", 1, -7)),
+	GrandBond = bruit(5, c("Explosion", 1.05), c("Fusee", 0.9, -3), c("Basse", 0.75, -3)),
+	Tourelle = bruit(
+		-1,
+		c("Metal", 0.8),
+		c("PompeAvance", 0.85, -3, 0.12),
+		c("Verrou", 0.8, -2, 0.3),
+		c("Massif", 0.8, -4)
+	),
+} :: Bruits
+
+-- Le jetpack se rallume plusieurs fois par seconde : bout à bout, cela fait un seul grondement.
+Melanges.REACTEUR = bruit(-6, c("Feu", 1.35), c("Fusee", 0.7, -5), c("Basse", 0.8, -8))
+Melanges.TOURELLE = bruit(-5, c("Rafale", 1.3), c("Metal", 1.3, -9))
+Melanges.TOURELLE_DETRUITE = bruit(3, c("Explosion", 1.2), c("Ferraille", 1.05, -2), c("Basse", 0.9, -5))
+Melanges.COLIS_POSE = bruit(2, c("Massif", 0.65), c("Planter", 0.7, -3), c("Bois", 0.75, -4), c("Basse", 0.7, -3))
+Melanges.COLIS_OUVERT =
+	bruit(1, c("Bois", 0.9), c("Loquet", 0.8, -4), c("Massif", 0.9, -4, 0.05), c("Eboulis", 1.5, -9))
+
+-- Ce qu'on annonce : un coup sourd, plus clair quand la nouvelle est bonne
+Melanges.BONNE_NOUVELLE = bruit(-6, c("Massif", 1), c("Basse", 1.1, -3), c("Acier", 0.9, -11))
+Melanges.MAUVAISE_NOUVELLE = bruit(-6, c("Massif", 0.62), c("Basse", 0.72, -2), c("SousBasse", 0.8, -5))
+Melanges.TROUVAILLE =
+	bruit(-3, c("Loquet", 0.95), c("Equipement", 1, -2, 0.05), c("Clac", 0.95, -4, 0.12), c("Basse", 1, -7))
+
 -- Retours : un choc sec sur le corps, un craquement à la tête, et tout le poids du corps à l'élimination
 Melanges.TOUCHE = bruit(-3, c("Claque"), c("Viande", 1.1, -3))
 Melanges.CRITIQUE = bruit(-1, c("Crane"), c("Viande", 1, -4), c("Os", 1, -5))

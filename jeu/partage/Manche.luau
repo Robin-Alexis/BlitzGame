@@ -4,11 +4,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 export type Etat = {
+	mode: string, -- voir Configuration.Modes
 	phase: string, -- « Jeu », puis « Resultat »
 	numero: number,
 	fin: number, -- heure du serveur à laquelle la phase s'arrête
-	scores: { [string]: number }, -- par équipe
-	gagnant: string, -- équipe qui a gagné ; vide en cas d'égalité
+	scores: { [string]: number }, -- par équipe ; restent à zéro quand chacun joue pour soi
+	gagnant: string, -- équipe qui a gagné, ou identifiant du joueur ; vide en cas d'égalité
 }
 
 -- Ce qu'on apprend quand quelqu'un tombe.
@@ -23,14 +24,19 @@ export type Elimination = {
 	position: Vector3,
 }
 
+-- Une nouvelle de la partie, annoncée à tous : voir client/Interface/Nouvelles pour les mots.
+export type Nouvelle = { genre: string, equipe: string?, joueur: Player?, detail: string? }
+
 local dossier = ReplicatedStorage:WaitForChild("Manche")
 
 local Manche = {}
 
 Manche.JEU, Manche.RESULTAT = "Jeu", "Resultat"
+Manche.dossier = dossier
 
 function Manche.lire(): Etat
 	return {
+		mode = dossier:GetAttribute("Mode") or "Melee",
 		phase = dossier:GetAttribute("Phase") or Manche.JEU,
 		numero = dossier:GetAttribute("Numero") or 0,
 		fin = dossier:GetAttribute("Fin") or 0,
@@ -39,8 +45,14 @@ function Manche.lire(): Etat
 	}
 end
 
+-- Chacun pour soi : plus d'alliés.
+function Manche.solo(): boolean
+	return dossier:GetAttribute("Mode") == "Solo"
+end
+
 -- Réservé au serveur.
 function Manche.ecrire(etat: Etat)
+	dossier:SetAttribute("Mode", etat.mode)
 	dossier:SetAttribute("Bleus", etat.scores.Bleus)
 	dossier:SetAttribute("Rouges", etat.scores.Rouges)
 	dossier:SetAttribute("Gagnant", etat.gagnant)

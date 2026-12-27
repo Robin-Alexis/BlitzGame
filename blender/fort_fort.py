@@ -120,12 +120,12 @@ def rempart_nord(m, s):
 
 def eboule(x, z):
     """Hauteur de la pente de pierraille de l'angle écroulé."""
-    d, c = ((x - 37.2) + (z - 29.6)) / 1.4142, ((x - 37.2) - (z - 29.6)) / 1.4142; r = H1 - .02 - 12.4 * np.maximum(d / 17.5, 0) - 1.35 * np.maximum(np.abs(c) - 5.2, 0) * np.clip(d / 4, 0, 1); return np.maximum(r, hauteur(x, z) - .35)
+    d, c = ((x - 37.2) + (z - 29.6)) / 1.4142, ((x - 37.2) - (z - 29.6)) / 1.4142; r = H1 - .02 - 12.4 * np.maximum(d / 17.5, 0) - 1.35 * np.maximum(np.abs(c) - 5.2, 0) * np.clip(d / 4, 0, 1); return np.maximum(r, sol_de('Fort')(x, z) - .35)
 
 
 def ruine(m, s):
     """L'angle sud-est s'est écroulé : on y monte par les pierres jusqu'au rempart."""
-    eboulis(m, eboule, 32.6, 58.6, 25.6, 51.6, lambda x, z: hauteur(x, z), graine=31, pierres=22, teinte='E2CB98'); P = [(PD, MZ), (33., MZ)]; rempart(m, P, -1.6, H1, 2.6); parapet_fort(m, P, H1, embrasures=[(0, 7., 1.8), (0, 15.4, 1.8)], bouts=(True, True))
+    eboulis(m, eboule, 32.6, 58.6, 25.6, 51.6, sol_de('Fort'), graine=31, pierres=22, teinte='E2CB98'); P = [(PD, MZ), (33., MZ)]; rempart(m, P, -1.6, H1, 2.6); parapet_fort(m, P, H1, embrasures=[(0, 7., 1.8), (0, 15.4, 1.8)], bouts=(True, True))
     sol(m, 28, 33, 30, MZ, H1, 'Rempart', PAVE); m.bloc(28, 33, -1, H1, 30, MZ); m.grille('Rempart', (33, -1, 30), Z * 6, Y * 17, 2, 5, X, teinte=OCRE2); mur_casse(m, 'x', MZ - 2.4, MZ + .4, -1.6, [(33, 15.6), (35.6, 11.8), (37.8, 8.), (39.6, 4.8)], 'Rempart', OCRE, graine=21)
     escalier(m, 28, CX, 13, 30, H0, H1, 'Z', 'Taille', 'DFCDA2', joues=('Rempart', OCRE)); rampe_pierre(m, (28.45, H0, 13.4), (28.45, H1, 30.2)); boite(m, 27.75, 29.15, H0, H0 + 2.4, 12.4, 13.8, 'Taille', CREME, .14, sans='y', col='Slate')
     impacts(m, P, [(0, 12.6, 7.4, 1.5)])
