@@ -1,0 +1,3 @@
+std = "roblox"
+# Fichiers générés par Blender : jamais écrits à la main.
+exclude = ["partage/Donnees/**", "tests/Temoins.luau"]

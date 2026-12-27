@@ -1,0 +1,59 @@
+--!strict
+-- Réglages généraux du jeu : le seul endroit à changer. Distances en studs, temps en secondes, angles en degrés.
+
+return table.freeze({
+	-- Déplacement
+	VITESSE_MARCHE = 22,
+	FACTEUR_COURSE = 1.4,
+	FACTEUR_VISEE = 0.6,
+
+	-- Regard
+	CHAMP_DE_VISION = 70,
+	CHAMP_EN_VISEE = 37, -- sauf réglage propre à l'arme : la cible paraît deux fois plus grande
+	GROSSISSEMENTS = { 2, 8 }, -- ce que permet la réglette d'une lunette
+
+	-- Tir
+	PORTEE_MAX = 600,
+	TETE = 1.8, -- multiplicateur de dégâts à la tête, sauf réglage propre à l'arme
+	REFROIDISSEMENT = 2.2, -- vitesse à laquelle le canon refroidit (1 = entièrement, en une seconde)
+	ECHAUFFEMENT = 0.11, -- chaleur gagnée par tir quand on reste appuyé : canon chaud après une dizaine de tirs
+	DISPERSION_MOUVEMENT = 0.8, -- degrés ajoutés à pleine vitesse
+	SORTIE_LUNETTE = 0.25, -- un fusil à verrou quitte la lunette juste après le coup, le temps de le manœuvrer
+
+	-- Corps à corps
+	PORTEE_MELEE = 7.5,
+	OUVERTURE_MELEE = 40, -- demi-angle devant le joueur
+
+	-- Sécurité : distance admise entre la caméra annoncée par le joueur et sa tête
+	ECART_CAMERA_MAX = 4,
+
+	-- Givre : ce qu'il reste de la vitesse de marche dans un nuage de froid
+	FACTEUR_GIVRE = 0.5,
+
+	-- Souffle des explosions : part des dégâts au bord du rayon
+	SOUFFLE_BORD = 0.35,
+
+	-- Vie
+	VIE_PAR_DEFAUT = 100,
+	DELAI_RETOUR = 3,
+	PROTECTION = 3, -- secondes sans pouvoir être blessé, au retour ; tirer y met fin
+	SOIN_TROUSSE = 50,
+	RETOUR_TROUSSE = 15, -- secondes avant qu'une trousse de soin revienne
+
+	-- Manche
+	OBJECTIF = 30, -- éliminations d'une équipe pour gagner
+	DUREE_MANCHE = 300,
+	DUREE_RESULTAT = 10, -- entre deux manches
+
+	-- Points
+	POINTS_ELIMINATION = 50,
+	POINTS_TETE = 100, -- en plus, pour un coup à la tête
+	POINTS_SERIE = 50, -- en plus : une fois pour un doublé, deux fois pour un triplé…
+	SERIE = 4, -- secondes au plus entre deux éliminations d'une même série
+	SERIE_MAX = 4, -- au-delà, la prime n'augmente plus
+
+	-- Mannequins
+	VIE_CIBLE = 150,
+	DUREE_CHUTE = 0.28,
+	CIBLE_AU_SOL = 2.2,
+})

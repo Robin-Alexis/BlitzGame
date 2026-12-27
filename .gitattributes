@@ -1,0 +1,10 @@
+# Les scripts gardent des fins de ligne Unix, même sous Windows
+* text=auto eol=lf
+*.rbxl binary
+*.glb binary
+*.blend binary
+*.npz binary
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.ttf binary

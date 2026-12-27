@@ -1,0 +1,13 @@
+# Refabriqué en quelques secondes par « sh jeu/verifier.sh »
+jeu/construction/
+# Calculs intermédiaires des armes, refaits par blender/refaire_arme.sh
+sortie/brigade/travail/
+# Restes d'outils
+__pycache__/
+*.pyc
+*.rbxl.lock
+*.rbxlx.lock
+*.blend1
+Thumbs.db
+desktop.ini
+.DS_Store

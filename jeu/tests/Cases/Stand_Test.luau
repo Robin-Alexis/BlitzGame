@@ -1,0 +1,62 @@
+--!strict
+-- Le stand de tir : tout doit être posé sur le môle, ni enterré ni en l'air, et l'on doit pouvoir en revenir.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Attributs = require(ReplicatedStorage.Partage.Attributs)
+local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
+local Cibles = require(ReplicatedStorage.Simulation.Cibles)
+local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
+local Lanceur = require(script.Parent.Parent.RunUnitTest)
+
+local JEU_ADMIS = 0.05 -- studs
+local PORTEE_INVITE = 12 -- une invite est accrochée tout près de la porte qu'elle ouvre
+
+return function(t: Lanceur.TestContext)
+	local stand = workspace:WaitForChild("StandDeTir", 5) :: Model
+
+	t.test("les mannequins sont plantés sur le môle, et habillés", function()
+		local filtre = RaycastParams.new()
+		filtre.FilterType = Enum.RaycastFilterType.Include
+		filtre.FilterDescendantsInstances = { workspace.Carte.Collisions }
+		local nombre = 0
+		for _, racine in CollectionService:GetTagged(Cibles.ETIQUETTE) do
+			if racine:IsDescendantOf(stand) then
+				nombre += 1
+				local base = racine:GetAttribute(Attributs.BASE) :: CFrame
+				local dessous = base.Position - Vector3.yAxis * (racine :: BasePart).Size.Y / 2
+				local impact = workspace:Raycast(dessous + Vector3.yAxis * 2, -Vector3.yAxis * 6, filtre)
+				assert(impact, `mannequin en {dessous} : rien en dessous`)
+				local ecart = dessous.Y - impact.Position.Y
+				assert(math.abs(ecart) < JEU_ADMIS, `mannequin en {dessous} : {ecart} stud(s) au-dessus du sol`)
+				local modele = racine.Parent :: Instance
+				assert(modele:FindFirstChild("Habit"), `mannequin en {dessous} : sans son modèle`)
+			end
+		end
+		assert(nombre >= 6, `il n'y a que {nombre} mannequins au stand`)
+	end)
+
+	t.test("une porte y mène depuis chaque base, et une autre en revient", function()
+		local places: { Vector3 } = {}
+		for _, invite in workspace:QueryDescendants("ProximityPrompt") do
+			table.insert(places, (invite.Parent :: any).Position)
+		end
+		local function pres(point: Vector3): boolean
+			for _, place in places do
+				if (place - point).Magnitude < PORTEE_INVITE then
+					return true
+				end
+			end
+			return false
+		end
+		for equipe in Equipes do
+			assert(pres(Carte.STAND[equipe]), `pas de porte vers le stand chez les {equipe}`)
+		end
+		local retour = false
+		for _, place in places do
+			retour = retour or (place - stand:GetPivot().Position).Magnitude < 200
+		end
+		assert(retour, "on ne peut pas revenir du stand")
+	end)
+end
