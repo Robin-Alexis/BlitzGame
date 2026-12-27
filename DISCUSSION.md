@@ -86,6 +86,8 @@ S'il trouve encore qu'il y a trop de choses, la liste des objets posés est cour
 
 Pour seulement jouer : Roblox Studio et le fichier `.rbxl` de `jeu/` suffisent.
 
+Essayé le 27 décembre depuis une copie neuve du dépôt, avec ces outils : le jeu entier se reconstruit en 10 secondes, une arme en moins de deux minutes, une map aussi. Rien d'autre n'est nécessaire.
+
 Brancher aussi Claude sur Roblox Studio (son serveur MCP) : c'est ce qui permet de lancer une partie, de passer les tests et de prendre des photos. Les polices des affiches viennent de Studio (dossier `content/fonts` de son installation).
 
 ## Comment tout s'enchaîne
