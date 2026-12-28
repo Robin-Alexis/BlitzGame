@@ -41,6 +41,7 @@ function Arrivee.avancer(dt: number)
 	if dressee and not (Preparation.prete() and dressee == Preparation.carte()) then
 		dressee = nil
 		suites.ranger()
+		return -- même si la suivante est déjà là : l'interface doit voir passer le changement
 	end
 	attente -= dt
 	if dressee == nil and attente <= 0 and Preparation.prete() then

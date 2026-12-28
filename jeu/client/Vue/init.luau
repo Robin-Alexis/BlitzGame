@@ -65,10 +65,18 @@ local deplacements: { CFrame } = {}
 ----------------------------------------------------------------------
 -- Modèles affichés
 ----------------------------------------------------------------------
-local function montrer(modele: Bibliotheque.Modele?, visible: boolean)
-	for _, piece in (modele or {}) :: Bibliotheque.Modele do
+-- Une fois dans le monde, les pièces y restent, même quand on ne les voit pas : celles qu'on retire puis qu'on remet
+-- reviennent souvent toutes blanches, le moteur ayant perdu leurs images entre-temps.
+local function installer(modele: Bibliotheque.Modele)
+	for _, piece in modele do
 		piece.part.Size = piece.taille * ECHELLE
-		piece.part.Parent = if visible then dossier else nil
+		piece.part.Parent = dossier
+	end
+end
+
+local function cacher(modele: Bibliotheque.Modele?)
+	for _, piece in (modele or {}) :: Bibliotheque.Modele do
+		piece.part.CFrame = AILLEURS
 	end
 end
 
@@ -76,17 +84,17 @@ end
 local function choisirModeles(id: string)
 	local voulu = Bibliotheque.obtenir(id, Vue.style(id))
 	if affichee and (affichee.id ~= id or (voulu and voulu ~= affichee.modele)) then
-		montrer(affichee.modele, false)
+		cacher(affichee.modele)
 		affichee = nil
 	end
 	if affichee == nil and voulu then
 		affichee = { id = id, donnees = (Donnees.Armes :: any)[id], modele = voulu }
-		montrer(voulu, true)
+		installer(voulu)
 	end
 	local gants = Bibliotheque.obtenir(Bibliotheque.MAINS, Camp.mien().nom) -- manches aux couleurs de l'équipe
 	if gants and gants ~= mains then
-		montrer(mains, false)
-		montrer(gants, true)
+		cacher(mains)
+		installer(gants)
 		mains = gants
 		for _, cote: Mains.Cote in COTES do
 			os[cote] = Mains.equiper(gants["Main" .. cote].part, ARTICULATIONS[cote])
@@ -95,8 +103,8 @@ local function choisirModeles(id: string)
 end
 
 local function ranger()
-	montrer(affichee and affichee.modele, false)
-	montrer(mains, false)
+	cacher(affichee and affichee.modele)
+	cacher(mains)
 	affichee, mains, geste = nil, nil, ""
 end
 
@@ -326,6 +334,13 @@ end
 -- Une dorure vient d'arriver : elle doit se voir.
 function Vue.montrerOr()
 	orVoulu = nil
+end
+
+-- Les armes que porte le joueur : prêtes d'avance, pour que sa main ne reste jamais vide quand il en change.
+function Vue.prevoir(ids: { string })
+	for _, id in ids do
+		Bibliotheque.prevoir(id, Vue.style(id))
+	end
 end
 
 function Vue.demarrer()

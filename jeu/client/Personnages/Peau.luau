@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Reserve = require(script.Parent.Parent.Vue.Reserve)
 local Squelette = require(script.Parent.Squelette)
 
 type Os = { bone: Bone, repos: CFrame, pivot: CFrame }
@@ -49,6 +50,20 @@ function Peau.habiller(peau: Peau, equipe: string)
 	if image then
 		peau.equipe = equipe
 		peau.piece.TextureContent = image.TextureContent
+	end
+end
+
+-- Demande les images de tous les personnages dès qu'elles existent : un nouveau venu n'a plus qu'à les porter.
+function Peau.prevoir()
+	local personnages = ReplicatedStorage:WaitForChild("Personnages")
+	local function demander(objet: Instance)
+		if objet:IsA("Decal") then
+			Reserve.demander(objet.TextureContent)
+		end
+	end
+	personnages.DescendantAdded:Connect(demander)
+	for _, objet in personnages:GetDescendants() do
+		demander(objet)
 	end
 end
 

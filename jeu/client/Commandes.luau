@@ -29,6 +29,7 @@ local CHIFFRES = {
 	Enum.KeyCode.Eight,
 }
 local PORTEES = 3 -- armes qu'on peut avoir sur soi en partie
+local REVUE = 0.5 -- secondes entre deux coups d'œil à ce qu'il porte
 -- Actions de jeu suspendues pendant qu'un écran est ouvert
 local SUSPENDUES = { "TirerAction", "ViserAction", "FrapperAction", "ObjetAction", "PouvoirAction" }
 
@@ -46,6 +47,7 @@ local porteur: BasePart? = nil -- la racine du joueur
 local derniere: string? = nil -- arme tenue avant celle-ci
 local actuelle: string? = nil
 local fixe = false -- derrière une mitrailleuse sur pied, on ne change pas d'arme : on la lâche d'abord
+local prochaine = 0 -- heure de la prochaine revue
 
 local function action(nom: string): InputAction?
 	local contexte = Players.LocalPlayer:FindFirstChild(Simulation.CONTEXTE)
@@ -127,12 +129,24 @@ local function chiffre(rang: number)
 	end
 end
 
+-- Au stand de tir, où l'on a tout, chaque arme ne se prépare que quand on la prend.
+local function passerEnRevue()
+	prochaine = os.clock() + REVUE
+	local liste = Commandes.armes()
+	if #liste <= PORTEES then
+		Vue.prevoir(liste)
+	end
+end
+
 -- Retient l'arme d'avant, pour y revenir d'une touche.
 function Commandes.avancer(suivi: Suivi.Suivi?)
 	porteur = if suivi then suivi.racine else nil
 	fixe = suivi ~= nil and suivi.poste ~= nil
 	if suivi and suivi.arme.id ~= actuelle and suivi.arme.id ~= Armes.SUR_PIED then
 		derniere, actuelle = actuelle, suivi.arme.id
+	end
+	if suivi and os.clock() >= prochaine then
+		passerEnRevue()
 	end
 end
 

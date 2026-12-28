@@ -73,7 +73,8 @@ function Textures.fabriquer(nom: string, style: string): SurfaceAppearance?
 end
 
 -- La même, faite d'images toutes neuves : quelques millisecondes, et l'échange ne se voit pas. Le moteur perd parfois une
--- image fabriquée qu'il n'a pas dessinée depuis un moment : la pièce revient toute blanche, et rien d'autre ne la réveille.
+-- image fabriquée qu'il n'a pas dessinée depuis plusieurs minutes, et presque toujours celle d'une pièce qui a quitté le
+-- monde : elle revient toute blanche. Les pièces restent donc dans le monde (voir Vue), et ceci rattrape les longues absences.
 function Textures.rafraichir(nom: string, style: string): SurfaceAppearance?
 	local cle = nom .. "/" .. style
 	local anciennes = gardees[cle]

@@ -1,6 +1,6 @@
 --!strict
 -- Ce que voit le joueur tant que la map n'est pas là : sa photo, où on en est, et une astuce. Le rideau se lève quand elle
--- est arrivée et presque entièrement dessinée.
+-- est arrivée et presque entièrement dessinée : une fois par map, jamais avant.
 
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,16 +26,15 @@ local Rideau = {}
 
 local rideau: any
 local photo: ImageLabel
+local astuces: { string } = {} -- celles de tous les jours, puis celles de la map
 local baisse = false
+local dessinee = false -- la map en place peut se montrer
 local depuis = 0 -- secondes depuis que la map est là
 local age = 0 -- et depuis que le rideau est baissé
 local map = ""
 
 function Rideau.construire(parent: Instance)
-	local astuces = table.clone(Astuces)
-	for _, carte in Cartes.parId do
-		table.move(carte.astuces, 1, #carte.astuces, #astuces + 1, astuces)
-	end
+	table.move(Astuces, 1, #Astuces, 1, astuces)
 	rideau = Premier.neuf(RANG, astuces)
 	rideau.titre.TextSize = 150
 	photo = Dessin.neuf(`Photo_{Cartes.ORDRE[1]}`, { Size = UDim2.fromScale(1, 1), Parent = rideau.fond })
@@ -43,11 +42,20 @@ function Rideau.construire(parent: Instance)
 	rideau.ecran.Parent = parent
 end
 
+local function intituler(nom: string)
+	map = nom
+	rideau.titre.Text = Cartes.parId[nom].nom
+	for i = #astuces, #Astuces + 1, -1 do
+		table.remove(astuces, i)
+	end
+	local siennes = Cartes.parId[nom].astuces
+	table.move(siennes, 1, #siennes, #astuces + 1, astuces)
+end
+
 local function montrer(dt: number)
 	local nom = Preparation.carte()
 	if nom ~= map then
-		map = nom
-		rideau.titre.Text = Cartes.parId[nom].nom
+		intituler(nom)
 	end
 	rideau.sousTitre.Text = Modes.parId[Manche.lire().mode].nom
 	age += dt
@@ -61,8 +69,12 @@ end
 
 -- « utile » : le joueur regarde la map, et non les menus.
 function Rideau.avancer(utile: boolean, dt: number)
-	depuis = if Arrivee.faite() then depuis + dt else 0
-	local dessinee = depuis > PATIENCE or (depuis > MINIMUM and (not baisse or rideau.reste() < PRESQUE))
+	if Arrivee.faite() then
+		depuis += dt
+		dessinee = dessinee or depuis > PATIENCE or (baisse and depuis > MINIMUM and rideau.reste() < PRESQUE)
+	else
+		depuis, dessinee = 0, false
+	end
 	local voulu = utile and not dessinee
 	if voulu ~= baisse then
 		baisse = voulu

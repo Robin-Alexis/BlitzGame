@@ -2,7 +2,7 @@
 -- La réserve : les formes des armes y attendent, déjà chargées, pour sortir entières du premier coup.
 -- Roblox ne charge une forme que le jour où il la dessine, une fois pour le monde et une autre pour les vitrines de
 -- l'interface (ViewportFrame). Chacune attend donc à deux endroits : en coulisses, minuscule et très loin dans le monde,
--- et dans une vitrine de deux points de côté, juste assez visible pour être dessinée.
+-- et dans une vitrine de deux points de côté, juste assez visible pour être dessinée. Pareil pour une image.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -10,23 +10,25 @@ local Players = game:GetService("Players")
 local COULISSES = CFrame.new(0, 10000, 0)
 local MINIATURE = 0.01
 local CADENCE = 0.25 -- secondes entre deux petites pièces
+local POINTS = UDim2.fromOffset(2, 2) -- taille à l'écran de ce qui attend là
+local INVISIBLE = 0.99 -- presque : tout à fait, ce ne serait plus dessiné
 
 local Reserve = {}
 
 local coulisses = Instance.new("Folder")
 coulisses.Name = "Coulisses"
+local ecran = Instance.new("ScreenGui")
+ecran.Name = "Reserve"
+ecran.DisplayOrder = -10 -- derrière tout le reste
+ecran.ResetOnSpawn = false
 local vitrine: ViewportFrame? = nil
 local petites: { BasePart } = {}
 
 local function construire(): ViewportFrame
-	local ecran = Instance.new("ScreenGui")
-	ecran.Name = "Reserve"
-	ecran.DisplayOrder = -10 -- derrière tout le reste
-	ecran.ResetOnSpawn = false
 	local cadre = Instance.new("ViewportFrame")
-	cadre.Size = UDim2.fromOffset(2, 2)
+	cadre.Size = POINTS
 	cadre.BackgroundTransparency = 1
-	cadre.ImageTransparency = 0.99
+	cadre.ImageTransparency = INVISIBLE
 	local camera = Instance.new("Camera")
 	camera.CFrame = CFrame.new(0, 0, 30)
 	camera.FieldOfView = 20
@@ -85,6 +87,17 @@ function Reserve.ranger(parts: { BasePart }, enVitrine: boolean)
 	end
 	coulisses.Parent = workspace
 	ContentProvider:PreloadAsync(parts) -- sans effet sur les formes de l'atelier, qui ne se téléchargent pas
+end
+
+-- Va chercher cette image tout de suite, pour que ce qui la portera ne reste pas gris un instant.
+function Reserve.demander(image: Content)
+	local temoin = Instance.new("ImageLabel")
+	temoin.Size = POINTS
+	temoin.BackgroundTransparency = 1
+	temoin.ImageTransparency = INVISIBLE
+	temoin.ImageContent = image
+	temoin.Parent = ecran
+	ecran.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
 return Reserve

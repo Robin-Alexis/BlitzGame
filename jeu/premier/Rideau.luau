@@ -15,6 +15,7 @@ local LETTRES = Font.fromName("BuilderSans", Enum.FontWeight.ExtraBold)
 local LARGEUR, HAUTEUR = 1600, 1080 -- points pour lesquels tout est dessiné
 local MARGE = 100
 local DUREE_ASTUCE = 6 -- secondes
+local PAS_ASTUCE = 5 -- de l'une à la suivante, dans la liste : on les voit toutes, dans le désordre
 local SORTIE = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 export type Rideau = {
@@ -168,6 +169,7 @@ function Rideau.neuf(rang: number, astuces: { string }): Rideau
 	local rempli = construireBarre(feuille)
 
 	local montree, depuis, plusLongue = 0, 0, 1
+	local premiere = math.random(#astuces)
 	local sortie: Tween? = nil
 	return {
 		ecran = ecran,
@@ -180,6 +182,7 @@ function Rideau.neuf(rang: number, astuces: { string }): Rideau
 				sortie = nil
 			end
 			montree, depuis, plusLongue = 0, 0, 1
+			premiere = math.random(#astuces)
 			tout.GroupTransparency = 0
 			ecran.Enabled = true
 		end,
@@ -200,7 +203,7 @@ function Rideau.neuf(rang: number, astuces: { string }): Rideau
 			feuille.Size = UDim2.fromScale(1 / echelle.Scale, 1 / echelle.Scale)
 			rempli.Size = UDim2.fromScale(montree, 1)
 			etat.Text = `{phrase}  {math.floor(montree * 100 + 0.5)} %`
-			astuce.Text = astuces[(math.floor(depuis / DUREE_ASTUCE) * 3) % #astuces + 1]
+			astuce.Text = astuces[(premiere + math.floor(depuis / DUREE_ASTUCE) * PAS_ASTUCE) % #astuces + 1]
 			local age = depuis % DUREE_ASTUCE
 			astuce.TextTransparency = 1 - math.clamp(math.min(age, DUREE_ASTUCE - age) * 4, 0, 1)
 		end,

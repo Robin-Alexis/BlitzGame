@@ -28,9 +28,10 @@ local MAINS = "Mains"
 local COULEUR_BLOC = Color3.fromHex("8D99AE")
 local COULEUR_MAIN = Color3.fromHex("2F4B9B")
 -- Avec l'atelier, combien d'armes restent prêtes : les complètes prennent beaucoup de la mémoire réservée aux images.
-local GARDEES: { [Rendu]: number } = { Couleur = 24, Complet = 6 }
+local GARDEES: { [Rendu]: number } = { Couleur = 24, Complet = 5 }
 local REPIT = 6 -- secondes sans être montrée avant qu'une arme puisse céder sa place
 local OUBLI = 20 -- et avant que ses textures soient refaites à neuf, le jour où on la revoit
+local RELEVE = 0.5 -- secondes : les pièces neuves ont pris leur place, les anciennes peuvent s'en aller
 local MISE_EN_PLACE = 0.6 -- secondes laissées au moteur entre l'entrée en réserve et la première sortie
 local OUVRIERS = 3 -- modèles préparés en même temps
 
@@ -157,6 +158,12 @@ end
 ----------------------------------------------------------------------
 type Habiller = (part: BasePart) -> ()
 
+local function defaire(modele: Modele)
+	for _, piece in modele do
+		piece.part:Destroy()
+	end
+end
+
 -- Fait de la place avant de fabriquer les textures d'une arme de plus. Celles qu'on voit encore restent, même trop
 -- nombreuses : sans ses textures, une arme devient toute blanche.
 local function faireDeLaPlace(atelierTextures: Textures, rendu: Rendu)
@@ -171,10 +178,11 @@ local function faireDeLaPlace(atelierTextures: Textures, rendu: Rendu)
 			return
 		end
 		table.remove(siennes, 1)
-		modeles[sienne], montrees[sienne] = nil, nil
 		if rendu == "Complet" then
+			defaire(modeles[sienne] or {})
 			atelierTextures.liberer(ancienne.nom, ancienne.style)
 		end
+		modeles[sienne], montrees[sienne] = nil, nil
 	end
 end
 
@@ -297,8 +305,10 @@ end
 -- On ne l'avait pas vu depuis longtemps : ses textures ont pu se perdre (voir Textures.rafraichir).
 local function reveiller(atelierTextures: Textures, demande: Demande)
 	local texture = atelierTextures.rafraichir(demande.nom, demande.style)
-	if texture and modeles[cle(demande)] then
+	local ancien = modeles[cle(demande)]
+	if texture and ancien then
 		modeles[cle(demande)] = assembler(demande.nom, enApparence(texture))
+		task.delay(RELEVE, defaire, ancien)
 	end
 end
 
@@ -321,6 +331,22 @@ end
 -- plus le même si l'atelier a dû le refaire entre-temps.
 function Bibliotheque.obtenir(nom: string, style: string): Modele?
 	return servir({ nom = nom, style = style, rendu = "Complet" })
+end
+
+-- Elle servira bientôt : la prépare sans presser, au bout de la file.
+function Bibliotheque.prevoir(nom: string, style: string)
+	local demande: Demande = { nom = nom, style = style, rendu = "Complet" }
+	local voulue = cle(demande)
+	if modeles[voulue] or enCours[nom] == voulue then
+		return
+	end
+	for _, autre in file do
+		if cle(autre) == voulue then
+			return
+		end
+	end
+	table.insert(file, demande)
+	task.spawn(travailler)
 end
 
 -- Pareil, pour une arme regardée d'un peu loin : sa couleur seule, plus nette en petit, et qui ne coûte presque rien.
