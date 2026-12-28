@@ -3,7 +3,8 @@ Lancer : blender -b -P carte_construire.py -- <map> --controle     puis     pyth
 
 Contrôles : les deux moitiés sont bien les mêmes ; objets pris dans un mur ou l'un dans l'autre ; départs, trousses, mitrailleuses, zones, drapeaux et
 colis au sol et au large ; tout est joignable à pied depuis les deux camps ; vols des tremplins dégagés ; objets qui ferment un passage ; trous dont on
-ne ressort pas ; et, si la map vient d'être rangée (--ranger), sols qui manquent à l'image et décor qui arrive au visage (carte_trous.py).
+ne ressort pas ; escaliers, bouts de rampes, mitrailleuses et tremplins, comme les essais du jeu (carte_essais.py) ; et, si la map vient d'être rangée
+(--ranger), sols qui manquent à l'image et décor qui arrive au visage (carte_trous.py).
 
 La moitié nord est la moitié sud tournée : on ne regarde donc que le sud, plus une bande au-delà du milieu (MARGE)."""
 import os, sys, json, time
@@ -12,24 +13,16 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import breadth_first_order, dijkstra
 from scipy.spatial import cKDTree
+import carte_essais as ESSAIS
+from carte_essais import GRAVITE, elan
 
 ICI = os.path.dirname(os.path.abspath(__file__)); BRUT = os.path.join(ICI, '..', 'sortie', 'carte', 'brut')
 PAS, RAYON, HAUT, MARCHE, SAUT = .5, .95, 5.1, 1.05, 7.6   # maille en studs ; corps du joueur, marche franchie en courant, saut
-GRAVITE, ARC, ALLURE = 150., 9., 50.                        # comme jeu/simulation/Tremplins
 ALLURES = (22., 30.8)                                       # studs par seconde : en marchant, en courant (jeu/partage/Donnees)
 MARGE = 60.                                                 # studs au nord du milieu
 LOIN = 1000.
 FRISE = 2.                                                  # studs² : ce qu'on tolère au visage, contre un mur (rebord, dossier de chaise)
 tourne = lambda a: np.array([[cos(radians(a)), 0, sin(radians(a))], [0, 1, 0], [-sin(radians(a)), 0, cos(radians(a))]])
-
-
-def elan(de, vers):
-    """Vitesse de départ vers le haut, durée et vitesse à plat d'un saut de tremplin : la même cloche que Tremplins.elan."""
-    plat, haut = float(np.hypot(*(vers - de)[[0, 2]])), max(de[1], vers[1]) + ARC
-    while True:
-        v = sqrt(2 * GRAVITE * (haut - de[1])); T = v / GRAVITE + sqrt(2 * (haut - vers[1]) / GRAVITE)
-        if plat / T < ALLURE: return v, T, plat / T
-        haut += 1.
 
 
 class Volume:
@@ -111,6 +104,10 @@ class Grille:
         for d in depuis:
             if d is not None and not r[d]: r[breadth_first_order(liens, d, return_predecessors=False)] = True
         return r
+
+    def contourner(s, liens, sauf, depuis):
+        """Les sols que l'on atteint sans passer par ceux de « sauf »."""
+        g = np.flatnonzero(~sauf); r = np.zeros(s.n, bool); r[g[breadth_first_order(liens[g][:, g], np.searchsorted(g, depuis), return_predecessors=False)]] = True; return r
 
 
 def taches(G, choix, mini=5.):
@@ -208,6 +205,11 @@ def main(nom, image=None):
         for dy in (1.2, 4.2):
             q = heurte(P[:-3] + [0, dy, 0], .9)
             if q: dire('tremplin', f(x, z), 'touche', q[0], 'en', f(*q[1])); break
+    lieu = ESSAIS.Lieu(tous); [dire(q) for q in (*ESSAIS.rampes(lieu), *ESSAIS.mitrailleuses(lieu, R.get('MITRAILLEUSES') or []), *ESSAIS.tremplins(lieu, R['TREMPLINS']))]
+    LS = G.liens(True); porte = G.trouver(*R['PORTES'][1], 0, 3.)
+    for v, p in ESSAIS.escaliers(lieu, R):   # chacun se prend par le bas, sans devoir le descendre d'abord
+        dessus = (np.abs((np.stack([G.X, G.y, G.Z], 1) - v.c) @ v.R - [0, 3, 1.5]) < [v.e[0] + .5, v.e[1] + 3, v.e[2] - 1.5]).all(1); pied = G.autour(p[0], p[2], p[1], 2.5)
+        if not any(G.contourner(l, dessus, porte)[pied].any() for l in (L, LS)): dire('escalier bouché en bas :', v.nom, f(*p))
     # ce que les objets ferment : des sols joignables sans eux, et plus avec eux
     k = np.flatnonzero(libre & (nu.y > R['EAU'] - 1)); cle = lambda g, k: g.cel[k] * 1e4 + np.round(g.y[k], 1); ferme = np.zeros(nu.n, bool); ferme[k] = ~np.isin(cle(nu, k), cle(G, vu))
     P = np.concatenate([v.c[None] for q in objets for v in q[2]]); E = np.concatenate([v.b[None] for q in objets for v in q[2]]); F = np.flatnonzero(ferme); dessous = np.zeros(len(F), bool)
@@ -215,7 +217,7 @@ def main(nom, image=None):
     ferme[F[dessous]] = False
     for a, x, z, y in taches(nu, ferme, 6.): dire(f'passage fermé par des objets : {a:.0f} studs² vers', f(x, z), f'à y {y:.1f}')
     # trous : on y entre, on n'en sort pas, même en sautant ; au nord de la bande, on est chez l'autre
-    LS = G.liens(True); la = G.atteindre(LS, D0); ailleurs = np.flatnonzero((G.Z < cadre[2] + 3 * PAS) & (vu | vu_n)); retour = G.atteindre(LS.T.tocsr(), [*D0, *ailleurs]); piege = la & ~retour & (G.y > R['EAU'] - 1.5) & (G.Z > 0)
+    la = G.atteindre(LS, D0); ailleurs = np.flatnonzero((G.Z < cadre[2] + 3 * PAS) & (vu | vu_n)); retour = G.atteindre(LS.T.tocsr(), [*D0, *ailleurs]); piege = la & ~retour & (G.y > R['EAU'] - 1.5) & (G.Z > 0)
     for a, x, z, y in taches(G, piege, 1.5): dire(f'trou sans sortie : {a:.0f} studs² vers', f(x, z), f'à y {y:.1f}')
     dehors = la & (G.Z > max(z for _, z in R['DEPARTS']) + 22); [dire(f'on sort de la map : {a:.0f} studs² vers', f(x, z), f'à y {y:.1f}') for a, x, z, y in taches(G, dehors, 2.)]
     dans = lambda g, q: (np.abs(g.X) < R[q][0]) & (np.abs(g.Z) < R[q][1]); baigne = la & (G.y < R['EAU'] - 2.) & dans(G, 'DEMI_ARENE') & ~dans(G, 'RIVAGE') & (G.Z > 0); [dire(f'mer où l\'on ne meurt pas : {a:.0f} studs² vers', f(x, z), f'à y {y:.1f}') for a, x, z, y in taches(G, baigne, 2.)]

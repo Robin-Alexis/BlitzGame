@@ -27,7 +27,7 @@ def jambe(c, hanche=0, genou=0, cheville=0): k = 'Right' if c > 0 else 'Left'; r
 def figures(o):
     """(légende, pose) : tout ce que les bras, les jambes, la taille et la tête doivent savoir faire."""
     b = lambda c, **k: bras(o, c, **k); j = jambe
-    return [('coudes 100 et 140, genou 130', {**b(1, coude=100, cote=4), **b(-1, coude=140, cote=4), **j(1, 20, 130)}),
+    return [('coudes 100 et 145, genou 130', {**b(1, coude=100, cote=4), **b(-1, coude=145, cote=4), **j(1, 20, 130)}),
             ('coude 95, main tournee de 80', {**b(1, coude=95, torsion=80), **b(-1, coude=95, torsion=-80)}),
             ('poignets 45, hanche -25', {**b(1, cote=14, coude=12, poignet=45), **b(-1, cote=14, coude=12, poignet=-45), **j(1, -25, 10), **j(-1, 8)}),
             ('bras devant 90 et 160, tete', {**b(1, devant=90), **b(-1, devant=160), 'Head': R(-30, 60, 0)}),

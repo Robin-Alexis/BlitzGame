@@ -6,7 +6,7 @@ import bpy, bmesh
 import numpy as np
 from math import radians
 
-TRIANGLES = 15500   # par personnage, pièces de gauche comprises
+TRIANGLES = 16000   # par personnage, pièces de gauche comprises
 
 
 def objet(nom, V, F):

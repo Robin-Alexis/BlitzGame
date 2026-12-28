@@ -20,9 +20,9 @@ local ORIGINE = Vector3.new(0, 0, -2816) -- au large : personne ne le voit de la
 local DESSUS = 0.3 -- hauteur de la plaque
 local CHAMP = 40
 local PLANS: { [string]: Plan } = {
-	Accueil = { tour = 0, recul = 11.8, hauteur = 3.3 },
-	Classes = { tour = math.rad(-30), recul = 11.2, hauteur = 3.3 },
-	Touches = { tour = math.rad(24), recul = 11.2, hauteur = 3.3 },
+	Accueil = { tour = 0, recul = 9.8, hauteur = 2.8 },
+	Classes = { tour = math.rad(-30), recul = 9.4, hauteur = 2.8 },
+	Touches = { tour = math.rad(24), recul = 9.4, hauteur = 2.8 },
 }
 local GLISSE = 6 -- vivacité de la caméra d'un plan à l'autre
 local TOUR_PAR_POINT = math.rad(0.45) -- du héros, par point parcouru à la souris ou au doigt

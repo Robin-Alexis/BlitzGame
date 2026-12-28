@@ -135,18 +135,18 @@ return table.freeze({
 		{ de = Vector3.new(-22.5, 0.32, 369), vers = Vector3.new(-21, 4.03, 261) },
 		{ de = Vector3.new(-33, 4.05, 123), vers = Vector3.new(-36.9, 31.2, 46.2) },
 		{ de = Vector3.new(22.5, 31.2, 46.5), vers = Vector3.new(36, 4.85, 151.5) },
-		{ de = Vector3.new(-96, 13.93, -13.5), vers = Vector3.new(-71.4, 44.2, -12.9) },
+		{ de = Vector3.new(-127.5, 2.86, -9), vers = Vector3.new(-71.4, 44.2, -12.9) },
 		{ de = Vector3.new(-22.5, 0.35, -369), vers = Vector3.new(-21, 4.03, -261) },
 		{ de = Vector3.new(22.5, 0.32, -369), vers = Vector3.new(21, 4.03, -261) },
 		{ de = Vector3.new(33, 4.05, -123), vers = Vector3.new(36.9, 31.2, -46.2) },
 		{ de = Vector3.new(-22.5, 31.2, -46.5), vers = Vector3.new(-36, 4.85, -151.5) },
-		{ de = Vector3.new(96, 13.93, 13.5), vers = Vector3.new(71.4, 44.2, 12.9) },
+		{ de = Vector3.new(127.5, 2.86, 9), vers = Vector3.new(71.4, 44.2, 12.9) },
 	},
 	MITRAILLEUSES = {
 		{ pied = Vector3.new(-165.9, 1.4, 106.8), angle = 270, debattement = 30, haut = 4, bas = 6 },
-		{ pied = Vector3.new(-71.1, 16.9, 0), angle = 90, debattement = 38, haut = 16, bas = 14 },
+		{ pied = Vector3.new(-71.1, 16.9, 0), angle = 90, debattement = 38, haut = 16, bas = 9 },
 		{ pied = Vector3.new(165.9, 1.4, -106.8), angle = 90, debattement = 30, haut = 4, bas = 6 },
-		{ pied = Vector3.new(71.1, 16.9, 0), angle = 270, debattement = 38, haut = 16, bas = 14 },
+		{ pied = Vector3.new(71.1, 16.9, 0), angle = 270, debattement = 38, haut = 16, bas = 9 },
 	}, -- 0° : vers le nord ; débattement de chaque côté, vers le haut et vers le bas
 	MOUETTES = {
 		{ centre = Vector3.new(12, 84, 60), rayon = 84, tour = 34, phase = 0 },

@@ -13,7 +13,7 @@ from scipy.ndimage import distance_transform_edt, map_coordinates
 import personnages as M
 from peindre_brigade import bruit, hexa, pas, vers
 from peinture_mains import ancre, engrenage
-from personnages_formes import TETRA
+from personnages_formes import TETRA, ramener
 from squelette import unite
 
 EQUIPES = ('Bleus', 'Rouges')
@@ -117,7 +117,7 @@ class Point:
     @property
     def rond(s): return s._une_fois('rond', lambda: relief(s.piece.tout, s.P, s.LARGE)[1])
     def teinte(s, nom): return hexa(s.c.get(nom, nom))
-    def uni(s, nom): return plat(s.teinte(nom), s.n)
+    def uni(s, nom): return nom(s) if callable(nom) else plat(s.teinte(nom), s.n)   # une couleur de la palette, ou un motif (camouflage...)
 
 
 _MOTS = {}
@@ -201,17 +201,37 @@ def echantillon(im, uv):
     g = lambda i, j: im[np.clip(j, 0, h - 1), np.clip(i, 0, l - 1)]; return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b
 
 
+def reposer(f, V, F):
+    """Points de la maille allégée remis sur la vraie forme. Près d'un bord, la surface la plus proche est parfois celle d'à côté, cachée : un point qui
+    glisserait ainsi est remis le long de sa normale, sur la première surface rencontrée en venant de dehors. Un triangle qui se retournerait garde sa place."""
+    T = V[F]; C = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n = unite(np.stack([np.bincount(F.ravel(), np.repeat(C[:, k], 3), len(V)) for k in range(3)], 1) + 1e-12)
+    Q = ramener(f, V, .03, 3); d = Q - V; glisse = np.linalg.norm(d - (d * n).sum(1, keepdims=True) * n, axis=1); k = np.flatnonzero((glisse > .014) | ((unite(f.pente(Q)) * n).sum(1) < .2))
+    if len(k):
+        t = np.linspace(.03, -.04, 36); v = f((V[k, None] + n[k, None] * t[:, None]).reshape(-1, 3)).reshape(len(k), -1); i = (v <= 0).argmax(1); r = np.arange(len(k)); j = np.maximum(i - 1, 0)
+        a, b = v[r, j], v[r, i]; u = np.where((i > 0) & (b <= 0), t[j] + (t[i] - t[j]) * a / np.maximum(a - b, 1e-9), 0); Q[k] = V[k] + n[k] * u[:, None]
+    for _ in range(4):
+        X = Q[F]; mal = (unite(np.cross(X[:, 1] - X[:, 0], X[:, 2] - X[:, 0]) + 1e-15) * unite(C + 1e-15)).sum(1) < .3
+        if not mal.any(): break
+        k = np.unique(F[mal]); Q[k] = V[k]
+    return Q
+
+
 def coins(f, V, F):
-    """Normales exactes à chaque coin de triangle ; là où deux formes se rencontrent, chaque côté garde la sienne et l'arête reste nette."""
-    N = unite(f.pente(V))[F]; c = V[F]; q = c + (c.mean(1, keepdims=True) - c) * .16; n = unite(f.pente(q.reshape(-1, 3))).reshape(-1, 3, 3)
-    return np.where((N * n).sum(2, keepdims=True) > .80, N, n)
+    """Normales exactes à chaque coin de triangle ; là où deux formes se rencontrent, chaque côté garde la sienne et l'arête reste nette. Pour ne pas prendre
+    celle de la face d'à côté, on la lit un peu à l'intérieur du triangle et un peu au-dessus de lui. Un grand triangle qu'elle regarde de travers prend la sienne ;
+    un petit garde celle de la surface : de travers ou non, il s'y fond."""
+    c = V[F]; N = unite(f.pente(V))[F]; g = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]); aire = np.linalg.norm(g, axis=1); long = np.linalg.norm(c - np.roll(c, 1, 1), axis=2).max(1); haut = (aire / np.maximum(long, 1e-12))[:, None, None]; plein = haut > .005; g = (g / np.maximum(aire, 1e-12)[:, None])[:, None]
+    q = c + (c.mean(1, keepdims=True) - c) * .16 + np.where(plein, g * np.clip(.10 * long, .002, .012)[:, None, None], 0); n = unite(f.pente(q.reshape(-1, 3))).reshape(-1, 3, 3)
+    n = np.where((N * n).sum(2, keepdims=True) > .80, N, n); return np.where((n * g).sum(2, keepdims=True) < np.interp(haut, (.03, .045, .08), (-2, .55, .82)), g, n)
 
 
 def main(classe, dossier, T=1024, sur=2):
     from peinture_mains import toile
-    from personnages_formes import ramener
     module = M.charger(classe); o = module.OSSATURE; pieces = [p for p in module.pieces() if p.peindre]; d = np.load(f'{dossier}/{classe}_leger.npz'); assert [p.nom for p in pieces] == list(d['noms']); l = []
-    for i, p in enumerate(pieces): V, F, U = d[f'V{i}'], d[f'F{i}'], d[f'U{i}']; V = ramener(p.forme, V, .03, 3); l.append((p, V, F, U, coins(p.tout, V, F)))
+    for i, p in enumerate(pieces):
+        V, F, U = d[f'V{i}'], d[f'F{i}'], d[f'U{i}']
+        milieu = np.abs(V[:, 0]) < .004 if p.double else np.zeros(len(V), bool); k = ~milieu[F].all(1); F, U = F[k], U[k]   # la coupe au milieu du corps, entre les deux moitiés, ne se voit pas
+        V = reposer(p.forme, V, F); V[milieu, 0] = -.002; l.append((p, V, F, U, coins(p.tout, V, F)))   # et les deux moitiés se recouvrent d'un cheveu : pas de fente
     lumiere = Lumiere([(p, V) for p, V, *_ in l]); t = T * sur; uv = np.concatenate([U for *_, U, _ in l])
     r, s = toile(uv, np.concatenate([np.concatenate([V[F], N], 2) for _, V, F, _, N in l]).astype(np.float32), np.repeat(np.arange(len(l)), [len(x[2]) for x in l]).astype(np.int64), t); plein = s >= 0
     for i, (p, V, F, U, _) in enumerate(l):  # chaque triangle doit retrouver sa place dans l'image
@@ -222,7 +242,7 @@ def main(classe, dossier, T=1024, sur=2):
     for i, (p, *_) in enumerate(l):
         q = np.flatnonzero((s == i).ravel())
         for k in range(0, len(q), 400000):
-            z = q[k:k + 400000]; a = r.reshape(-1, 6)[z].astype(float); P, N = ramener(p.forme, a[:, :3], .012, 1), unite(a[:, 3:]); L = lumiere(P, N)
+            z = q[k:k + 400000]; a = r.reshape(-1, 6)[z].astype(float); P, N = ramener(p.forme, a[:, :3], .012, 1), unite(a[:, 3:]); L = np.maximum(lumiere(P, N), p.jour)
             for eq in EQUIPES: ims[eq].reshape(-1, 3)[z] = peindre_points(p, P, N, L, module, eq)
     couvre = plein.reshape(T, sur, T, sur).mean((1, 3)); proche = distance_transform_edt(couvre == 0, return_distances=False, return_indices=True)  # les bords débordent : pas de liseré
     for eq in EQUIPES:

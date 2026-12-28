@@ -19,6 +19,7 @@ local TAILLE = Vector3.new(2.2, 4.6, 2.2) -- un joueur debout
 local CARRURE, STATURE = 1, 5 -- le même, pour le calcul de chemin
 local LEVEE = 0.5 -- au-dessus du sol : ce qu'un joueur enjambe sans y penser
 local HAUTEUR_ESCALIER = 3 -- une rampe plus basse se saute
+local LARGEUR_ESCALIER = 3 -- plus étroite, c'est le dessus d'un mur
 local PATIENCE, PAUSE = 12, 0.5 -- secondes ; Roblox prépare ses chemins petit à petit : au début, il lui en manque
 local CIEL = 300 -- studs : d'où tombent les caisses à objets
 
@@ -121,6 +122,17 @@ local function grimper(tour: Colimacon, but: Vector3): Vector3
 	local pieds = Double.pieds(racine)
 	double:Destroy()
 	return pieds
+end
+
+-- Le milieu de la première marche d'un escalier.
+local function pied(piece: WedgePart): Vector3
+	return piece.CFrame:PointToWorldSpace(Vector3.new(0, -piece.Size.Y / 2, -piece.Size.Z / 2))
+end
+
+-- Au fond de la mer ? Une plage ou une cale de lancement se descend, elle ne se prend pas par le bas.
+local function noye(point: Vector3): boolean
+	local rivage = Carte.RIVAGE
+	return point.Y < Carte.EAU and (math.abs(point.X) > rivage.X or math.abs(point.Z) > rivage.Y)
 end
 
 -- Couvre chaque escalier, sauf ses premières marches, d'une zone étiquetée que le calcul de chemin peut éviter.
@@ -233,16 +245,18 @@ return function(t: Lanceur.TestContext)
 	t.test("chaque escalier se prend par le bas, sans devoir le descendre d'abord", function()
 		local escaliers: { WedgePart } = {}
 		for _, piece in volumes():GetChildren() do
-			if piece:IsA("WedgePart") and piece.Size.Y >= HAUTEUR_ESCALIER then
-				table.insert(escaliers, piece)
+			if piece:IsA("WedgePart") and piece.Size.Y >= HAUTEUR_ESCALIER and piece.Size.X >= LARGEUR_ESCALIER then
+				if not noye(pied(piece)) then
+					table.insert(escaliers, piece)
+				end
 			end
 		end
 		local zones = baliser(escaliers)
 		local bouches = {}
 		for rang, piece in escaliers do
-			local pied = piece.CFrame:PointToWorldSpace(Vector3.new(0, -piece.Size.Y / 2, -piece.Size.Z / 2))
-			if not joignable(sortie(if pied.Z > 0 then "Bleus" else "Rouges"), pied, `Escalier{rang}`) then
-				table.insert(bouches, tostring(pied))
+			local bas = pied(piece)
+			if not joignable(sortie(if bas.Z > 0 then "Bleus" else "Rouges"), bas, `Escalier{rang}`) then
+				table.insert(bouches, tostring(bas))
 			end
 		end
 		zones:Destroy()

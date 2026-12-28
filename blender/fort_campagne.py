@@ -17,14 +17,6 @@ def village_place(m, s):
     with m.repere(((a + b) / 2, 0, (c + d) / 2)): coupole(m, 0, 14.6, 0, 3., teinte=ENDUITS[2])
 
 
-def pan_casse(m, axe, w0, w1, y0, L):
-    """Volumes d'un mur au sommet brisé, épais de w0 à w1 : par tronçon de L (points u, y), un bloc, et une rampe dessus s'il penche."""
-    q = lambda a, b, *y: (a, b, *y, w0, w1) if axe == 'x' else (w0, w1, *y, a, b)
-    for (a, h), (b, k) in zip(L, L[1:]):
-        bas, haut = sorted((h, k)); plat = haut - bas < .7; m.bloc(*q(a, b, y0, (h + k) / 2 if plat else bas))
-        if not plat: m.rampe(*q(a, b, bas, haut), axe.upper() if k > h else axe)
-
-
 # ------------------------------------------------------------------ le vieil aqueduc
 AQUEDUC = (-53., 49., 225.)                   # il part du bastion et descend vers le sud-ouest
 TABLIER, L_AQ = 11.2, 2.3                     # hauteur où l'on marche, demi-largeur
@@ -48,7 +40,7 @@ def aqueduc(m, s):
             for sg in (-1, 1):   # contreforts
                 boite(m, u - w, u + w, -3., h, *sorted((sg * l, sg * (l + .8))), mat, ped, .16, sans='y'); m.ajouter('Taille', [(u - w, h, sg * (l + .8)), (u + w, h, sg * (l + .8)), (u + w, h + 1.3, sg * l), (u - w, h + 1.3, sg * l)], [unite((0, .8, sg * 1.3))] * 4, [(0, 1, 2), (0, 2, 3)], teinte='E6D2A6')
         [m.bloc(*sorted((u, u + sg * w)), y1 - 1.5 - h, y1 - 1.3, -l, l) for t in T for u, sg in ((t.u0, 1), (t.u1, -1)) for w, h in ((t.l * .12, t.arc * .62),)]   # les reins des arches
-        for k, L in enumerate(([(fin, y1 + .2), (67., 9.6), (68.4, 6.), (70.2, 3.2)], [(79., 2.8), (80.6, 5.8), (82.6, 7.4), (84.6, 4.2)])): mur_casse(m, 'x', -l, l, -1., L, mat, OCRE, graine=51 + k, col=None); pan_casse(m, 'x', -l, l, -1., L)
+        for k, L in enumerate(([(fin, y1 + .2), (67., 9.6), (68.4, 6.), (70.4, 2.5)], [(78.8, 2.5), (80.6, 5.8), (82.6, 7.4), (84.4, 4.2), (86., 1.9)])): mur_casse(m, 'x', -l, l, -1., L, mat, OCRE, graine=51 + k)
         gravats(m, 73.4, 0, 6.4, 5., 17, lambda u, w: hauteur(x + u * c + w * s_, z - u * s_ + w * c), (.9, 2.6), 7)
     patine(m, 2.5, .5, mats=(mat, 'Taille'))
 

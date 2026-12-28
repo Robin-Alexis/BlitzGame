@@ -86,7 +86,7 @@ class Scene:
         if donnees: s.texte = __import__('ranger_personnages').relire(donnees, classe); s.P, s.N, s.F, s.W, s.uv = (s.texte[k] for k in ('P', 'N', 'F', 'W', 'uv')); s.P = s.P / s.o.echelle; s.S = np.zeros(len(s.F), int); s.C = np.ones(len(s.F)); return
         r = M.fabriquer([p for p in s.module.pieces() if not seulement or p.nom in seulement or not p.peindre], fin); s.pieces = [x[0] for x in r]; lumiere = T.Lumiere(r); A = []
         for i, (p, V, f, no) in enumerate(r):
-            w = s.o.poids_piece(p, V); l = lumiere(V, no)
+            w = s.o.poids_piece(p, V); l = np.maximum(lumiere(V, no), p.jour)
             for c in ((1, -1) if p.double else (1,)):
                 v, g, m = (V, f, no) if c > 0 else M.symetrique(V, f, no); P.append(v); N.append(m); W.append(w if c > 0 else w[:, M.GAUCHE]); F.append(g + n); S.append(np.full(len(g), i)); C.append(np.full(len(g), c)); A.append(l); n += len(v)
         s.P, s.N, s.W, s.F, s.S, s.C, s.A = (np.concatenate(x) for x in (P, N, W, F, S, C, A)); print('SCENE', classe, len(s.F), 'triangles fins', flush=True)

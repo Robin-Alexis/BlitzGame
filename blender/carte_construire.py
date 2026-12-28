@@ -13,7 +13,7 @@ from importlib import import_module
 from carte_outils import *
 
 ICI = os.path.dirname(os.path.abspath(__file__)); BRUT = os.path.join(ICI, '..', 'sortie', 'carte', 'brut')
-MAPS = dict(PortBoulon='carte_decor', FortFracas='fort_decor')   # le module qui met chaque map en scène
+MAPS = dict(PortBoulon='port_decor', FortFracas='fort_decor')   # le module qui met chaque map en scène
 RAYONS, PORTEE, OMBRE_TEINTE = 24, 11., np.array([.40, .37, .47])   # directions par sommet, studs, teinte de l'ombre pleine
 SOLEIL = {'Taille': .87, 'Dalles': .9, 'Paves': .93, 'Terre': .77, 'Rempart': .92, 'Ecailles': .9}   # pierres claires : en plein soleil, Roblox les brûle
 FIGURANTS = ('Mannequin', 'Trousse', 'SocleBonus', 'MouetteCorps', 'MouetteAileG', 'MouetteAileD')   # rangés à part : le jeu les anime
@@ -115,7 +115,7 @@ def controle(carte, bat, objets, P):
     boites = {}
     for n in {p[0] for p in P}: Q = np.concatenate([q[0] for q in objets[n].fondre().values()]); boites[n] = [Q.min(0).round(2).tolist(), Q.max(0).round(2).tolist()]
     R = carte.REGLES; cols = lambda L: [col_json(c) for c in L]
-    return dict(batiments=[[m.nom, a, cols(tourner_col(c, a=a) for c in m.col)] for m, a in bat], objets={n: [b, cols(objets[n].col)] for n, b in boites.items()}, poses=[[p[0], *(round(float(v), 3) for v in p[1:])] for p in P], limites=cols(carte.limites().col), regles={k: getattr(R, k, None) for k in ('EAU', 'DEMI_ARENE', 'RIVAGE', 'DEPARTS', 'PORTES', 'STAND', 'BONUS', 'TREMPLINS', 'MITRAILLEUSES', 'ZONES', 'DRAPEAU', 'COLIS', 'SOLO')}, stand=R.TIR['z'])
+    return dict(batiments=[[m.nom, a, cols(tourner_col(c, a=a) for c in m.col)] for m, a in bat], objets={n: [b, cols(objets[n].col)] for n, b in sorted(boites.items())}, poses=[[p[0], *(round(float(v), 3) for v in p[1:])] for p in P], limites=cols(carte.limites().col), regles={k: getattr(R, k, None) for k in ('EAU', 'DEMI_ARENE', 'RIVAGE', 'DEPARTS', 'PORTES', 'STAND', 'BONUS', 'TREMPLINS', 'MITRAILLEUSES', 'ZONES', 'DRAPEAU', 'COLIS', 'SOLO')}, stand=R.TIR['z'])
 
 
 def main():

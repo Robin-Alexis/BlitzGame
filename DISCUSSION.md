@@ -41,7 +41,7 @@ Noms provisoires, à lui faire confirmer : le jeu « Pagaille », les maps « Po
 | L'amulette du médecin, avec sa zone de dégâts | l'arme « Grigri » |
 | Des sons satisfaisants, pas « gosses » | vrais enregistrements graves, aucune clochette |
 | Le même viseur, la même course, « un chouïa plus moderne » et « dans les codes de Roblox » | mêmes places et mêmes infos, dessins à nous |
-| Des armes jamais tenues trop haut, des snipers « super importants et super jolis » | six snipers refaits ; le doré, Point Final, est surveillé de près |
+| Des armes jamais tenues trop haut, des snipers « super importants et super jolis » | six snipers refaits ; le doré, Le Verdict, est surveillé de près |
 | Un code propre, sécurisé, efficace, pour tester dans Studio avec Rojo | `jeu/`, contrôlé par `jeu/verifier.sh` |
 | Les maps du jeu : [Malta Fort](https://blitzbrigade.fandom.com/wiki/Malta_Fort) et un deuxième lien | Fort-Fracas, dans l'esprit de Malta Fort ; Port-Boulon. Le deuxième lien était la page générale du wiki, qui ne montre que Malta Docks en plus : **lui demander si c'est celle-là qu'il voulait** |
 | « Trop d'objets, trop serré », puis « les maps sont beaucoup plus petites que celles du vrai jeu » | vidées, puis agrandies deux fois |

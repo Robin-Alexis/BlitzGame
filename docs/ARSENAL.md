@@ -33,44 +33,44 @@ Pour l'instant on choisit une arme, pas un personnage : la vitesse suit déjà l
 
 Dégâts par balle, sans compter la tête (× 1,8 ; × 2,2 pour la plupart des fusils à lunette).
 
-| N° | Nom | Classe | Idée de départ | Dégâts | Tirs/min | Chargeur | Recharge | À savoir |
-|---|---|---|---|---|---|---|---|---|
-| 1 | Plombier | Soldat | Sten : un tube, une crosse en fil, le chargeur couché sur le côté | 20 | 300 | 32 | 2,5 s | |
-| 2 | Cadence | Soldat | MP 40 : long chargeur droit, carter en bakélite | 18 | 330 | 32 | 2,6 s | |
-| 3 | Camembert | Soldat | Thompson 1928 : tambour, canon à ailettes, bois rouge | 14 | 400 | 50 | 3,0 s | |
-| 4 | Tempête | Soldat | StG 44 : tôle emboutie, chargeur courbe | 24 | 270 | 30 | 2,6 s | porte plus loin que les autres du Soldat |
-| 5 | Grosse Marthe | Mitrailleur | Browning 1917 : énorme manchon à eau, bande de toile | 13 | 420 | 120 | 4,0 s | |
-| 6 | Scie Sauteuse | Mitrailleur | MG 42 : manchon ajouré, tambour, crosse rouge brun | 10 | 600 | 100 | 4,0 s | |
-| 7 | Sirop | Médecin | Siphon d'eau de Seltz et flacon de grenadine | 38 | 75 | 6 | 2,8 s | explose sur 5 studs |
-| 8 | Piqûre de Rappel | Médecin | Fusil à pompe Ithaca 37, cartouches-seringues | 9 × 12 | 45 | 5 | une par une | on peut tirer au milieu de la recharge |
-| 9 | Grigri | Médecin | Patte de corbeau qui serre une bille de verre, plumes, coccinelle, trois fioles | 55 | 54 | 6 | 1,7 s | laisse un nuage qui blesse les autres et soigne son auteur ; explose sur 6,5 studs |
-| 10 | Babouchka | Sniper | Bois orange, acier percé, poupée russe pour tourelle | 82 | 110 | 5 | 2,7 s | |
-| 11 | Longue-Vue | Sniper | Fusil de marine : acajou, cuivres, longue-vue turquoise | 130 | 34 | 4 | 2,9 s | à verrou |
-| 12 | Point Final | Sniper | Fusil de l'écrivain : plaques d'or, machine à écrire, plume et encre | 108 | 120 | 10 | 2,7 s | |
-| 13 | Paratonnerre | Sniper | La foudre en bouteille : bobine, isolateurs, coq de girouette | 84 | 50 | 5 | 2,7 s | éclair, 250 studs au plus |
-| 14 | Courant d'Air | Furtif | Kunaï à poignée tressée | 60 | 60 | ∞ | aucune | se lance |
-| 15 | Étoiles d'Acier | Furtif | Shuriken à moyeu de laiton | 52 | 60 | ∞ | aucune | se lancent |
-| 16 | Quatre-Heures | Démolisseur | Boîte à goûter en fer, quatre baguettes prêtes à partir | 70 | 55 | 4 | 3,3 s | explose sur 10 studs |
-| 17 | Barbecue | Démolisseur | Barbecue boule couché, cheminée à charbon pour canon | 85 | 45 | 3 | 3,0 s | explose sur 11 studs |
-| 18 | Étincelle | Ingénieur | Sèche-cheveux de salon, bobine de cuivre, grosse pile | 11 | 500 | 40 | 2,6 s | éclairs, courte portée |
-| 19 | Notaire | Soldat | Walther P38 | 26 | 200 | 8 | 2,0 s | |
-| 20 | Facteur | Soldat | Tokarev TT-33, une enveloppe en médaillon | 24 | 210 | 8 | 2,0 s | |
-| 21 | Gros Mot | Mitrailleur | Revolver Colt Python | 50 | 100 | 6 | 2,5 s | |
-| 22 | Burette | Furtif | M3 « grease gun » à bec verseur | 15 | 340 | 30 | 2,7 s | |
-| 23 | Balai | Furtif | Mauser C96, poignée en manche à balai | 18 | 300 | 10 | 2,0 s | |
-| 24 | Grand Froid | Hiver | Le marchand de glaces des sommets : givre, flocon, esquimaux en chargeur | 116 | 120 | 11 | 2,7 s | la cible éliminée laisse un nuage qui ralentit |
-| 25 | Père Fouettard | Hiver | La liste des pas-sages : sucre d'orge, laque rouge, sac de charbon | 126 | 150 | 16 | 2,7 s | |
-| 26 | Pain d'Épices | Hiver | Pain d'épices glacé, canon en gaufrette, rouleau à pâtisserie | 38 | 95 | 9 | 2,5 s | explose sur 4 studs |
-| 27 | Grand Cerf | Hiver | Arbalète tendue entre les bois d'un cerf, pommes de pin pour carreaux | 110 | 45 | 2 | 3,2 s | le carreau retombe avec la distance |
-| 28 | Chaud les Marrons | Hiver | Le poêle du marchand de marrons, un marron géant dedans | 120 | 24 | 1 | 3,6 s | explose sur 13 studs |
-| 29 | Papier Cadeau | Hiver | Fusil emballé à la hâte : papier étoilé, ruban, ciseaux pour hausse | 16 | 380 | 36 | 2,6 s | |
-| 30 | Les Douze Coups | Hiver | Chalet à coucou : à minuit, l'oiseau s'envole | 65 | 60 | ∞ | aucune | se lance ; explose sur 8 studs |
+| N° | Nom | Dans le code | Classe | Idée de départ | Dégâts | Tirs/min | Chargeur | Recharge | À savoir |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Vipère 9 mm | `Plombier` | Soldat | Sten : un tube, une crosse en fil, le chargeur couché sur le côté | 20 | 300 | 32 | 2,5 s |  |
+| 2 | Rafale 40 | `Cadence` | Soldat | MP 40 : long chargeur droit, carter en bakélite | 18 | 330 | 32 | 2,6 s |  |
+| 3 | Le Parrain | `Camembert` | Soldat | Thompson 1928 : tambour, canon à ailettes, bois rouge | 14 | 400 | 50 | 3,0 s |  |
+| 4 | Tempête 44 | `Tempete` | Soldat | StG 44 : tôle emboutie, chargeur courbe | 24 | 270 | 30 | 2,6 s | porte plus loin que les autres du Soldat |
+| 5 | Goliath | `GrosseMarthe` | Mitrailleur | Browning 1917 : énorme manchon à eau, bande de toile | 13 | 420 | 120 | 4,0 s |  |
+| 6 | Faucheuse 42 | `ScieSauteuse` | Mitrailleur | MG 42 : manchon ajouré, tambour, crosse rouge brun | 10 | 600 | 100 | 4,0 s |  |
+| 7 | Élixir | `Sirop` | Médecin | Siphon d'eau de Seltz et flacon de grenadine | 38 | 75 | 6 | 2,8 s | explose sur 5 studs |
+| 8 | Adrénaline | `PiqureDeRappel` | Médecin | Fusil à pompe Ithaca 37, cartouches-seringues | 9 × 12 | 45 | 5 | une par une | on peut tirer au milieu de la recharge |
+| 9 | Griffe Maudite | `Grigri` | Médecin | Patte de corbeau qui serre une bille de verre, plumes, coccinelle, trois fioles | 55 | 54 | 6 | 1,7 s | laisse un nuage qui blesse les autres et soigne son auteur ; explose sur 6,5 studs |
+| 10 | La Tsarine | `Babouchka` | Sniper | Bois orange, acier percé, poupée russe pour tourelle | 82 | 110 | 5 | 2,7 s |  |
+| 11 | Le Corsaire | `LongueVue` | Sniper | Fusil de marine : acajou, cuivres, longue-vue turquoise | 130 | 34 | 4 | 2,9 s | à verrou |
+| 12 | Le Verdict | `PointFinal` | Sniper | Fusil de l'écrivain : plaques d'or, machine à écrire, plume et encre | 108 | 120 | 10 | 2,7 s |  |
+| 13 | Colère de Thor | `Paratonnerre` | Sniper | La foudre en bouteille : bobine, isolateurs, coq de girouette | 84 | 50 | 5 | 2,7 s | éclair, 250 studs au plus |
+| 14 | Kunaï Fantôme | `CourantDAir` | Furtif | Kunaï à poignée tressée | 60 | 60 | ∞ | aucune | se lance |
+| 15 | Shuriken Éclair | `EtoilesDAcier` | Furtif | Shuriken à moyeu de laiton | 52 | 60 | ∞ | aucune | se lancent |
+| 16 | Apocalypse | `QuatreHeures` | Démolisseur | Boîte à goûter en fer, quatre baguettes prêtes à partir | 70 | 55 | 4 | 3,3 s | explose sur 10 studs |
+| 17 | Inferno | `Barbecue` | Démolisseur | Barbecue boule couché, cheminée à charbon pour canon | 85 | 45 | 3 | 3,0 s | explose sur 11 studs |
+| 18 | 10 000 Volts | `Etincelle` | Ingénieur | Sèche-cheveux de salon, bobine de cuivre, grosse pile | 11 | 500 | 40 | 2,6 s | éclairs, courte portée |
+| 19 | Le Baron | `Notaire` | Soldat | Walther P38 | 26 | 200 | 8 | 2,0 s |  |
+| 20 | Le Messager | `Facteur` | Soldat | Tokarev TT-33, une enveloppe en médaillon | 24 | 210 | 8 | 2,0 s |  |
+| 21 | Mamba .357 | `GrosMot` | Mitrailleur | Revolver Colt Python | 50 | 100 | 6 | 2,5 s |  |
+| 22 | Marée Noire | `Burette` | Furtif | M3 « grease gun » à bec verseur | 15 | 340 | 30 | 2,7 s |  |
+| 23 | Renard 96 | `Balai` | Furtif | Mauser C96, poignée en manche à balai | 18 | 300 | 10 | 2,0 s |  |
+| 24 | Zéro Absolu | `GrandFroid` | Hiver | Le marchand de glaces des sommets : givre, flocon, esquimaux en chargeur | 116 | 120 | 11 | 2,7 s | la cible éliminée laisse un nuage qui ralentit |
+| 25 | Krampus | `PereFouettard` | Hiver | La liste des pas-sages : sucre d'orge, laque rouge, sac de charbon | 126 | 150 | 16 | 2,7 s |  |
+| 26 | Douceur Fatale | `PainDEpices` | Hiver | Pain d'épices glacé, canon en gaufrette, rouleau à pâtisserie | 38 | 95 | 9 | 2,5 s | explose sur 4 studs |
+| 27 | Caribou | `GrandCerf` | Hiver | Arbalète tendue entre les bois d'un cerf, pommes de pin pour carreaux | 110 | 45 | 2 | 3,2 s | le carreau retombe avec la distance |
+| 28 | Casse-Noisette | `ChaudLesMarrons` | Hiver | Le poêle du marchand de marrons, un marron géant dedans | 120 | 24 | 1 | 3,6 s | explose sur 13 studs |
+| 29 | Cadeau Piégé | `PapierCadeau` | Hiver | Fusil emballé à la hâte : papier étoilé, ruban, ciseaux pour hausse | 16 | 380 | 36 | 2,6 s |  |
+| 30 | L'Heure H | `DouzeCoups` | Hiver | Chalet à coucou : à minuit, l'oiseau s'envole | 65 | 60 | ∞ | aucune | se lance ; explose sur 8 studs |
 
 Chaque arme existe aussi en style **Or Royal** (touche T).
 
 ### La mitrailleuse sur pied
 
-**Moulin à paroles** : une grosse mitrailleuse posée sur la map, quatre à Fort-Fracas. On ne la choisit pas dans l'armurerie, on la prend sur place avec la touche E et on la lâche de la même façon.
+**Ouragan .50** : une grosse mitrailleuse posée sur la map, quatre à Fort-Fracas. On ne la choisit pas dans l'armurerie, on la prend sur place avec la touche E et on la lâche de la même façon.
 
 | Dégâts | Tirs/min | Cartouches | Recharge | À savoir |
 |---|---|---|---|---|
@@ -86,16 +86,16 @@ Chaque arme a les siens : sortie, repos, tir, recharge, course, coup de crosse, 
 
 | Recharge | Armes |
 |---|---|
-| Chargeur retiré, remis, culasse tirée | Plombier, Cadence, Tempête, Babouchka, Point Final, Grand Froid, Père Fouettard, Paratonnerre, Étincelle, Burette, Papier Cadeau |
-| Chargeur dans la poignée | Notaire, Facteur |
-| Tambour décroché | Camembert |
-| Bande neuve sous le capot | Grosse Marthe, Scie Sauteuse |
-| Verrou après chaque tir | Longue-Vue |
-| Cartouches glissées une par une | Piqûre de Rappel |
-| Barillet basculé | Gros Mot |
-| Lame de balles par le dessus | Balai |
-| Lancer, puis une autre arrive en main | Courant d'Air, Étoiles d'Acier |
-| Geste unique | Sirop, Grigri, Quatre-Heures, Barbecue, Pain d'Épices, Grand Cerf, Chaud les Marrons, Les Douze Coups |
+| Chargeur retiré, remis, culasse tirée | Vipère 9 mm, Rafale 40, Tempête 44, La Tsarine, Le Verdict, Zéro Absolu, Krampus, Colère de Thor, 10 000 Volts, Marée Noire, Cadeau Piégé |
+| Chargeur dans la poignée | Le Baron, Le Messager |
+| Tambour décroché | Le Parrain |
+| Bande neuve sous le capot | Goliath, Faucheuse 42 |
+| Verrou après chaque tir | Le Corsaire |
+| Cartouches glissées une par une | Adrénaline |
+| Barillet basculé | Mamba .357 |
+| Lame de balles par le dessus | Renard 96 |
+| Lancer, puis une autre arrive en main | Kunaï Fantôme, Shuriken Éclair |
+| Geste unique | Élixir, Griffe Maudite, Apocalypse, Inferno, Douceur Fatale, Caribou, Casse-Noisette, L'Heure H |
 
 Les mains sont **validées** : ne plus y toucher (`brigade_mains.py`, `peau.py`, `peinture_mains.py`).
 

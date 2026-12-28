@@ -1,63 +1,76 @@
 --!strict
---!native
--- Le squelette des personnages : celui d'un corps R15 de Roblox, debout, les bras le long du corps. Mêmes nombres que dans
--- blender/personnages.py. Repère : le centre de la racine, l'avant vers −Z ; à l'échelle 1. Module pur.
+-- Le squelette d'un personnage, à sa taille : ses articulations et ses quatre membres (Donnees.Personnages). Module pur.
+-- Repère : le centre de la racine, l'avant vers −Z ; tout part du corps debout, les bras pendants.
 
-export type Os = { centre: Vector3, pivot: Vector3, parent: string? } -- « pivot » : l'articulation qui le porte
-export type Tours = { [string]: CFrame } -- rotation de chaque os autour de son articulation ; rien : comme son parent
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Donnees = require(ReplicatedStorage.Partage.Donnees.Personnages)
+local Membres = require(script.Parent.Membres)
+
 export type Corps = { [string]: CFrame } -- par os, ce qui l'a déplacé depuis le corps debout
 
-type Membre = { centre: Vector3, pivot: Vector3, parent: string }
+export type Squelette = {
+	classe: string,
+	echelle: number, -- à côté d'un corps ordinaire
+	main: number, -- taille de ses gants et de ses armes, à côté de ceux de la première personne
+	arme: number,
+	sol: number, -- sous ses pieds
+	devant: number, -- sa poitrine, vers −Z
+	pivots: { [string]: Vector3 }, -- par os, l'articulation qui le porte
+	bassin: Vector3,
+	taille: Vector3,
+	cou: Vector3,
+	brasD: Membres.Membre,
+	brasG: Membres.Membre,
+	jambeD: Membres.Membre,
+	jambeG: Membres.Membre,
+}
+
+local SOL = -3.006 -- à l'échelle 1
+local REMPLACANT = "Soldat" -- pour une classe dont le personnage n'est pas encore dessiné
 
 local Squelette = {}
 
-Squelette.SOL = -3.006 -- sous les pieds
+local connus: { [string]: Squelette } = {}
 
-local MEMBRES: { [string]: Membre } = {
-	UpperArm = { centre = Vector3.new(1.5, 0.369, 0), pivot = Vector3.new(0.985, 0.795, 0), parent = "UpperTorso" },
-	LowerArm = { centre = Vector3.new(1.5, -0.224, 0), pivot = Vector3.new(1.5, 0.03, 0), parent = "UpperArm" },
-	Hand = { centre = Vector3.new(1.5, -0.85, 0), pivot = Vector3.new(1.5, -0.74, 0), parent = "LowerArm" },
-	UpperLeg = { centre = Vector3.new(0.5, -1.421, 0), pivot = Vector3.new(0.5, -0.975, 0), parent = "LowerTorso" },
-	LowerLeg = { centre = Vector3.new(0.5, -2.201, 0), pivot = Vector3.new(0.5, -1.83, 0), parent = "UpperLeg" },
-	Foot = { centre = Vector3.new(0.5, -2.85, 0), pivot = Vector3.new(0.5, -2.77, 0), parent = "LowerLeg" },
-}
-
-local COTES: { [string]: number } = { Right = 1, Left = -1 }
-
-local OS: { [string]: Os } = {
-	LowerTorso = { centre = Vector3.new(0, -0.8, 0), pivot = Vector3.new(0, -0.8, 0) },
-	UpperTorso = { centre = Vector3.new(0, 0.2, 0), pivot = Vector3.new(0, -0.625, 0), parent = "LowerTorso" },
-	Head = { centre = Vector3.new(0, 1.586, 0), pivot = Vector3.new(0, 1.03, 0), parent = "UpperTorso" },
-}
--- Chacun après celui qui le porte
-local ORDRE = { "LowerTorso", "UpperTorso", "Head" }
-
-for cote, signe in COTES do
-	local miroir = Vector3.new(signe, 1, 1)
-	for _, nom in { "UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot" } do
-		local membre = MEMBRES[nom]
-		OS[cote .. nom] = {
-			centre = membre.centre * miroir,
-			pivot = membre.pivot * miroir,
-			parent = if MEMBRES[membre.parent] then cote .. membre.parent else membre.parent,
-		}
-		table.insert(ORDRE, cote .. nom)
+local function monter(classe: string): Squelette
+	local fiche = Donnees[classe]
+	local a = fiche.articulations
+	local brasD, brasG = Membres.paire(a.epaule, a.coude, a.poignet, { "UpperArm", "LowerArm", "Hand" })
+	local jambeD, jambeG = Membres.paire(a.hanche, a.genou, a.cheville, { "UpperLeg", "LowerLeg", "Foot" })
+	local pivots = { LowerTorso = a.bassin, UpperTorso = a.taille, Head = a.cou }
+	for _, membre in { brasD, brasG, jambeD, jambeG } do
+		pivots[membre.os[1]], pivots[membre.os[2]], pivots[membre.os[3]] = membre.attache, membre.pli, membre.bout
 	end
+	local buste = fiche.zones.Buste
+	return {
+		classe = classe,
+		echelle = fiche.echelle,
+		main = fiche.main,
+		arme = fiche.arme,
+		sol = SOL * fiche.echelle,
+		devant = buste.centre.Z - buste.taille.Z / 2,
+		pivots = pivots,
+		bassin = a.bassin,
+		taille = a.taille,
+		cou = a.cou,
+		brasD = brasD,
+		brasG = brasG,
+		jambeD = jambeD,
+		jambeG = jambeG,
+	}
 end
 
-Squelette.OS = OS
-Squelette.ORDRE = ORDRE
+-- La classe qui prête son corps à celle-ci.
+function Squelette.classe(voulue: string): string
+	return if Donnees[voulue] then voulue else REMPLACANT
+end
 
--- « bassin » : ce qui déplace tout le corps.
-function Squelette.plier(tours: Tours, bassin: CFrame): Corps
-	local corps: Corps = {}
-	for _, nom in ORDRE do
-		local os = OS[nom]
-		local porteur = if os.parent then corps[os.parent] else bassin
-		local tour = tours[nom]
-		corps[nom] = if tour then porteur * CFrame.new(os.pivot) * tour * CFrame.new(-os.pivot) else porteur
-	end
-	return corps
+function Squelette.de(voulue: string): Squelette
+	local classe = Squelette.classe(voulue)
+	local squelette = connus[classe] or monter(classe)
+	connus[classe] = squelette
+	return squelette
 end
 
 return Squelette

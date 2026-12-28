@@ -135,7 +135,7 @@ local SUR_PIED = "Mitrailleuse"
 
 local FICHES: { [string]: Fiche } = {
 	Plombier = {
-		nom = "Plombier",
+		nom = "Vipère 9 mm",
 		groupe = "Soldat",
 		degats = 20,
 		portee = { 60, 160 },
@@ -144,7 +144,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 2.3,
 	},
 	Cadence = {
-		nom = "Cadence",
+		nom = "Rafale 40",
 		groupe = "Soldat",
 		degats = 18,
 		portee = { 60, 160 },
@@ -153,7 +153,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 1.9,
 	},
 	Camembert = {
-		nom = "Camembert",
+		nom = "Le Parrain",
 		groupe = "Soldat",
 		degats = 14,
 		portee = { 50, 140 },
@@ -162,7 +162,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 2.1,
 	},
 	Tempete = {
-		nom = "Tempête",
+		nom = "Tempête 44",
 		groupe = "Soldat",
 		degats = 24,
 		portee = { 90, 220 },
@@ -172,7 +172,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 2,
 	},
 	GrosseMarthe = {
-		nom = "Grosse Marthe",
+		nom = "Goliath",
 		groupe = "Mitrailleur",
 		degats = 13,
 		portee = { 90, 220 },
@@ -182,7 +182,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 3.4,
 	},
 	ScieSauteuse = {
-		nom = "Scie Sauteuse",
+		nom = "Faucheuse 42",
 		groupe = "Mitrailleur",
 		degats = 10,
 		portee = { 80, 200 },
@@ -192,7 +192,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 2.3,
 	},
 	Mitrailleuse = {
-		nom = "Moulin à paroles",
+		nom = "Ouragan .50",
 		groupe = "Mitrailleur",
 		degats = 20,
 		portee = { 150, 400 },
@@ -201,7 +201,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 3.6,
 	},
 	Sirop = {
-		nom = "Sirop",
+		nom = "Élixir",
 		groupe = "Medecin",
 		degats = 38,
 		dispersion = { 0.8, 0.3, 0 },
@@ -218,7 +218,7 @@ local FICHES: { [string]: Fiche } = {
 		},
 	},
 	PiqureDeRappel = {
-		nom = "Piqûre de Rappel",
+		nom = "Adrénaline",
 		groupe = "Medecin",
 		degats = 9,
 		plombs = 12,
@@ -229,7 +229,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 2.4,
 	},
 	Grigri = {
-		nom = "Grigri",
+		nom = "Griffe Maudite",
 		groupe = "Medecin",
 		degats = 55,
 		dispersion = { 0.7, 0.7, 0 },
@@ -251,7 +251,7 @@ local FICHES: { [string]: Fiche } = {
 		},
 	},
 	Babouchka = {
-		nom = "Babouchka",
+		nom = "La Tsarine",
 		groupe = "Sniper",
 		degats = 82,
 		tete = 2.2,
@@ -264,7 +264,7 @@ local FICHES: { [string]: Fiche } = {
 		lunette = Color3.fromHex("C9601F"),
 	},
 	LongueVue = {
-		nom = "Longue-Vue",
+		nom = "Le Corsaire",
 		groupe = "Sniper",
 		degats = 130,
 		tete = 2.2,
@@ -277,7 +277,7 @@ local FICHES: { [string]: Fiche } = {
 		lunette = Color3.fromHex("15A3AF"),
 	},
 	PointFinal = {
-		nom = "Point Final",
+		nom = "Le Verdict",
 		groupe = "Sniper",
 		degats = 108,
 		tete = 2.2,
@@ -290,7 +290,7 @@ local FICHES: { [string]: Fiche } = {
 		lunette = Color3.fromHex("D9912A"),
 	},
 	Paratonnerre = {
-		nom = "Paratonnerre",
+		nom = "Colère de Thor",
 		groupe = "Sniper",
 		degats = 84,
 		tete = 2.2,
@@ -305,7 +305,7 @@ local FICHES: { [string]: Fiche } = {
 		lunette = Color3.fromHex("2C63D6"),
 	},
 	CourantDAir = {
-		nom = "Courant d'Air",
+		nom = "Kunaï Fantôme",
 		groupe = "Furtif",
 		degats = 60,
 		dispersion = { 0.4, 0.2, 0 },
@@ -323,7 +323,7 @@ local FICHES: { [string]: Fiche } = {
 		},
 	},
 	EtoilesDAcier = {
-		nom = "Étoiles d'Acier",
+		nom = "Shuriken Éclair",
 		groupe = "Furtif",
 		degats = 52,
 		dispersion = { 0.5, 0.25, 0 },
@@ -341,7 +341,7 @@ local FICHES: { [string]: Fiche } = {
 		},
 	},
 	QuatreHeures = {
-		nom = "Quatre-Heures",
+		nom = "Apocalypse",
 		groupe = "Demolisseur",
 		degats = 70,
 		dispersion = { 1.2, 0.4, 0 },
@@ -360,7 +360,7 @@ local FICHES: { [string]: Fiche } = {
 		},
 	},
 	Barbecue = {
-		nom = "Barbecue",
+		nom = "Inferno",
 		groupe = "Demolisseur",
 		degats = 85,
 		dispersion = { 0.9, 0.25, 0 },
@@ -378,7 +378,7 @@ local FICHES: { [string]: Fiche } = {
 		},
 	},
 	Etincelle = {
-		nom = "Étincelle",
+		nom = "10 000 Volts",
 		groupe = "Ingenieur",
 		degats = 11,
 		portee = { 28, 48 },
@@ -390,7 +390,7 @@ local FICHES: { [string]: Fiche } = {
 		effet = "Eclair",
 	},
 	Notaire = {
-		nom = "Notaire",
+		nom = "Le Baron",
 		groupe = "Soldat",
 		degats = 26,
 		portee = { 45, 120 },
@@ -399,7 +399,7 @@ local FICHES: { [string]: Fiche } = {
 		mobilite = 1.05,
 	},
 	Facteur = {
-		nom = "Facteur",
+		nom = "Le Messager",
 		groupe = "Soldat",
 		degats = 24,
 		portee = { 45, 120 },
@@ -408,7 +408,7 @@ local FICHES: { [string]: Fiche } = {
 		mobilite = 1.05,
 	},
 	GrosMot = {
-		nom = "Gros Mot",
+		nom = "Mamba .357",
 		groupe = "Mitrailleur",
 		degats = 50,
 		portee = { 60, 160 },
@@ -418,7 +418,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 1.6,
 	},
 	Burette = {
-		nom = "Burette",
+		nom = "Marée Noire",
 		groupe = "Furtif",
 		degats = 15,
 		portee = { 45, 120 },
@@ -428,7 +428,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 1.7,
 	},
 	Balai = {
-		nom = "Balai",
+		nom = "Renard 96",
 		groupe = "Furtif",
 		degats = 18,
 		portee = { 50, 130 },
@@ -438,7 +438,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 1.2,
 	},
 	GrandFroid = {
-		nom = "Grand Froid",
+		nom = "Zéro Absolu",
 		groupe = "Hiver",
 		degats = 116,
 		tete = 2.2,
@@ -452,7 +452,7 @@ local FICHES: { [string]: Fiche } = {
 		depouille = { rayon = 6, duree = 3, battement = 0.25, degats = 0, soin = 0, givre = true, couleur = GIVRE },
 	},
 	PereFouettard = {
-		nom = "Père Fouettard",
+		nom = "Krampus",
 		groupe = "Hiver",
 		degats = 126,
 		tete = 2,
@@ -465,7 +465,7 @@ local FICHES: { [string]: Fiche } = {
 		lunette = Color3.fromHex("C4283A"),
 	},
 	PainDEpices = {
-		nom = "Pain d'Épices",
+		nom = "Douceur Fatale",
 		groupe = "Hiver",
 		degats = 38,
 		dispersion = { 0.9, 0.35, 1.2 },
@@ -483,7 +483,7 @@ local FICHES: { [string]: Fiche } = {
 		},
 	},
 	GrandCerf = {
-		nom = "Grand Cerf",
+		nom = "Caribou",
 		groupe = "Hiver",
 		degats = 110,
 		tete = 2,
@@ -500,7 +500,7 @@ local FICHES: { [string]: Fiche } = {
 		},
 	},
 	ChaudLesMarrons = {
-		nom = "Chaud les Marrons",
+		nom = "Casse-Noisette",
 		groupe = "Hiver",
 		degats = 120,
 		dispersion = { 1.2, 0.4, 0 },
@@ -518,7 +518,7 @@ local FICHES: { [string]: Fiche } = {
 		},
 	},
 	PapierCadeau = {
-		nom = "Papier Cadeau",
+		nom = "Cadeau Piégé",
 		groupe = "Hiver",
 		degats = 16,
 		portee = { 60, 160 },
@@ -527,7 +527,7 @@ local FICHES: { [string]: Fiche } = {
 		feu = 2,
 	},
 	DouzeCoups = {
-		nom = "Les Douze Coups",
+		nom = "L'Heure H",
 		groupe = "Hiver",
 		degats = 65,
 		dispersion = { 0.6, 0.2, 0 },

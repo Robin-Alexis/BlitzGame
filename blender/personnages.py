@@ -7,10 +7,10 @@ Repère de Roblox, origine au centre de la racine (HumanoidRootPart), un corps d
 import importlib, sys
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
-from numba import njit
 from scipy.spatial import cKDTree
 import peau, squelette as Q
 from personnages_formes import *
+from personnages_gant import poing
 from squelette import autour, tourner, unite
 
 CLASSES = ('Soldat', 'Mitrailleur', 'Medecin', 'Sniper', 'Furtif', 'Demolisseur', 'Ingenieur')
@@ -79,6 +79,10 @@ class Ossature:
         m = np.array([(places[k] @ np.linalg.inv(s.modele[k]))[:3] for k in OS]); m = np.tensordot(W, m, 1)
         return np.einsum('nij,nj->ni', m[:, :, :3], P) + m[:, :, 3], unite(np.einsum('nij,nj->ni', m[:, :, :3], N))
 
+    def pli(s, nom, r):
+        """Boule de rayon r autour d'une articulation, dans la pose modelée, côté droit (pour Piece.garde)."""
+        f = boule(s.points[nom], r); return s.lever(f) if nom in ('coude', 'poignet') else f
+
     # --- bras : dessinés le long du corps, puis levés
     def lever(s, f): e = s.points['epaule']; return Forme(lambda P: f((P - e) @ s.tour + e))   # une forme du bras droit pendant -> dans la pose modelée
     def pendre(s, P): e = s.points['epaule']; return (P - e) @ s.tour + e                      # points de la pose modelée -> bras droit pendant
@@ -106,8 +110,7 @@ class Ossature:
     def poids_piece(s, p, V):
         """Poids des points d'une pièce (celle de droite si elle est double)."""
         if isinstance(p.os, str): W = np.zeros((len(V), len(OS))); W[:, RANG[p.os]] = 1; return W
-        if p.os is not None: c = V.mean(0, keepdims=True) if p.os is True else np.array([p.os], float); return np.repeat(s.poids(c), len(V), 0)
-        W = s.poids(V)
+        W = getattr(p.forme, 'poids', s.poids)(V) if p.os is None else np.repeat(s.poids(V.mean(0, keepdims=True)), len(V), 0) if p.os is True else s.poids(p.os(V))
         for k in p.sans:   # ces os-là ne la tirent pas : leur part va à celui qui les porte
             for c in ('Right', 'Left') if k in MEMBRES else ('',): W[:, RANG[porteur(c + k)]] += W[:, RANG[c + k]]; W[:, RANG[c + k]] = 0
         return W
@@ -116,24 +119,25 @@ class Ossature:
 # ---------------------------------------------------------------- pièces
 class Piece:
     """nom, forme ; peindre(p) = sa couleur (peinture_personnages.py), None pour une pièce invisible qui ne sert qu'à couper ce qu'elle cache ;
-    h = finesse du maillage ; os = nom d'un os si la pièce est rigide, True si elle suit d'un bloc l'endroit où elle est posée ; double = la pièce de
-    droite sert aussi à gauche, en miroir ; place = part de l'image ; cache = ce qui est plus profond que cela dans une autre pièce est coupé (None :
+    h = finesse du maillage ; os = nom d'un os si la pièce est rigide, True si elle suit d'un bloc l'endroit où elle est posée, ou os(P) = l'endroit que
+    suit chaque point (des cartouches : le milieu de chacune) ; double = la pièce de droite sert aussi à gauche, en miroir ; place = part de l'image ; cache = ce qui est plus profond que cela dans une autre pièce est coupé (None :
     jamais) ; cachant = elle peut cacher les autres et leur faire de l'ombre ; detail > 1 = plus de triangles qu'ailleurs ; coupe = l'axe (0, 1, 2) le
     long duquel la pièce est coupée en deux pour être dépliée ; corps = elle compte dans les zones de touche (ni le sac, ni ce qui dépasse ; corps(P) :
     seulement ces points-là) ; tout = la forme entière, quand la pièce n'en est qu'un morceau : deux voisines ont alors la même lumière, et leur raccord
-    ne se voit pas ; sans = les os qu'elle ne suit pas (« Hand », « LowerArm » : une manche courte reste au bras) ; jour = part de ciel imposée, pour ce qui
-    est caché dans le corps et n'apparaît que lorsqu'il se plie ; grave(P) = petit relief (studs, positif dehors) trop fin pour les triangles (rides, coutures, trame) : il n'existe que
-    dans la peinture, qui en tire lumières et creux."""
-    def __init__(s, nom, forme, peindre, h=.032, os=None, double=False, place=1., cache=.014, cachant=True, detail=1., coupe=2, corps=False, grave=None, tout=None, sans=(), jour=None):
+    ne se voit pas ; grave(P) = petit relief (studs, positif dehors) trop fin pour les triangles (rides, coutures, trame) : il n'existe que dans la peinture,
+    qui en tire lumières et creux.
+    Pour que rien ne s'ouvre quand le corps se plie : sans = les os qu'elle ne suit pas (« LowerArm » : une manche courte reste au bras) ; garde = forme dans
+    laquelle rien n'est coupé, même caché (le coude sous la manche) ; jour = part de ciel qu'elle reçoit au moins, même cachée."""
+    def __init__(s, nom, forme, peindre, h=.032, os=None, double=False, place=1., cache=.014, cachant=True, detail=1., coupe=2, corps=False, grave=None, tout=None, sans=(), garde=None, jour=0.):
         s.nom, s.forme, s.peindre, s.h, s.os, s.double, s.place = nom, forme, peindre, h, os, double, place
-        s.cache, s.cachant, s.detail, s.coupe, s.corps = cache, cachant, detail, coupe, corps; s.sans, s.jour = sans, jour; s.tout = t = tout or forme; s.gravee = Forme(lambda P: t(P) - grave(P)) if grave else t
+        s.cache, s.cachant, s.detail, s.coupe, s.corps = cache, cachant, detail, coupe, corps; s.sans, s.garde, s.jour = sans, garde, jour; s.tout = t = tout or forme; s.gravee = Forme(lambda P: t(P) - grave(P)) if grave else t
 
 
 def symetrique(V, F, N): return V * (-1, 1, 1), F[:, ::-1], N * (-1, 1, 1)
 
 
 # ---------------------------------------------------------------- poids des os
-LARGEUR = {'taille': .22, 'cou': .10, 'epaule': .20, 'coude': .13, 'poignet': .07, 'hanche': .17, 'genou': .16, 'cheville': .10}  # demi-longueur qui plie
+LARGEUR = {'taille': .22, 'cou': .11, 'epaule': .20, 'coude': .13, 'poignet': .07, 'hanche': .17, 'genou': .16, 'cheville': .10}  # demi-longueur qui plie
 
 
 def corps_nu(o):
@@ -151,7 +155,7 @@ def plis(o, P):
     """Où est chaque point par rapport à chaque articulation : -1 = tout entier à l'os d'avant, 0 = sur le pli, 1 = à l'os d'après ; et sa part au bras
     et à la jambe. Les plis sont ceux d'un vrai corps : l'emmanchure, l'aine qui remonte vers la hanche, la fesse qui reste au bassin."""
     a = o.points; d = peau.douce; G = np.abs(P) * (1, 0, 0) + P * (0, 1, 1); tronc, tete, bras, jambe = corps_nu(o); H = o.pendre(G); e, c, p = a['epaule'], a['coude'], a['poignet']; u1, u2 = unite(c - e), unite(p - c)
-    r = {'taille': (P[:, 1] - a['taille'][1]) / LARGEUR['taille'], 'cou': (P[:, 1] - a['cou'][1]) / LARGEUR['cou']}
+    r = {'taille': (P[:, 1] - a['taille'][1]) / LARGEUR['taille'], 'cou': (P[:, 1] - a['cou'][1] - .35 * np.clip(P[:, 2], -.35, .25)) / LARGEUR['cou']}   # le pli du cou passe sous le menton
     au_bras = 1 / (1 + np.exp(np.clip((bras(G) - np.minimum.reduce([tronc(P), tete(P), jambe(G)])) / .030, -50, 50))) * d((G[:, 0] - e[0] + .14) / .16 + 1)
     v = H - e; dessus = v @ unite((.66, .75, 0)); r['epaule'] = (v @ unite((.75, -.66, 0)) - np.interp(dessus, (-.20, .10), (-.02, .03))) / np.interp(dessus, (-.20, .10), (.10, LARGEUR['epaule']))   # serré à l'aisselle, large sur l'épaule
     r['coude'] = (H - c) @ unite(u1 + u2) / LARGEUR['coude']; r['poignet'] = ((H - p) @ u2 - .02) / LARGEUR['poignet']; h = a['hanche']
@@ -159,10 +163,13 @@ def plis(o, P):
     r['genou'] = (a['genou'][1] - P[:, 1]) / LARGEUR['genou']; r['cheville'] = (a['cheville'][1] - .02 - P[:, 1]) / LARGEUR['cheville']; return r, au_bras, d(r['hanche']) * (1 - au_bras)
 
 
-def rides(o, P):
-    """Relief imaginaire en travers de chaque pli, le temps d'alléger le modèle : il y garde des rangs de points serrés, sept par articulation."""
-    r, au_bras, _ = plis(o, P); f = lambda x, k: np.cos(3 * np.pi * np.clip(x, -1.25, 1.25)) * (1 - peau.douce((np.abs(x) - 1.18) / .10)) * k; bas = (P[:, 1] < o.points['hanche'][1] + .15) * (1 - au_bras); haut = np.abs(P[:, 0]) < .5
-    l = [f(r['taille'], 1 - au_bras), f(r['cou'], (1 - au_bras) * haut), f(r['epaule'], au_bras), f(r['coude'], au_bras), f(r['hanche'], bas), f(r['genou'], bas)]; return np.where(np.max(np.abs(l), 0) > 0, np.take_along_axis(np.array(l), np.argmax(np.abs(l), 0)[None], 0)[0], 0)
+RIDE = .012
+def rides(o, P, sans=()):
+    """Relief imaginaire (0 à 1) en travers de chaque pli, le temps d'alléger le modèle : il y garde sept rangs de points, trois de chaque côté du pli."""
+    r, au_bras, _ = plis(o, P); ailleurs = 1 - au_bras; bas = ailleurs * (P[:, 1] < o.points['hanche'][1] + .15); m = np.zeros(len(P))
+    for k, os_, part in (('taille', 'UpperTorso', ailleurs), ('cou', 'Head', ailleurs * (np.abs(P[:, 0]) < .5)), ('epaule', 'UpperArm', au_bras), ('coude', 'LowerArm', au_bras), ('poignet', 'Hand', au_bras), ('hanche', 'UpperLeg', bas), ('genou', 'LowerLeg', bas)):
+        if os_ not in sans: m = np.maximum(m, (.5 - .5 * np.cos(np.pi * (r[k] / 1.2 + 1) * 3)) * (np.abs(r[k]) < 1.2) * part)
+    return m
 
 
 def _poids_nu(o, P):
@@ -190,30 +197,6 @@ class Poids:
         d, i = s.arbre.query(P, k); w = np.exp(-((d - d[:, :1]) / .05) ** 2); w /= w.sum(1, keepdims=True); return peau.resserrer((s.W[i] * w[..., None]).sum(1))
 
 
-# ---------------------------------------------------------------- mains gantées : les mêmes qu'à la première personne, poing fermé
-POING = {**Q.plier_doigts((.92, .84, .90)), 'Bras': np.eye(4)}   # à peine ouverte : il faut la place d'une poignée
-
-
-@njit(cache=True)
-def _poing(P, S, deb, T, y0, pas, kd, kt, serre):
-    r, g = np.empty(len(P)), np.empty(len(P)); n = len(deb) - 1
-    for i in range(len(P)):
-        x, y, z = P[i]; d = -peau._fondre(-peau._paume(x, y, z, T, y0, pas), peau.FIN_PALME - y, .1); f = a = b = m = 9.
-        for c in range(n):
-            m = 9.
-            for j in range(deb[c], deb[c + 1]): m = min(m, peau._cone(x, y, z, S[j]))
-            if c < n - 1: f = peau._fondre(f, m, serre); b = min(b, max(a, m)); a = min(a, m)
-        r[i] = peau._fondre(peau._fondre(d, f, kd), m, kt); g[i] = b - a if a < d else 9.   # le dernier doigt est le pouce
-    return r, g
-
-
-_MAIN = peau.Forme(POING)
-def poing(h, serre=.045):
-    """Distance à la main fermée (repère de la main) : la même que peau.py, mais le creux entre deux doigts est arrondi ; et l'écart entre les deux doigts
-    les plus proches (0 = juste entre les deux, 9 = ailleurs que sur les doigts), pour y peindre une ombre."""
-    return _poing(np.ascontiguousarray(h, float), _MAIN.S, _MAIN.deb, _MAIN.T, peau.PALME[0, 0], _MAIN.PAS, _MAIN.KD, _MAIN.KT, serre)
-
-
 # ---------------------------------------------------------------- fabrication
 def charger(classe):
     """Le module d'une classe : il donne OSSATURE, PALETTES et pieces()."""
@@ -222,8 +205,8 @@ def charger(classe):
 
 def fabriquer(pieces, fin=1.):
     """Maille toutes les pièces et coupe ce qui est caché ; rend une liste de (pièce, points, triangles, normales)."""
-    with ThreadPoolExecutor(4) as x: brut = list(x.map(lambda p: mailler(p.forme, p.h * fin), pieces))
-    formes = [(i, p.forme, p.double, (b[0].min(0), b[0].max(0))) for i, (p, b) in enumerate(zip(pieces, brut)) if p.cachant]
+    with ThreadPoolExecutor(4) as x: brut = list(x.map(lambda p: tuple(a.copy() for a in p.forme.maille) if hasattr(p.forme, 'maille') else mailler(p.forme, p.h * fin), pieces))   # une forme peut venir avec son maillage (un vrai corps, un vrai habit)
+    formes = [(i, getattr(p.forme, 'couvre', p.forme), p.double, (b[0].min(0), b[0].max(0))) for i, (p, b) in enumerate(zip(pieces, brut)) if p.cachant]
 
     def cachee(i, V, marge):
         m = np.full(len(V), -1.)
@@ -239,6 +222,7 @@ def fabriquer(pieces, fin=1.):
         if p.cache is not None:
             m = cachee(i, V, p.cache)
             if p.double: m = np.minimum(m, cachee(i, V * (-1, 1, 1), p.cache))  # elle sert des deux côtés : coupée si elle est cachée des deux
+            if p.garde: m = np.minimum(m, p.garde(V))
             if (m > 0).any(): V, F = couper(V, F, m); V, F = nettoyer(V, F)
         return p, V, F, unite(p.tout.pente(V))
 
@@ -254,8 +238,8 @@ def nettoyer(V, F, mini=.012):
 
 
 def main(classe, dossier):
-    r = fabriquer(charger(classe).pieces()); d = {}
-    for i, (p, V, F, N) in enumerate(r): d.update({f'V{i}': V, f'F{i}': F, f'N{i}': N})
+    module = charger(classe); r = fabriquer(module.pieces()); d = {}
+    for i, (p, V, F, N) in enumerate(r): d.update({f'V{i}': V if p.os is not None else V + N * (RIDE * rides(module.OSSATURE, V, p.sans))[:, None], f'F{i}': F, f'N{i}': N})   # la peinture remet chaque point à sa place
     p = [x[0] for x in r]; np.savez(f'{dossier}/{classe}_fin.npz', n=len(r), noms=[x.nom for x in p], double=[x.double for x in p], place=[x.place for x in p], detail=[x.detail for x in p], coupe=[x.coupe for x in p], **d)
     print('FIN', classe, len(r), 'pieces', sum(len(F) * (1 + p.double) for p, V, F, N in r), 'triangles')
 

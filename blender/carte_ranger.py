@@ -10,11 +10,11 @@ import os, sys, glob, json, shutil
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 from atelier_brigade import compresser, blocs, brute, MORCEAU
-import carte_plan, carte_regles, fort_regles
+import carte_plan, carte_regles, fort_regles, port_regles
 
 ICI = os.path.dirname(os.path.abspath(__file__)); CARTE = os.path.join(ICI, '..', 'sortie', 'carte'); SORTIE = os.path.join(ICI, '..', 'jeu', 'atelier', 'carte')
 EXACTES = ('Enseignes', 'Affiches', 'Fort', 'Plan')   # traits nets : pas de compression par blocs
-REGLES = dict(PortBoulon=carte_regles, FortFracas=fort_regles)
+REGLES = dict(PortBoulon=port_regles, FortFracas=fort_regles)
 MODULES = os.path.join(ICI, '..', 'jeu', 'partage', 'Donnees', 'Carte')
 
 

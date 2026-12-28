@@ -121,13 +121,6 @@ def limites():
 
 # ------------------------------------------------------------------ assemblage
 BORD_DE_MER = (222, 342)       # pour les rendus : l'eau s'arrête là, sous l'île (demi-largeurs)
-def deplacer(m, x, y, z, a):
-    """Emmène un bâtiment, construit autour de sa place d'origine, là où fort_plan le met."""
-    R, o = tourne(a), np.array([x, y, z], float); m.mat = {mat: [(P @ R.T + o, N @ R.T, U, C, T) for P, N, U, C, T in L] for mat, L in m.mat.items()}
-    for q in m.col: q['c'], q['R'] = R @ np.asarray(q['c'], float) + o, R @ np.asarray(q['R'], float)
-    return m
-
-
 def batiments():
     """(modèle, angle) de tout ce qui n'est pas un accessoire. Le sol est le même pour les deux moitiés."""
     sols = [(m, a) for a in (0, 180) for m in les_sols()]

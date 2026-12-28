@@ -205,7 +205,7 @@ def mur(m, axe, u0, u1, w0, w1, y0, y1, avant, arriere=None, trous=(), bouts='',
             nq = np.stack([(t.u - q[:, 0]) / (t.l / 2) ** 2, -(q[:, 1] - haut) / t.arc ** 2], 1); nq = unite(nq); k = len(q); s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
             V = np.concatenate([pl(q[:, 0], q[:, 1]), pl(q[:, 0], q[:, 1], ep)]); N = np.tile(nq[:, :1] * du + nq[:, 1:] * Y, (2, 1)); i = np.arange(k - 1); m.ajouter(tb[0], V, N, np.concatenate([np.stack([i, i + 1, i + k + 1], 1), np.stack([i, i + k + 1, i + k], 1)]), teinte=tb[1], uv=np.stack([np.tile(s, 2), np.repeat([0, ep], k)], 1) / TUILE[tb[0]])
     for q, u, sg in (('a', u0, -1), ('b', u1, 1)):
-        if q in bouts: m.grille(avant[0], pl(u, y0), dw * ep, Y * (y1 - y0), 1, max(1, ceil((y1 - y0) / pas)), du * sg, teinte=avant[1])
+        if q in bouts: m.grille((avant or arriere)[0], pl(u, y0), dw * ep, Y * (y1 - y0), 1, max(1, ceil((y1 - y0) / pas)), du * sg, teinte=(avant or arriere)[1])
     if dessus: m.grille(dessus[0], pl(u0, y1), du * (u1 - u0), dw * ep, max(1, ceil((u1 - u0) / pas)), 1, Y, teinte=dessus[1])
     if col: blocs_mur(m, axe, u0, u1, w0, w1, y0, y1, trous, col)
 
@@ -370,6 +370,13 @@ def bien_rond(m, x, y, z=0., axe='x'):
 
 def bille(m, x, y, z, r, mat, teinte, n=12, k=8): boule(m, x, y, z, r, mat, teinte, n, k, 1 / ETIRE['rond'])   # une boule qui reste ronde, elle aussi
 def marches_pour(h): return max(2, round(h * ETIRE['haut'] / .95))      # combien de marches pour monter de h : elles font un peu moins d'un stud dans le jeu
+
+
+def deplacer(m, x, y, z, a):
+    """Emmène un bâtiment, construit autour de sa place d'origine, là où le plan de la map le met."""
+    R, o = tourne(a), np.array([x, y, z], float); m.mat = {mat: [(P @ R.T + o, N @ R.T, U, C, T) for P, N, U, C, T in L] for mat, L in m.mat.items()}
+    for q in m.col: q['c'], q['R'] = R @ np.asarray(q['c'], float) + o, R @ np.asarray(q['R'], float)
+    return m
 
 
 def agrandir(m):

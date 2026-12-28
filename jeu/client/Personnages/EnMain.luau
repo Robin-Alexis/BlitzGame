@@ -1,5 +1,5 @@
 --!strict
--- L'arme que tient un personnage : le même modèle qu'à la première personne, au repos, à la taille de ses mains.
+-- L'arme que tient un personnage : le même modèle qu'à la première personne, à la taille de ses mains.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -7,50 +7,82 @@ local Bibliotheque = require(script.Parent.Parent.Vue.Bibliotheque)
 local Donnees = require(ReplicatedStorage.Partage.Donnees.Modeles)
 local Gestes = require(script.Parent.Parent.Vue.Gestes)
 local Pose = require(script.Parent.Parent.Vue.Pose)
+local Types = require(ReplicatedStorage.Partage.Types)
+
+type Morceau = { nom: string, part: BasePart, decalage: CFrame }
 
 export type EnMain = {
 	id: string,
 	style: string,
-	pieces: { BasePart },
-	decalages: { CFrame }, -- du repère de l'arme à chaque pièce, à sa taille
+	echelle: number, -- à côté de l'arme de la première personne
+	donnees: Types.ModeleArme,
+	repos: Pose.Pose, -- l'arme tenue tranquillement, et les mains sur elle
+	morceaux: { Morceau },
+	parts: { BasePart },
 	places: { CFrame },
 }
 
+local AILLEURS = CFrame.new(0, 10000, 0) -- pour les pièces cachées
+
 local EnMain = {}
 
--- nil tant que le modèle n'est pas prêt. « echelle » : à côté de l'arme de la première personne.
+local repos: { [string]: Pose.Pose } = {}
+
+-- La pose au repos d'une arme : où sont ses pièces et les mains.
+function EnMain.repos(id: string): Pose.Pose
+	local pose = repos[id]
+	if pose == nil then
+		pose = Pose.neuve()
+		Pose.lire(pose, (Donnees.Armes :: any)[id], Gestes.de(id).Repos, 0)
+		repos[id] = pose
+	end
+	return pose
+end
+
+-- nil tant que le modèle n'est pas prêt.
 function EnMain.neuve(id: string, style: string, echelle: number, parent: Instance): EnMain?
 	local modele = Bibliotheque.obtenir(id, style)
 	if modele == nil then
 		return nil
 	end
-	local pose = Pose.neuve()
-	Pose.lire(pose, (Donnees.Armes :: any)[id], Gestes.de(id).Repos, 0)
-	local pieces: { BasePart }, decalages: { CFrame } = {}, {}
+	local morceaux: { Morceau }, parts: { BasePart } = {}, {}
 	for nom, piece in modele do
-		if pose.visibles[nom] then
-			local part = piece.part:Clone()
-			part.Size = piece.taille * echelle
-			part.CastShadow = true
-			part.Parent = parent
-			local place = pose.pieces[nom] * piece.decalage
-			table.insert(pieces, part)
-			table.insert(decalages, place.Rotation + place.Position * echelle)
-		end
+		local part = piece.part:Clone()
+		part.Size = piece.taille * echelle
+		part.CastShadow = true
+		part.CFrame = AILLEURS
+		part.Parent = parent
+		table.insert(morceaux, { nom = nom, part = part, decalage = piece.decalage })
+		table.insert(parts, part)
 	end
-	return { id = id, style = style, pieces = pieces, decalages = decalages, places = table.create(#pieces) }
+	return {
+		id = id,
+		style = style,
+		echelle = echelle,
+		donnees = (Donnees.Armes :: any)[id],
+		repos = EnMain.repos(id),
+		morceaux = morceaux,
+		parts = parts,
+		places = table.create(#parts),
+	}
 end
 
-function EnMain.poser(arme: EnMain, place: CFrame)
-	for i, decalage in arme.decalages do
-		arme.places[i] = place * decalage
+-- « place » : du monde à l'arme ; « pose » : ce que font ses pièces.
+function EnMain.poser(arme: EnMain, place: CFrame, pose: Pose.Pose)
+	for i, morceau in arme.morceaux do
+		if pose.visibles[morceau.nom] then
+			local relatif = pose.pieces[morceau.nom] * morceau.decalage
+			arme.places[i] = place * (relatif.Rotation + relatif.Position * arme.echelle)
+		else
+			arme.places[i] = AILLEURS
+		end
 	end
-	workspace:BulkMoveTo(arme.pieces, arme.places, Enum.BulkMoveMode.FireCFrameChanged)
+	workspace:BulkMoveTo(arme.parts, arme.places, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 function EnMain.detruire(arme: EnMain)
-	for _, piece in arme.pieces do
-		piece:Destroy()
+	for _, part in arme.parts do
+		part:Destroy()
 	end
 end
 

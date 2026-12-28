@@ -5,64 +5,58 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Squelette = require(script.Parent.Squelette)
 
+type Os = { bone: Bone, repos: CFrame, pivot: CFrame }
+
 export type Peau = {
 	piece: MeshPart,
-	classe: string,
+	classe: string, -- celle du corps qu'on voit
 	equipe: string,
-	echelle: number, -- d'un corps R15 ordinaire à celui-ci
 	milieu: CFrame, -- de la racine au centre de la pièce
-	os: { [string]: Bone },
-	repos: { [string]: CFrame }, -- pour chaque os : de la pièce au centre du membre, dans la pose modelée, à l'envers
+	os: { [string]: Os }, -- « repos » : de la racine à l'articulation, dans la pose modelée, à l'envers
 }
 
 local Peau = {}
 
--- nil tant que ce personnage n'est pas fabriqué.
-function Peau.neuve(classe: string, equipe: string): Peau?
+local function source(classe: string): Instance?
 	local personnages = ReplicatedStorage:FindFirstChild("Personnages")
-	local source = personnages and personnages:FindFirstChild(classe)
-	local corps = source and source:FindFirstChild("Corps") :: MeshPart?
-	local image = source and source:FindFirstChild(equipe) :: Decal?
+	return personnages and personnages:FindFirstChild(classe)
+end
+
+-- nil tant que ce personnage n'est pas fabriqué.
+function Peau.neuve(squelette: Squelette.Squelette, equipe: string): Peau?
+	local modele = source(squelette.classe)
+	local corps = modele and modele:FindFirstChild("Corps") :: MeshPart?
+	local image = modele and modele:FindFirstChild(equipe) :: Decal?
 	if corps == nil or image == nil then
 		return nil
 	end
 	local piece = corps:Clone()
-	piece.Name = classe
+	piece.Name = squelette.classe
 	piece.TextureContent = image.TextureContent
-	local os: { [string]: Bone }, repos = {}, {}
-	for _, bone in piece:GetChildren() do
-		if bone:IsA("Bone") then
-			os[bone.Name], repos[bone.Name] = bone, bone.CFrame:Inverse()
-		end
+	local bassin = piece:FindFirstChild("LowerTorso") :: Bone
+	local milieu = CFrame.new(squelette.bassin - bassin.Position)
+	local os: { [string]: Os } = {}
+	for nom, pivot in squelette.pivots do
+		local bone = piece:FindFirstChild(nom) :: Bone
+		os[nom] = { bone = bone, repos = (milieu * bone.CFrame):Inverse(), pivot = CFrame.new(pivot) }
 	end
-	local bassin, buste = os.LowerTorso.Position, os.UpperTorso.Position
-	local centres = Squelette.OS
-	local echelle = (buste - bassin).Magnitude / (centres.UpperTorso.centre - centres.LowerTorso.centre).Magnitude
-	return {
-		piece = piece,
-		classe = classe,
-		equipe = equipe,
-		echelle = echelle,
-		milieu = CFrame.new(centres.LowerTorso.centre * echelle - bassin),
-		os = os,
-		repos = repos,
-	}
+	return { piece = piece, classe = squelette.classe, equipe = equipe, milieu = milieu, os = os }
 end
 
 function Peau.habiller(peau: Peau, equipe: string)
-	local source = ReplicatedStorage.Personnages[peau.classe] :: any
-	peau.equipe = equipe
-	peau.piece.TextureContent = (source[equipe] :: Decal).TextureContent
+	local modele = source(peau.classe)
+	local image = modele and modele:FindFirstChild(equipe) :: Decal?
+	if image then
+		peau.equipe = equipe
+		peau.piece.TextureContent = image.TextureContent
+	end
 end
 
 -- « racine » : place du personnage dans le monde.
 function Peau.poser(peau: Peau, racine: CFrame, corps: Squelette.Corps)
-	local milieu, echelle = peau.milieu, peau.echelle
-	peau.piece.CFrame = racine * milieu
-	local retour = milieu:Inverse()
-	for nom, bone in peau.os do
-		local place = corps[nom] * CFrame.new(Squelette.OS[nom].centre)
-		bone.Transform = peau.repos[nom] * retour * (place.Rotation + place.Position * echelle)
+	peau.piece.CFrame = racine * peau.milieu
+	for nom, os in peau.os do
+		os.bone.Transform = os.repos * corps[nom] * os.pivot
 	end
 end
 

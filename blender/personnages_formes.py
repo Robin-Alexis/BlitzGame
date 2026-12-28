@@ -6,6 +6,8 @@ import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from math import pi
 from numba import njit
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from skimage.measure import marching_cubes
 from peau import _cone, souple
 from squelette import tourner, unite
@@ -264,12 +266,20 @@ def etendue(f, lo=(-3.4, -3.4, -2.2), hi=(3.4, 3.6, 2.4), h=.085):
     ax = [np.arange(lo[i], hi[i] + h, h) for i in range(3)]; G = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); q = G[f(G) < h * .8]; assert len(q), 'forme vide'; return q.min(0) - h, q.max(0) + h
 
 
+def sans_poches(V, F):
+    """Retire les poches vides enfermées dans la matière : personne ne les voit, et leurs parois ressortiraient une fois la maille allégée."""
+    n = len(V); k = connected_components(coo_matrix((np.ones(2 * len(F)), (F[:, [0, 1]].ravel(), F[:, [1, 2]].ravel())), (n, n)), directed=False)[1]; T = V[F] - V.mean(0)
+    v = np.bincount(k[F[:, 0]], (np.cross(T[:, 0], T[:, 1]) * T[:, 2]).sum(1), k.max() + 1); garde = (v * v[np.abs(v).argmax()] > 0)[k]
+    if garde.all(): return V, F
+    return V[garde], (np.cumsum(garde) - 1)[F[garde[F[:, 0]]]]
+
+
 def mailler(f, h, tours=4, boite_=None):
     """Triangles de la surface f = 0, tous les points exactement dessus : points, triangles, normales exactes. h = côté d'une maille."""
     lo, hi = boite_ or etendue(f); g = 4; n = np.ceil((hi - lo) / (h * g)).astype(int) + 1; C = np.stack(np.meshgrid(*[lo[i] + h * g * (np.arange(n[i]) + .5) - h * .5 for i in range(3)], indexing='ij'), -1)
     gros = f(C.reshape(-1, 3)).reshape(n); pres = np.abs(gros) < h * g * 1.9; v = np.repeat(np.repeat(np.repeat(np.clip(gros, -h * 3, h * 3), g, 0), g, 1), g, 2); m = np.repeat(np.repeat(np.repeat(pres, g, 0), g, 1), g, 2); I = np.argwhere(m); val = np.empty(len(I))
     for i in range(0, len(I), 400000): val[i:i + 400000] = f(lo + I[i:i + 400000] * h)
-    v[m] = val; V, F, _, _ = marching_cubes(v, 0., allow_degenerate=False); V = V * h + lo; F = F[:, ::-1]; V = ramener(f, V, h, 2); E = aretes(F); deg = np.maximum(np.bincount(E.ravel(), minlength=len(V)), 1)[:, None]
+    v[m] = val; V, F, _, _ = marching_cubes(v, 0., allow_degenerate=False); V, F = sans_poches(V * h + lo, F[:, ::-1]); V = ramener(f, V, h, 2); E = aretes(F); deg = np.maximum(np.bincount(E.ravel(), minlength=len(V)), 1)[:, None]
     for _ in range(tours): V = ramener(f, V + .5 * (voisins(V, E) / deg - V), h, 1)
     V = ramener(f, V, h, 1); N = unite(f.pente(V)); T = V[F]; C = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
     if (C * N[F].mean(1)).sum() < 0: F = F[:, ::-1]
