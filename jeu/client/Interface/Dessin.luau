@@ -99,8 +99,9 @@ function Dessin.changer(image: Image, nom: string, miroir: boolean?)
 end
 
 -- Le même, qui couvre tout son cadre quitte à perdre ses bords. « approche » : 1, ou plus pour voir de plus près.
-function Dessin.couvrir(image: Image, nom: string, approche: number)
-	local place, cadre = trouver("Affichage", nom), image.AbsoluteSize
+-- « taille » : celle du cadre, s'il n'est pas encore à l'écran.
+function Dessin.couvrir(image: Image, nom: string, approche: number, taille: Vector2?)
+	local place, cadre = trouver("Affichage", nom), taille or image.AbsoluteSize
 	if cadre.X < 1 or cadre.Y < 1 then
 		return
 	end

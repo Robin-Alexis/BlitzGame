@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 from affichage_outils import *
-import affichage_menus  # ses dessins s'inscrivent avec ceux d'ici
+import affichage_menus, affichage_lobby  # leurs dessins s'inscrivent avec ceux d'ici
 
 
 @dessin(344, 166)
@@ -699,6 +699,29 @@ def planches(images):
     return [f['pixels'] for f in feuilles], places
 
 
+MILIEU = 28  # pixels
+
+
+def resserrer(image, coupe):
+    """Ramène à quelques pixels le milieu qui s'étire : Roblox sait l'agrandir, mais au lieu de le réduire il le coupe, et ses
+    bords ne tombent plus en face des coins. Rend l'image et la place du nouveau milieu."""
+    p = image / 255.
+    p[..., :3] *= p[..., 3:]
+    x0, y0, x1, y1 = (int(round(c * K)) for c in coupe)
+    fins = []
+    for debut, fin in ((y0, y1), (x0, x1)):
+        n = min(MILIEU, fin - debut)
+        somme = np.concatenate([np.zeros((1, *p.shape[1:])), np.cumsum(p[debut:fin], 0)])
+        t = np.linspace(0, fin - debut, n + 1)
+        i = np.minimum(t.astype(int), fin - debut - 1)
+        f = (t - i)[:, None, None]
+        somme = somme[i] * (1 - f) + somme[i + 1] * f
+        p = np.concatenate([p[:debut], np.diff(somme, axis=0) * n / (fin - debut), p[fin:]]).swapaxes(0, 1)
+        fins.append(debut + n)
+    p[..., :3] /= np.maximum(p[..., 3:], 1e-4)
+    return (p.clip(0, 1) * 255 + .5).astype(np.uint8), (x0, y0, fins[1], fins[0])
+
+
 def ranger(groupes):
     """Écrit les planches pour le chantier, et le plan des dessins pour le jeu."""
     from atelier_brigade import compresser
@@ -707,15 +730,19 @@ def ranger(groupes):
     os.makedirs(dossier, exist_ok=True)
     for vieux in os.listdir(dossier):
         os.remove(os.path.join(dossier, vieux))
-    lignes, n, toutes = [], 0, []
+    lignes, n, toutes, coupes = [], 0, [], {}
+    for images in groupes.values():
+        for nom in images:
+            if nom in COUPES:
+                images[nom], coupes[nom] = resserrer(images[nom], COUPES[nom])
     for titre, images in groupes.items():
         pages, places = planches(images)
         toutes += pages
         lignes.append(f'\t{titre} = {{')
         for nom in images:
             p, x, y, l, h = places[nom]
-            coupe = COUPES.get(nom)
-            fin = f', coupe = Rect.new({coupe[0] * K}, {coupe[1] * K}, {coupe[2] * K}, {coupe[3] * K})' if coupe else ''
+            coupe = coupes.get(nom)
+            fin = f', coupe = Rect.new({coupe[0]}, {coupe[1]}, {coupe[2]}, {coupe[3]})' if coupe else ''
             lignes.append(f'\t\t{nom} = {{ planche = {n + p}, x = {x}, y = {y}, l = {l}, h = {h}{fin} }},')
         lignes.append('\t},')
         n += len(pages)

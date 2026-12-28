@@ -13,6 +13,7 @@
 local SoundService = game:GetService("SoundService")
 
 local Catalogue = require(script.Catalogue)
+local Reglages = require(script.Parent.Reglages)
 
 export type Couche = Catalogue.Couche
 export type Famille = "Tirs" | "Mecanique" | "Monde" | "Retours"
@@ -173,6 +174,17 @@ function Sons.demarrer()
 	})
 	relier(ambiance, sortie)
 	ambiance:Play()
+
+	Reglages.suivre(function()
+		local armes = Reglages.lire("VolumeArmes")
+		sortie.Volume = Reglages.lire("Volume")
+		for _, famille: Famille in { "Tirs", "Mecanique" } :: { Famille } do
+			(entrees[famille] :: AudioFader).Volume = armes
+		end
+		monde.Volume = armes;
+		(entrees["Retours" :: Famille] :: AudioFader).Volume = Reglages.lire("VolumeRetours")
+		ambiance.Volume = Catalogue.volume(Catalogue.AMBIANCE, FOND) * Reglages.lire("VolumeAmbiance")
+	end)
 
 	support = Instance.new("Part")
 	support.Name = "Bruitages"

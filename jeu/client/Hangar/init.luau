@@ -7,10 +7,11 @@ local UserInputService = game:GetService("UserInputService")
 
 local Camp = require(script.Parent.Camp)
 local Choix = require(script.Parent.Choix)
+local Dessin = require(script.Parent.Interface.Dessin)
 local Figurants = require(ReplicatedStorage.Partage.Figurants)
 local Heros = require(script.Heros)
 local Mouvement = require(script.Parent.Interface.Mouvement)
-local Style = require(script.Parent.Vue)
+local Vue = require(script.Parent.Vue)
 
 -- « tour » : d'où la caméra regarde le héros, autour de lui ; « recul » et « hauteur » : à quelle distance, en studs
 type Plan = { tour: number, recul: number, hauteur: number }
@@ -18,11 +19,19 @@ type Lampe = { place: Vector3, couleur: Color3, force: number, portee: number }
 
 local ORIGINE = Vector3.new(0, 0, -2816) -- au large : personne ne le voit de la map
 local DESSUS = 0.3 -- hauteur de la plaque
+local FRONTON, TAILLE_LOGO = Vector3.new(0, 13.75, -29.55), Vector3.new(10.6, 3.26, 0.05) -- au-dessus de la porte
 local CHAMP = 40
+local DE_FACE: Plan = { tour = 0, recul = 9.8, hauteur = 2.8 }
+-- Même les écrans qui le cachent y ont leur place : en les quittant, on le retrouve tout de suite.
 local PLANS: { [string]: Plan } = {
-	Accueil = { tour = 0, recul = 9.8, hauteur = 2.8 },
+	Accueil = DE_FACE,
+	Boutique = DE_FACE,
 	Classes = { tour = math.rad(-30), recul = 9.4, hauteur = 2.8 },
-	Touches = { tour = math.rad(24), recul = 9.4, hauteur = 2.8 },
+	Defis = DE_FACE,
+	Entree = DE_FACE,
+	Partie = DE_FACE,
+	Profil = DE_FACE,
+	Reglages = DE_FACE,
 }
 local GLISSE = 6 -- vivacité de la caméra d'un plan à l'autre
 local TOUR_PAR_POINT = math.rad(0.45) -- du héros, par point parcouru à la souris ou au doigt
@@ -38,7 +47,7 @@ local Hangar = {}
 
 local dossier: Folder? = nil -- nil : les menus sont fermés
 local plaque: Model? = nil
-local plan = PLANS.Accueil
+local plan = DE_FACE
 local part = 0.5 -- où est le héros, d'un bord à l'autre de l'écran
 local vue: { tour: number, recul: number, hauteur: number, part: number }? = nil -- ce que montre la caméra
 local tour, elan = 0, 0 -- ce dont le joueur a tourné la plaque, et ce qui reste de son geste
@@ -58,6 +67,25 @@ local function eclairer(parent: Instance)
 		lumiere.Parent = socle
 		socle.Parent = parent
 	end
+end
+
+-- Le logo du jeu, peint sur le panneau au-dessus de la porte.
+local function signer(parent: Instance)
+	local toile = Instance.new("Part")
+	toile.Name = "Logo"
+	toile.Anchored = true
+	toile.CanCollide, toile.CanQuery, toile.CanTouch, toile.CastShadow = false, false, false, false
+	toile.Transparency = 1
+	toile.Size = TAILLE_LOGO
+	toile.Position = ORIGINE + FRONTON
+	local face = Instance.new("SurfaceGui")
+	face.Face = Enum.NormalId.Back
+	face.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	face.PixelsPerStud = 60
+	face.LightInfluence = 0.8
+	Dessin.neuf("Logo", { Size = UDim2.fromScale(1, 1), Parent = face })
+	face.Parent = toile
+	toile.Parent = parent
 end
 
 -- Les modèles peuvent arriver un peu après les menus.
@@ -81,6 +109,7 @@ local function installer()
 	neuf.Parent = workspace
 	dossier = neuf
 	eclairer(neuf)
+	signer(neuf)
 	local corps = game:GetService("Players").LocalPlayer.Character
 	retour = if corps then workspace.CurrentCamera.CFrame else nil
 end
@@ -171,7 +200,7 @@ function Hangar.avancer(dt: number)
 		classe = choix.classe,
 		equipe = Camp.mien().nom,
 		arme = Choix.montree(),
-		style = Style.style(),
+		style = Vue.style(Choix.montree()),
 	}, place * CFrame.new(0, DESSUS, 0) * CFrame.Angles(0, math.pi, 0), viser(), ici, dt)
 end
 

@@ -1,7 +1,7 @@
 --!strict
 -- L'interface du joueur, en trois couches : celle de l'œil (viseur, lunette, repères, blessures), qui couvre tout l'écran ;
--- celle des indicateurs, qui évite l'encoche des téléphones ; et celle des écrans (accueil, classes, pause…), qui cache
--- les deux autres. Dessinée pour 1080 points de haut, puis mise à l'échelle.
+-- celle des indicateurs, qui évite l'encoche des téléphones ; et celle des écrans (lobby, classes, pause…), qui cache les
+-- deux autres. Dessinée pour 1080 points de haut, puis mise à l'échelle.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -26,6 +26,7 @@ local Consigne = require(script.Consigne)
 local Ecrans = require(script.Ecrans)
 local Elimination = require(script.Elimination)
 local Exploits = require(script.Exploits)
+local Gain = require(script.Gain)
 local Hangar = require(script.Parent.Hangar)
 local Invite = require(script.Invite)
 local Journal = require(script.Journal)
@@ -187,13 +188,14 @@ function Interface.demarrer()
 	ecrans = couche("Ecrans", Enum.ScreenInsets.None, 3)
 	Tableau.construire(ecrans.jeu)
 	Ecrans.construire(ecrans.jeu, changerEcran)
+	Gain.construire(ecrans.jeu)
 	local joueur = Players.LocalPlayer:WaitForChild("PlayerGui")
 	oeil.ecran.Parent, indicateurs.ecran.Parent, ecrans.ecran.Parent = joueur, joueur, joueur
 	Rideau.construire(joueur)
 	for _, natif in REMPLACES do
 		StarterGui:SetCoreGuiEnabled(natif, false)
 	end
-	Ecrans.ouvrir("Accueil")
+	Ecrans.ouvrir("Entree")
 	ecouter()
 end
 
@@ -248,6 +250,7 @@ function Interface.avancer(suivi: Suivi.Suivi?, dt: number)
 	Exploits.avancer(dt)
 	Annonce.avancer(dt)
 	Trouvaille.avancer(dt)
+	Gain.avancer(Ecrans.ouvert() ~= nil, dt)
 	Boutons.avancer(suivi, echelle, dt)
 	Invite.avancer(suivi ~= nil and suivi.poste ~= nil, dt)
 	Rideau.avancer(not Hangar.ouvert(), dt)

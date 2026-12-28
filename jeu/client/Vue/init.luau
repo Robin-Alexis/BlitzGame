@@ -2,6 +2,7 @@
 -- L'arme et les mains du joueur, vues à la première personne.
 -- Tout est réduit autour de l'œil : l'image est exactement la même, mais l'arme ne traverse plus les murs.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animation = require(ReplicatedStorage.Partage.Animation)
@@ -9,12 +10,14 @@ local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
 local Balancement = require(script.Balancement)
 local Bibliotheque = require(script.Bibliotheque)
 local Camp = require(script.Parent.Camp)
+local Carriere = require(ReplicatedStorage.Partage.Carriere)
 local Donnees = require(ReplicatedStorage.Partage.Donnees.Modeles)
 local Gestes = require(script.Gestes)
 local Horloge = require(script.Parent.Horloge)
 local Mains = require(script.Mains)
 local Pose = require(script.Pose)
 local Postes = require(ReplicatedStorage.Partage.Postes)
+local Stand = require(ReplicatedStorage.Partage.Stand)
 local Suivi = require(script.Parent.Suivi)
 local Types = require(ReplicatedStorage.Partage.Types)
 local Visee = require(script.Parent.Visee)
@@ -34,14 +37,15 @@ local FONDU, FONDU_ALLURE, FONDU_TIR = 0.08, 0.2, 0.03
 
 local Vue = {}
 
-Vue.STYLES = { "Classique", "OrRoyal" }
+Vue.CLASSIQUE, Vue.OR = "Classique", "OrRoyal" -- les deux allures d'une arme
 
 type Affichee = { id: string, donnees: Types.ModeleArme, modele: Bibliotheque.Modele }
 
 local dossier = Instance.new("Folder")
 dossier.Name = "VueJoueur"
 
-local style = Vue.STYLES[1]
+local orVoulu: boolean? = nil -- nil : l'or se voit dès qu'on l'a ; sinon, ce que le joueur a choisi
+local auStand = false -- là, l'or s'essaie sur toutes les armes
 local affichee: Affichee? = nil
 local mains: Bibliotheque.Modele? = nil
 
@@ -70,7 +74,7 @@ end
 
 -- Garde l'ancien modèle tant que le nouveau style n'est pas prêt.
 local function choisirModeles(id: string)
-	local voulu = Bibliotheque.obtenir(id, style)
+	local voulu = Bibliotheque.obtenir(id, Vue.style(id))
 	if affichee and (affichee.id ~= id or (voulu and voulu ~= affichee.modele)) then
 		montrer(affichee.modele, false)
 		affichee = nil
@@ -227,6 +231,7 @@ end
 function Vue.avancer(suivi: Suivi.Suivi?, dt: number)
 	table.clear(marques)
 	place = nil
+	auStand = suivi ~= nil and Stand.dedans(suivi.racine.Position)
 	if suivi == nil then
 		ranger()
 		return
@@ -306,20 +311,28 @@ function Vue.geste(): (string, { string })
 	return geste, marques
 end
 
-function Vue.style(): string
-	return style
+-- L'allure d'une arme du joueur : dorée s'il a son or et ne le cache pas.
+function Vue.style(id: string): string
+	local sienne = Carriere.doree(Players.LocalPlayer, id)
+	local montree = if orVoulu == nil then sienne else orVoulu and (sienne or auStand)
+	return if montree then Vue.OR else Vue.CLASSIQUE
 end
 
-function Vue.changerStyle(nouveau: string)
-	assert(table.find(Vue.STYLES, nouveau), `Style inconnu : {nouveau}`)
-	style = nouveau
+-- Montre ou cache l'or, en partant de ce que montre cette arme.
+function Vue.basculerStyle(id: string)
+	orVoulu = Vue.style(id) == Vue.CLASSIQUE
+end
+
+-- Une dorure vient d'arriver : elle doit se voir.
+function Vue.montrerOr()
+	orVoulu = nil
 end
 
 function Vue.demarrer()
 	dossier.Parent = workspace
 	Bibliotheque.obtenir(Bibliotheque.MAINS, Camp.mien().nom) -- les mains d'abord, puis les armes
-	Bibliotheque.precharger(Armes.ORDRE, style)
-	Bibliotheque.precharger({ Armes.SUR_PIED }, style)
+	Bibliotheque.precharger(Armes.ORDRE, Vue.CLASSIQUE)
+	Bibliotheque.precharger({ Armes.SUR_PIED }, Vue.CLASSIQUE)
 end
 
 return Vue

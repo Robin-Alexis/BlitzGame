@@ -2,7 +2,7 @@
 # Ils rejoignent ceux d'affichage.py, qui les range sur les planches. Même papier, même encre, tailles en points d'un écran de
 # 1080 de haut ; ceux notés « demi » sont dessinés deux fois trop petits, et agrandis dans le jeu.
 import os
-from PIL import Image
+from PIL import Image, ImageOps
 from affichage_outils import *
 
 CARTES_POSTALES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sortie', 'cartes_postales')
@@ -16,15 +16,24 @@ def rentrer(coins, r):
 
 
 # ---- la photo de la map -------------------------------------------------------------------------------------------------
+def imprimer(f, nom, milieu=(.5, .5), couleurs=72):
+    """Une photo de sortie/cartes_postales sur toute la feuille, quitte à perdre ses bords (« milieu » : ce qu'on en garde), comme
+    imprimée : peu de couleurs, et des points d'encre dans les ombres."""
+    photo = Image.open(os.path.join(CARTES_POSTALES, nom + '.jpg')).convert('RGB')
+    photo = ImageOps.fit(photo, (f.x.shape[1], f.x.shape[0]), Image.LANCZOS, centering=milieu)
+    if couleurs:
+        photo = photo.quantize(couleurs, dither=Image.Dither.NONE).convert('RGB')
+    f.rvb = np.asarray(photo) / 255.
+    f.a = np.ones(f.x.shape)
+    if couleurs:
+        ombre = np.clip(.42 - f.rvb @ [.3, .59, .11], 0, .42) / .42
+        f.rvb = f.rvb * (1 - .22 * (ombre * trame(f, f.l / 2, f.h / 2, 420, 3.2))[..., None])
+
+
 @dessin(300, 150, 'Photo_FortFracas', 'Photo_PortBoulon')
 def _(f, nom):
-    """La map en photo (sortie/cartes_postales, deux fois plus large que haute), comme imprimée : peu de couleurs, et des points
-    d'encre dans les ombres. En demi."""
-    photo = Image.open(os.path.join(CARTES_POSTALES, nom[6:] + '.jpg')).convert('RGB').resize((f.x.shape[1], f.x.shape[0]), Image.LANCZOS)
-    f.rvb = np.asarray(photo.quantize(72, dither=Image.Dither.NONE).convert('RGB')) / 255.
-    ombre = np.clip(.42 - f.rvb @ [.3, .59, .11], 0, .42) / .42
-    f.rvb = f.rvb * (1 - .22 * (ombre * trame(f, 150, 75, 420, 3.2))[..., None])
-    f.a = np.ones(f.x.shape)
+    """La map en photo, en demi."""
+    imprimer(f, nom[6:])
 
 
 # ---- barres et champs ---------------------------------------------------------------------------------------------------
@@ -59,29 +68,7 @@ def Compteur(f):
 COUPES['Compteur'] = 40, 28, 80, 36
 
 
-# ---- tuiles et gros bouton ------------------------------------------------------------------------------------------------
-TUILES = ('Kaki', 'Or', 'Rouge', 'Bleu')
-
-
-@dessin(256, 180, *(f'Tuile_{n}' for n in TUILES))
-def _(f, nom):
-    """Une carte de travers : l'icône au milieu, le nom sur la bande sombre du bas."""
-    clair, vif, _ = TEINTES[nom[6:]]
-    d = f.poly(rentrer([(18, 13), (246, 7), (238, 165), (9, 172)], 6), 6)
-    f.halo(d - 4, ENCRE, 7, .4)
-    f.encrer(d - 4.2, ENCRE)
-    f.encrer(d, f.degrade(clair, vif, 6, 128))
-    f.encrer(d, BLANC, .30 * np.exp(-((f.x - 128) ** 2 + (f.y - 58) ** 2) / 58 ** 2))
-    f.rvb = f.rvb * (1 - .17 * (trame(f, 246, 122, 120, 6.4) * (d < -1))[..., None])
-    bande = 121 - .028 * f.x - f.y
-    f.encrer(commun(d, bande), '241F14', .90)
-    f.encrer(commun(d, np.abs(bande) - 1.6), ENCRE)
-    bord = np.abs(d + 5.4) - 1.4
-    for x, y in ((52, 13), (206, 167)):
-        bord = moins(bord, f.boite(x, y, 17, 17))
-    f.encrer(bord, CREME, .95)
-
-
+# ---- gros bouton ----------------------------------------------------------------------------------------------------------
 @dessin(332, 112)
 def GrosBouton(f):
     """« Jouer », en demi : une face verte, sa tranche, et trois chevrons qui filent vers la droite."""

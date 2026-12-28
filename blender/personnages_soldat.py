@@ -9,4 +9,4 @@ k = dict(peau='young_caucasian_male2', poil='33241B', ton=(0.94, 0.857, 0.778));
 def pieces():
     T, J, Jn = tronc(c, ch, pa), jambe(c, pa), jambe(c); ct = coiffer(t); fo = cheche(c, T, pan=False, gros=.066)
     return adoucir([*peau_tete(t, ch, **k), yeux(t, '56676E'), *casque_leger(ct, CAMO_CASQUE), *masque_lunettes(ct, .400, sur=oeuf(*DOME)), *ecouteurs(t), habit('chemise', ch, CAMO_HAUT, extra=ecusson(c)), habit('pantalon', pa, CAMO_BAS, detail=.5), bras_nus(c, M_ - .12, ch, **k), revers(c, ch, M_, couleur='veste_noire'), gants(OSSATURE),
-            *porte_plaque(c, T, .09, couleur='coyote', bord='coyote_noir', sous=fo), *ceinturon(T, -.02, 'coyote'), epaulettes(c, T), fo, *radio(T, x=-.285, y=.93, epais=.05), *guetre(c, Jn, H, couleur='coyote'), *brodequins(c), cargo(J, CAMO_BAS), *sac(T.grossi(.055), demi=(.27, .29, .14), couleur='coyote')])
+            *porte_plaque(c, T, .09, couleur='coyote', bord='coyote_noir', sous=fo), *ceinturon(T, -.02, 'coyote'), epaulettes(c, T), fo, *radio(T, x=-.285, y=.93, epais=.05), *guetre(c, Jn, H), *brodequins(c), cargo(J, CAMO_BAS), *sac(T.grossi(.055), demi=(.27, .29, .14), couleur='coyote')])

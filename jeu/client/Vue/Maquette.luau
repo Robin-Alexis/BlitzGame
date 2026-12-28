@@ -11,7 +11,14 @@ local Pose = require(script.Parent.Pose)
 local Types = require(ReplicatedStorage.Partage.Types)
 
 -- « regard » : orientation de la caméra ; « centre » : milieu de l'arme ; « recul » : de ce milieu à la caméra
-export type Vitrine = { cadre: ViewportFrame, camera: Camera, regard: CFrame, centre: Vector3, recul: number }
+export type Vitrine = {
+	cadre: ViewportFrame,
+	camera: Camera,
+	regard: CFrame,
+	centre: Vector3,
+	recul: number,
+	pieces: Bibliotheque.Modele?, -- ce qu'elle montre
+}
 
 local CHAMP = 12 -- étroit : presque pas de fuite, comme un dessin
 local REGARD = CFrame.Angles(0, math.rad(-104), 0) * CFrame.Angles(math.rad(-8), 0, 0)
@@ -28,7 +35,7 @@ function Maquette.neuve(cadre: ViewportFrame): Vitrine
 	cadre.CurrentCamera = camera
 	cadre.Ambient = Color3.fromRGB(176, 176, 196)
 	cadre.LightColor = Color3.fromRGB(255, 246, 226)
-	return { cadre = cadre, camera = camera, regard = REGARD, centre = Vector3.zero, recul = 10 }
+	return { cadre = cadre, camera = camera, regard = REGARD, centre = Vector3.zero, recul = 10, pieces = nil }
 end
 
 -- Moitié de la taille et milieu de tout le modèle, vu selon « regard ».
@@ -72,12 +79,15 @@ function Maquette.tourner(vitrine: Vitrine, angle: number)
 	vitrine.cadre.LightDirection = place:VectorToWorldSpace(LUMIERE)
 end
 
--- Met l'arme dans la vitrine ; rend faux si son modèle n'est pas encore prêt.
+-- Met l'arme dans la vitrine, et l'y garde : à appeler à chaque image. Rend faux si son modèle n'est pas encore prêt.
 function Maquette.exposer(vitrine: Vitrine, id: string, style: string): boolean
 	local pieces = Bibliotheque.obtenir(id, style)
 	if pieces == nil then
 		return false
+	elseif pieces == vitrine.pieces then
+		return true
 	end
+	vitrine.pieces = pieces
 	local ancien = vitrine.cadre:FindFirstChildOfClass("Model")
 	if ancien then
 		ancien:Destroy()

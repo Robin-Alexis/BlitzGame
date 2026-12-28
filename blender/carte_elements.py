@@ -20,9 +20,14 @@ def enseigne(m, nom, x, y, l, z=0., cadre=BOIS2, lampes=0, recto_verso=False, ep
     h = l * PLAN[nom][6] / PLAN[nom][5]; boite(m, x - l / 2 - .22, x + l / 2 + .22, y - .22, y + h + .22, z - (ep if recto_verso else .1), z + ep, 'Bois', cadre, .1, sans='' if recto_verso else 'z'); image(m, nom, x - l / 2, x + l / 2, y, y + h, z + ep + .015)
     if recto_verso:
         with m.repere((x, y, z - ep - .015), ry=180): image(m, nom, -l / 2, l / 2, 0, h)
+    eclairer(m, x, y + h, l, z, lampes)
+
+
+def eclairer(m, x, y, l, z, lampes):
+    """Des lampes d'atelier au-dessus d'un panneau large de « l », dont le haut est en y."""
     for i in range(lampes):
-        k = x + l * ((i + .5) / lampes - .5); tuyau(m, [(k, y + h + .2, z), (k, y + h + 1.0, z + .5), (k, y + h + 1.1, z + 1.5), (k, y + h + .75, z + 1.9)], .09, 'Metal', FER, 5)
-        with m.repere((k, y + h + .35, z + 1.95), rx=-28): tourner(m, [(.12, .75), (.2, .5), (.62, 0)][::-1], 'Metal', FER, 10); tourner(m, [(.2, .5), (.62, 0)], 'Metal', FER2, 10); tourner(m, [(0, .06), (.5, .06)], 'Lisse', 'FFE9A8', 8)
+        k = x + l * ((i + .5) / lampes - .5); tuyau(m, [(k, y + .2, z), (k, y + 1.0, z + .5), (k, y + 1.1, z + 1.5), (k, y + .75, z + 1.9)], .09, 'Metal', FER, 5)
+        with m.repere((k, y + .35, z + 1.95), rx=-28): tourner(m, [(.12, .75), (.2, .5), (.62, 0)][::-1], 'Metal', FER, 10); tourner(m, [(.2, .5), (.62, 0)], 'Metal', FER2, 10); tourner(m, [(0, .06), (.5, .06)], 'Lisse', 'FFE9A8', 8)
 
 
 def affiche(m, nom, x, y, l, angle=0., z=.03):

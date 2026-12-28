@@ -161,9 +161,11 @@ function Commandes.suspendre(oui: boolean)
 	end
 end
 
-function Commandes.basculerStyle()
-	local rang = table.find(Vue.STYLES, Vue.style()) or 1
-	Vue.changerStyle(Vue.STYLES[rang % #Vue.STYLES + 1])
+-- Montre ou cache l'or des armes, en partie.
+function Commandes.basculerOr()
+	if actuelle then
+		Vue.basculerStyle(actuelle)
+	end
 end
 
 function Commandes.demarrer(quand: Rappels)
@@ -193,7 +195,7 @@ function Commandes.demarrer(quand: Rappels)
 	end, function()
 		quand.scores(false)
 	end)
-	touche("Style", { Enum.KeyCode.T, Enum.KeyCode.DPadUp }, Commandes.basculerStyle)
+	touche("Or", { Enum.KeyCode.T, Enum.KeyCode.DPadUp }, Commandes.basculerOr)
 	touche("Derniere", { Enum.KeyCode.Q, Enum.KeyCode.ButtonY }, function()
 		if derniere and not fixe and table.find(Commandes.armes(), derniere) then
 			Commandes.choisir(derniere)

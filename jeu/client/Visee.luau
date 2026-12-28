@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Reglages = require(script.Parent.Reglages)
 local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
 local Suivi = require(script.Parent.Suivi)
 
@@ -59,7 +60,7 @@ end
 -- Champ de vision une fois en visée, en degrés.
 function Visee.champ(): number
 	if arme == nil then
-		return Regles.CHAMP_DE_VISION
+		return Reglages.lire("Champ")
 	elseif arme.lunette then
 		return 2 * math.deg(math.atan(DEMI_CHAMP / Visee.grossissement()))
 	end

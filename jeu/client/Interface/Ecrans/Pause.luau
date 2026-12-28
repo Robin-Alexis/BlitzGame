@@ -1,6 +1,6 @@
 --!strict
--- La pause (touche M) : reprendre, changer de classe, de camp ou de mode, aller s'entraîner, retourner à l'accueil, et la
--- liste de toutes les touches. La partie, elle, continue.
+-- La pause (touche M) : reprendre, changer de classe, de camp ou de mode, aller s'entraîner, faire ses réglages, retourner
+-- au lobby, et la liste de toutes les touches. La partie, elle, continue.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,7 +17,7 @@ local Theme = require(script.Parent.Parent.Theme)
 local HAUT = -400 -- du milieu de l'écran au haut des deux panneaux
 local MENU, TOUCHES = Vector2.new(470, 600), ListeDeTouches.TAILLE
 local ECART = 20
-local BOUTON = 88
+local BOUTON = 72
 
 local Pause = {}
 
@@ -69,6 +69,9 @@ local function construireMenu(page: Instance, aller: Page.Aller)
 			Choix.entrainer()
 		end
 		aller(nil)
+	end)
+	bouton("Ardoise", "Réglages", function()
+		aller("Reglages")
 	end)
 	bouton("Rouge", "Quitter la partie", function()
 		Choix.quitter()

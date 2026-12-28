@@ -11,6 +11,9 @@ TEINTES = {  # clair, vif, tranche
     'Kaki': ('B4AC66', '85803F', '4F4B22'),
     'Sombre': ('5A5644', '38352A', '1D1B14'),
     'Bleu': ('7FC0FF', '2F73E6', '153C93'),
+    'Ardoise': ('6DB0C1', '2F7389', '15404F'),
+    'Orange': ('FFB25E', 'E9701E', '9A3F0C'),
+    'Papier': ('FFFDF3', 'EADDBA', '9F8E5E'),
 }
 
 ENCRE, CREME, BLANC = '17130D', 'FFF4D6', 'FFFFFF'

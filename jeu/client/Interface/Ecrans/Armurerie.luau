@@ -219,7 +219,9 @@ local function construireFiche()
 		Size = UDim2.new(1, -56, 0, 84),
 		ZIndex = 3,
 		Parent = cadre,
-	}, Commandes.basculerStyle)
+	}, function()
+		Vue.basculerStyle(if decrite ~= "" then decrite else Armes.ORDRE[1])
+	end)
 end
 
 local function decrire(arme: Armes.Arme)
@@ -296,31 +298,30 @@ end
 
 function Armurerie.avancer(suivi: Suivi.Suivi?, dt: number)
 	local tenue = if suivi then suivi.arme.id else Armes.ORDRE[1]
-	local actuel = Vue.style()
 	for id, rangee in rangees do
 		local prise = id == tenue
 		local encre = if prise then Theme.ENCRE else Theme.CREME
 		rangee.objet.BackgroundColor3 = if prise then Theme.JAUNE elseif id == survolee then Theme.KAKI else Theme.OMBRE
 		rangee.silhouette.ImageColor3, rangee.nom.TextColor3 = encre, encre
 	end
-	local dore = actuel == Vue.STYLES[2]
-	style.mot.Text = if dore then "Style : Or Royal" else "Style : Classique"
-	Bouton.teindre(style, if dore then "Or" else "Kaki")
-
 	depuis += dt
 	local voulue = if survolee == nil or decrite == "" then tenue elseif depuis >= PATIENCE then survolee else decrite
 	if voulue ~= decrite then
 		decrite = voulue
 		decrire(Armes.parId[voulue])
 	end
-	local modele = `{voulue}/{actuel}`
-	if modele ~= exposee and Maquette.exposer(vitrine, voulue, actuel) then
+	local actuel = Vue.style(voulue)
+	local dore = actuel == Vue.OR
+	style.mot.Text = if dore then "Style : Or Royal" else "Style : Classique"
+	Bouton.teindre(style, if dore then "Or" else "Kaki")
+	local modele, prete = `{voulue}/{actuel}`, Maquette.exposer(vitrine, voulue, actuel)
+	if prete and modele ~= exposee then
 		exposee, angle, age = modele, 0, 0
 	end
 	age += dt
 	angle += dt * 2 * math.pi / TOUR
 	Maquette.tourner(vitrine, angle)
-	vitrine.cadre.ImageTransparency = if exposee == modele then 1 - math.clamp(age / 0.15, 0, 1) else 0.7
+	vitrine.cadre.ImageTransparency = if prete then 1 - math.clamp(age / 0.15, 0, 1) else 0.7
 end
 
 return Armurerie

@@ -1,6 +1,7 @@
 --!strict
--- Le cadre des menus, le même autour de l'accueil et de l'armurerie. En haut : qui joue, son niveau, ce qu'il a fait. En
--- bas : sa classe, que deux flèches changent, ce qu'elle vaut, et les boutons de l'écran ouvert.
+-- Le cadre des menus. En haut, ce que le joueur a gagné : son niveau, ses pièces, ses diamants, ses victoires. En bas, sa
+-- classe, que deux flèches changent, et ce qu'elle vaut. Chaque écran y ajoute ses propres boutons. À l'arrivée dans le jeu,
+-- deux bandes de toile kaki ; ensuite, on voit le hangar derrière.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -8,125 +9,125 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
 local Bouton = require(script.Parent.Parent.Bouton)
-local Camp = require(script.Parent.Parent.Parent.Camp)
 local Carriere = require(ReplicatedStorage.Partage.Carriere)
 local Choix = require(script.Parent.Parent.Parent.Choix)
 local Classes = require(ReplicatedStorage.Partage.Configuration.Classes)
 local Dessin = require(script.Parent.Parent.Dessin)
 local Equipement = require(ReplicatedStorage.Partage.Equipement)
 local Jauge = require(script.Parent.Parent.Jauge)
+local Mouvement = require(script.Parent.Parent.Mouvement)
 local Theme = require(script.Parent.Parent.Theme)
 
 type Mesure = { jauge: Jauge.Jauge, lire: () -> number }
-type Compte = { mot: TextLabel, lire: () -> number }
-export type Marges = { gauche: number, droite: number }
+type Compte = { cadre: ImageButton, mot: TextLabel, chose: string, montre: number }
+-- « gauche », « droite » : la place que les boutons de l'écran prennent aux deux bouts de la bande du bas. « toile » : les
+-- deux bandes kaki de l'arrivée, sans la classe
+export type Marges = { gauche: number, droite: number, toile: boolean? }
 
 local BARRE = 118 -- hauteur des dessins, ombre comprise
+local COMPTE, PAS_COMPTES = Vector2.new(286, 88), 296
 local FLECHE = Vector2.new(84, 90)
 local PLAQUE = 404
+local RETOUR = 236 -- largeur du bouton
+local COMPTEUR = 9 -- vivacité avec laquelle un nombre rejoint sa vraie valeur
 
 local Cadre = {}
 
 Cadre.HAUTEUR = 98 -- ce que chaque barre prend vraiment
+Cadre.RETOUR = 28 + RETOUR + 20 -- marge de gauche d'un écran qui n'a que ce bouton
 
-local haut: ImageLabel
+local haut: Frame
+local toile: ImageLabel -- la bande du haut
 local bas: ImageLabel
-local joueur: Frame
-local embleme: ImageLabel
-local niveau: TextLabel
-local avancement: Jauge.Jauge
+local coin: Frame -- en haut à gauche, après les boutons de Roblox
 local selecteur: Frame
 local icone: ImageLabel
 local nom: TextLabel
 local role: TextLabel
 local valeurs: Frame
+local avancement: Jauge.Jauge -- vers le niveau suivant
 local comptes: { Compte } = {}
-local propres: { [string]: { GuiObject } } = {} -- ce que chaque écran ajoute à la barre du bas
+local propres: { [string]: { GuiObject } } = {} -- ce que chaque écran ajoute
 local droite = 0
+local classe = false -- la classe se choisit sur cet écran
 local mesures: { Mesure } = {}
 local montre = "" -- la classe et l'arme affichées
-local equipe = ""
 
 ----------------------------------------------------------------------
 -- En haut
 ----------------------------------------------------------------------
-local function construireJoueur()
-	joueur = Theme.groupe({ Name = "Joueur", Size = UDim2.fromOffset(520, Cadre.HAUTEUR), ZIndex = 2, Parent = haut })
-	embleme = Dessin.neuf("Embleme_Bleus", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 0, 0.5, -4),
-		Size = UDim2.fromOffset(95, 80),
-		Parent = joueur,
-	})
-	Theme.titre({
-		Position = UDim2.fromOffset(108, 12),
-		Size = UDim2.fromOffset(400, 38),
-		Text = Players.LocalPlayer.DisplayName,
-		TextSize = 32,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = joueur,
-	}, 3.5)
-	niveau = Theme.texte({
-		Position = UDim2.fromOffset(108, 50),
-		Size = UDim2.fromOffset(120, 26),
-		TextColor3 = Theme.PAILLE,
-		TextSize = 22,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = joueur,
-	}, 2)
-	local fond = Theme.creer("Frame", {
-		Position = UDim2.fromOffset(222, 56),
-		Size = UDim2.fromOffset(200, 16),
-		BackgroundColor3 = Theme.ENCRE,
-		BackgroundTransparency = 0.3,
-		Parent = joueur,
-	}, { Theme.coin(8), Theme.trait(2.5) })
-	avancement = Jauge.neuve({ BackgroundColor3 = Theme.JAUNE, Parent = fond }, 8)
-end
-
--- Un champ creux, son icône à cheval sur le bord.
-local function construireCompte(rang: number, dessin: string, couleur: Color3?, lire: () -> number)
-	local champ = Dessin.neuf("Compteur", {
-		Name = dessin,
+-- Un champ creux entre son icône et un petit bouton ; tout se clique.
+local function construireCompte(dessin: string, signe: string, chose: string, quandClic: () -> ())
+	local rang = #comptes
+	local cadre: ImageButton = Theme.creer("ImageButton", {
+		Name = chose,
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -28 - (rang - 1) * 226, 0, Cadre.HAUTEUR / 2 - 3),
-		Size = UDim2.fromOffset(176, 64),
+		Position = UDim2.new(1, -24 - (3 - rang) * PAS_COMPTES, 0.5, 0),
+		Size = UDim2.fromOffset(COMPTE.X, COMPTE.Y),
+		BackgroundTransparency = 1,
 		ZIndex = 2,
 		Parent = haut,
 	})
+	Dessin.neuf("Compteur", {
+		Position = UDim2.fromOffset(38, 13),
+		Size = UDim2.fromOffset(202, 64),
+		Parent = cadre,
+	})
 	Dessin.neuf(dessin, {
 		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0, 4, 0.5, -1),
-		Size = UDim2.fromOffset(64, 64),
-		ImageColor3 = couleur or Theme.BLANC,
+		Position = UDim2.fromOffset(44, 44),
+		Size = UDim2.fromOffset(84, 84),
 		ZIndex = 2,
-		Parent = champ,
+		Parent = cadre,
 	})
 	local mot = Theme.titre({
-		Position = UDim2.fromOffset(36, 3),
-		Size = UDim2.new(1, -56, 1, -6),
-		TextSize = 34,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		Position = UDim2.fromOffset(86, 16),
+		Size = UDim2.fromOffset(134, 58),
+		TextSize = 36,
 		ZIndex = 3,
-		Parent = champ,
+		Parent = cadre,
 	}, 3)
-	table.insert(comptes, { mot = mot, lire = lire })
+	local petit = Dessin.neuf(if signe == "+" then "Petit_Vert" else "Petit_Bleu", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, 0, 0.5, 2),
+		ZIndex = 3,
+		Parent = cadre,
+	})
+	Theme.titre({ Size = UDim2.new(1, 0, 1, -6), Text = signe, TextSize = 48, Parent = petit }, 3)
+	Bouton.animer(cadre)
+	cadre.Activated:Connect(quandClic)
+	table.insert(comptes, { cadre = cadre, mot = mot, chose = chose, montre = -1 })
 end
 
-local function construireHaut(parent: Instance)
-	haut = Dessin.neuf("BarreHaut", { Size = UDim2.new(1, 0, 0, BARRE), ZIndex = 5, Parent = parent })
-	construireJoueur()
-	local moi = Players.LocalPlayer
-	construireCompte(1, "Couronne", Theme.JAUNE, function()
-		return Carriere.lire(moi, "Victoires")
-	end)
-	construireCompte(2, "Crane", Theme.CREME, function()
-		return Carriere.lire(moi, "Eliminations")
-	end)
-	construireCompte(3, "Etoile", nil, function()
-		return Carriere.lire(moi, "Points")
-	end)
+local function construireHaut(parent: Instance, aller: (string) -> ())
+	haut = Theme.groupe({ Name = "Haut", Size = UDim2.new(1, 0, 0, Cadre.HAUTEUR), ZIndex = 5, Parent = parent })
+	toile = Dessin.neuf("BarreHaut", { Size = UDim2.new(1, 0, 0, BARRE), Parent = haut })
+	coin = Theme.groupe({
+		Name = "Coin",
+		Size = UDim2.new(0, 460, 1, 0),
+		ZIndex = 3,
+		Parent = haut,
+	}, { Theme.liste(10) })
+	local function profil()
+		aller("Profil")
+	end
+	local function gagner()
+		aller("Defis")
+	end
+	construireCompte("Medaille", "i", "Niveau", profil)
+	construireCompte("Piece", "+", "Pieces", gagner)
+	construireCompte("Diamant", "+", "Diamants", gagner)
+	construireCompte("Trophee", "i", "Victoires", profil)
+	-- Sous le niveau, le chemin vers le suivant
+	local fond = Theme.creer("Frame", {
+		Position = UDim2.fromOffset(92, 63),
+		Size = UDim2.fromOffset(122, 7),
+		BackgroundColor3 = Theme.ENCRE,
+		ZIndex = 3,
+		Parent = comptes[1].cadre,
+	}, { Theme.coin(3), Theme.trait(1.5) })
+	avancement = Jauge.neuve({ BackgroundColor3 = Theme.JAUNE, Parent = fond }, 3)
+	comptes[1].mot.Size = UDim2.fromOffset(134, 46)
 end
 
 ----------------------------------------------------------------------
@@ -175,7 +176,7 @@ local function construireSelecteur()
 	role = Theme.texte({
 		Position = UDim2.fromOffset(112, 55),
 		Size = UDim2.new(1, -132, 0, 22),
-		TextColor3 = Color3.fromHex("6B5A33"),
+		TextColor3 = Theme.BRUN,
 		TextSize = 17,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 2,
@@ -226,7 +227,7 @@ local function construireMesure(titre: string, dessin: string, couleur: Color3, 
 end
 
 local function construireBas(parent: Instance)
-	bas = Dessin.neuf("BarreBas", {
+	bas = Dessin.neuf("BarreLobby", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(1, 0, 0, BARRE),
@@ -261,21 +262,60 @@ local function construireBas(parent: Instance)
 	end)
 end
 
-function Cadre.construire(parent: Instance)
-	construireHaut(parent)
+----------------------------------------------------------------------
+-- Ce que chaque écran en fait
+----------------------------------------------------------------------
+-- « aller » : ouvre un écran.
+function Cadre.construire(parent: Instance, aller: (string) -> ())
+	construireHaut(parent, aller)
 	construireBas(parent)
 end
 
--- Met un bouton dans la barre du bas ; il ne se voit que quand cet écran est ouvert.
-function Cadre.ajouter(ecran: string, objet: GuiObject)
+local function ranger(ecran: string, objet: GuiObject, ou: Instance)
 	local siens = propres[ecran] or {}
 	propres[ecran] = siens
 	table.insert(siens, objet)
-	objet.Visible, objet.ZIndex = false, 3
-	objet.Parent = bas
+	objet.Visible = false
+	objet.Parent = ou
 end
 
--- « marges » : la place que ces boutons prennent aux deux bouts ; nil range le cadre.
+-- Met un objet dans la barre du bas ; il ne se voit que quand cet écran est ouvert.
+function Cadre.ajouter(ecran: string, objet: GuiObject)
+	objet.ZIndex = 3
+	ranger(ecran, objet, bas)
+end
+
+-- Pareil en haut à gauche, à la suite.
+function Cadre.ajouterEnHaut(ecran: string, objet: GuiObject)
+	objet.LayoutOrder = #(propres[ecran] or {})
+	ranger(ecran, objet, coin)
+end
+
+-- Le bouton rouge qui ramène en arrière, tout à gauche.
+function Cadre.ajouterRetour(ecran: string, quandClic: () -> ())
+	Cadre.ajouter(
+		ecran,
+		Bouton.neuf("Rouge", "Retour", {
+			Position = UDim2.fromOffset(28, 24),
+			Size = UDim2.fromOffset(RETOUR, 90),
+		}, quandClic).objet
+	)
+end
+
+-- Le nom de l'écran, en haut à gauche.
+function Cadre.intituler(ecran: string, texte: string)
+	Cadre.ajouterEnHaut(
+		ecran,
+		Theme.titre({
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, 80),
+			Text = texte,
+			TextSize = 64,
+		}, 5)
+	)
+end
+
+-- nil range le cadre.
 function Cadre.montrer(ecran: string?, marges: Marges?)
 	haut.Visible, bas.Visible = marges ~= nil, marges ~= nil
 	for autre, objets in propres do
@@ -284,6 +324,9 @@ function Cadre.montrer(ecran: string?, marges: Marges?)
 		end
 	end
 	if marges then
+		classe = not marges.toile
+		toile.Visible, selecteur.Visible, valeurs.Visible = not classe, classe, classe
+		Dessin.changer(bas, if classe then "BarreLobby" else "BarreBas")
 		droite = marges.droite
 		selecteur.Position = UDim2.new(0, marges.gauche, 1, -4)
 		valeurs.Position = UDim2.new(0, marges.gauche + selecteur.Size.X.Offset + 34, 1, 0)
@@ -306,22 +349,29 @@ local function relireClasse()
 	end
 end
 
--- « largeur » : celle de l'écran, en points.
-function Cadre.avancer(largeur: number)
-	-- Les boutons de Roblox occupent le coin
-	joueur.Position = UDim2.fromOffset(GuiService.TopbarInset.Min.X * largeur / bas.AbsoluteSize.X + 14, 0)
-	valeurs.Visible = largeur - droite > valeurs.Position.X.Offset + valeurs.Size.X.Offset
-	local mienne = Camp.mien().nom
-	if mienne ~= equipe then
-		equipe = mienne
-		Dessin.changer(embleme, `Embleme_{mienne}`)
-	end
-	for _, compte in comptes do
-		compte.mot.Text = Theme.nombre(compte.lire())
-	end
-	local rang, part = Carriere.niveau(Carriere.lire(Players.LocalPlayer, "Points"))
-	niveau.Text = `Niveau {rang}`
+-- Les nombres courent jusqu'à leur nouvelle valeur.
+local function avancerComptes(dt: number)
+	local moi = Players.LocalPlayer
+	local niveau, part = Carriere.niveau(Carriere.lire(moi, "Points"))
 	Jauge.remplir(avancement, part)
+	for _, compte in comptes do
+		local vrai = if compte.chose == "Niveau" then niveau else Carriere.lire(moi, compte.chose)
+		if compte.montre ~= vrai then
+			local suivant = Mouvement.vers(math.max(0, compte.montre), vrai, COMPTEUR, dt)
+			compte.montre = if math.abs(vrai - suivant) < 1 then vrai else suivant
+			compte.mot.Text = Theme.nombre(math.round(compte.montre))
+		end
+	end
+end
+
+-- « largeur » : celle de l'écran, en points.
+function Cadre.avancer(largeur: number, dt: number)
+	-- Les boutons de Roblox occupent le coin
+	local debut = GuiService.TopbarInset.Min.X * largeur / bas.AbsoluteSize.X + 16
+	coin.Position = UDim2.fromOffset(debut, 0)
+	comptes[4].cadre.Visible = largeur > debut + coin.Size.X.Offset + 4 * PAS_COMPTES
+	valeurs.Visible = classe and largeur - droite > valeurs.Position.X.Offset + valeurs.Size.X.Offset
+	avancerComptes(dt)
 	relireClasse()
 end
 

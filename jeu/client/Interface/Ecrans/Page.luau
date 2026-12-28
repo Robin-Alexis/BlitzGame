@@ -6,15 +6,18 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Bouton = require(script.Parent.Parent.Bouton)
+local Dessin = require(script.Parent.Parent.Dessin)
 local Hangar = require(script.Parent.Parent.Parent.Hangar)
 local Theme = require(script.Parent.Parent.Theme)
 
--- Va à un autre écran ; nil : retour à la partie.
+-- Va à un autre écran ; nil : à la partie ; Page.RETOUR : à l'écran d'où l'on vient.
 export type Aller = (nom: string?) -> ()
 
 local ARRIVEE, DECALAGE = 0.34, 0.05 -- secondes : la durée, et le retard de chacun sur le précédent
 
 local Page = {}
+
+Page.RETOUR = "Retour"
 
 -- « voile » : de 0, on ne voit plus rien de la partie, à 1.
 function Page.neuve(nom: string, parent: Instance, voile: number): TextButton
@@ -30,6 +33,16 @@ function Page.neuve(nom: string, parent: Instance, voile: number): TextButton
 		Visible = false,
 		Parent = parent,
 	})
+end
+
+-- Un champ de bataille passé, derrière les écrans où l'on ne voit pas le hangar.
+function Page.decor(page: Instance)
+	local fond = Dessin.neuf("Fond", { Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = page })
+	local function couvrir()
+		Dessin.couvrir(fond, "Fond", 1)
+	end
+	fond:GetPropertyChangedSignal("AbsoluteSize"):Connect(couvrir)
+	couvrir()
 end
 
 function Page.croix(page: Instance, quandClic: () -> ())

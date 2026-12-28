@@ -17,16 +17,22 @@ function Equipement.defaut(classe: string): Equipement
 	return { classe = classe, principale = fiche.principales[1], seconde = fiche.secondes[1] }
 end
 
--- Une demande venue d'un joueur : nil si elle ne tient pas debout. Une arme d'une autre classe est remplacée.
-function Equipement.lire(classe: unknown, principale: unknown, seconde: unknown): Equipement?
+-- Une demande venue d'un joueur : nil si elle ne tient pas debout. Une arme d'une autre classe, ou qu'il n'a pas, est
+-- remplacée.
+function Equipement.lire(
+	classe: unknown,
+	principale: unknown,
+	seconde: unknown,
+	possede: (arme: string) -> boolean
+): Equipement?
 	if type(classe) ~= "string" or table.find(Equipement.CLASSES, classe) == nil then
 		return nil
 	end
 	local choix, fiche = Equipement.defaut(classe), Classes[classe]
-	if type(principale) == "string" and table.find(fiche.principales, principale) then
+	if type(principale) == "string" and table.find(fiche.principales, principale) and possede(principale) then
 		choix.principale = principale
 	end
-	if type(seconde) == "string" and table.find(fiche.secondes, seconde) then
+	if type(seconde) == "string" and table.find(fiche.secondes, seconde) and possede(seconde) then
 		choix.seconde = seconde
 	end
 	return choix

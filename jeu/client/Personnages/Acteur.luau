@@ -93,10 +93,10 @@ function Acteur.habiller(acteur: Acteur, equipe: string)
 	end
 end
 
--- Lui met cette arme en main dès que son modèle est prêt ; en attendant, il garde l'autre.
+-- Lui met cette arme en main dès que son modèle est prêt ; en attendant, il garde l'autre. À appeler à chaque image.
 function Acteur.armer(acteur: Acteur, id: string, style: string)
 	local ancienne = acteur.arme
-	if ancienne and ancienne.id == id and ancienne.style == style then
+	if ancienne and EnMain.est(ancienne, id, style) then
 		return
 	end
 	local neuve = EnMain.neuve(id, style, acteur.squelette.arme, acteur.parent)

@@ -23,6 +23,7 @@ local MAINS = "Mains"
 local COULEUR_BLOC = Color3.fromHex("8D99AE")
 local COULEUR_MAIN = Color3.fromHex("2F4B9B")
 local ARMES_GARDEES = 8 -- avec l'atelier : au-delà, les textures ne tiendraient plus dans la mémoire du joueur
+local REPIT = 6 -- secondes sans être montrée avant qu'une arme puisse céder sa place
 local FORME_SEULE = "" -- à la place d'un style : prépare la forme, sans texture
 local MISE_EN_PLACE = 0.6 -- secondes laissées au moteur entre l'entrée en réserve et la première sortie
 
@@ -37,7 +38,8 @@ local geometries: { [string]: Modele } = {}
 local pretes: { [string]: number } = {} -- à partir de quand chaque forme peut être montrée
 local sources: { [string]: string } = {} -- d'où vient chaque modèle : « modele » ou « blocs »
 local modeles: { [string]: Modele } = {} -- par nom et style
-local recentes: { Demande } = {} -- avec l'atelier : armes gardées prêtes, la dernière utilisée à la fin
+local recentes: { Demande } = {} -- avec l'atelier : armes gardées prêtes
+local montrees: { [string]: number } = {} -- et la dernière fois où chacune l'a été
 local file: { Demande } = {}
 local occupe = false
 local enCours: Demande? = nil
@@ -146,11 +148,20 @@ end
 ----------------------------------------------------------------------
 -- Textures
 ----------------------------------------------------------------------
--- Fait de la place avant de fabriquer les textures d'une arme de plus.
+-- Fait de la place avant de fabriquer les textures d'une arme de plus. Celles qu'on voit encore restent, même trop
+-- nombreuses : sans ses textures, une arme devient toute blanche.
 local function liberer(atelierTextures: Textures)
+	table.sort(recentes, function(a, b)
+		return montrees[cle(a.nom, a.style)] < montrees[cle(b.nom, b.style)]
+	end)
 	while #recentes >= ARMES_GARDEES do
-		local ancienne = table.remove(recentes, 1) :: Demande
-		modeles[cle(ancienne.nom, ancienne.style)] = nil
+		local ancienne = recentes[1]
+		local sienne = cle(ancienne.nom, ancienne.style)
+		if os.clock() - montrees[sienne] < REPIT then
+			return
+		end
+		table.remove(recentes, 1)
+		modeles[sienne], montrees[sienne] = nil, nil
 		atelierTextures.liberer(ancienne.nom, ancienne.style)
 	end
 end
@@ -166,8 +177,13 @@ local function apparence(nom: string, style: string): SurfaceAppearance?
 	if nom ~= MAINS then
 		liberer(textures)
 		table.insert(recentes, { nom = nom, style = style })
+		montrees[cle(nom, style)] = os.clock()
 	end
-	return textures.fabriquer(nom, style)
+	local ok, resultat = pcall(textures.fabriquer, nom, style)
+	if not ok then
+		warn(`Textures {cle(nom, style)} : {resultat}`)
+	end
+	return if ok then resultat else nil
 end
 
 ----------------------------------------------------------------------
@@ -182,6 +198,8 @@ local function assembler(nom: string, style: string): Modele
 		if texture then
 			part:ClearAllChildren() -- la texture importée avec le modèle
 			texture:Clone().Parent = part
+		elseif textures then
+			part.Color = if nom == MAINS then COULEUR_MAIN else COULEUR_BLOC
 		end
 		modele[piece] = { part = part, decalage = morceau.decalage, taille = morceau.taille }
 	end
@@ -234,21 +252,13 @@ local function presser(nom: string, style: string)
 	task.spawn(travailler)
 end
 
--- Avec l'atelier : l'arme qu'on montre est la dernière à libérer.
-local function rajeunir(nom: string, style: string)
-	for i, demande in recentes do
-		if demande.nom == nom and demande.style == style then
-			table.insert(recentes, table.remove(recentes, i) :: Demande)
-			return
-		end
-	end
-end
-
--- Le modèle s'il est prêt ; sinon nil, et il passe en tête de la file.
+-- Le modèle s'il est prêt ; sinon nil, et il passe en tête de la file. À redemander tant qu'on le montre : ce n'est plus le
+-- même si l'atelier a dû le refaire entre-temps.
 function Bibliotheque.obtenir(nom: string, style: string): Modele?
-	local modele = modeles[cle(nom, style)]
+	local voulu = cle(nom, style)
+	local modele = modeles[voulu]
 	if modele then
-		rajeunir(nom, style)
+		montrees[voulu] = os.clock()
 		return if os.clock() >= (pretes[nom] or 0) then modele else nil
 	end
 	presser(nom, style)

@@ -86,7 +86,10 @@ def pignon(m):
         a, b = sorted((s * PORTE, s * (PORTE + .55))); n = 14
         for i in range(n): y0, y1 = LINTEAU * i / n, LINTEAU * (i + 1) / n; boite(m, a, b, y0, y1, NORD - .6, NORD + .42, 'Lisse', JAUNE_SOL if i % 2 else NOIR, .03, sans='yY')
     boite(m, -PORTE - .55, PORTE + .55, LINTEAU, LINTEAU + .5, NORD - .6, NORD + .42, 'Metal', ACIER_VERT2, .06, pas=5.)
-    enseigne(m, 'atelier', 0, 12.35, 13.4, NORD + .05, ACIER_VERT2, lampes=3)
+    # le fronton : client/Hangar y pose le logo du jeu
+    x, y, h, z = 6.8, 11.95, 3.6, NORD + .05
+    boite(m, -x, x, y, y + h, z - .1, z + .3, 'Bois', ACIER_VERT2, .1, sans='z'); boite(m, -x + .2, x - .2, y + .2, y + h - .2, z + .3, z + .36, 'Lisse', 'F3E2B8', .03, sans='z')
+    eclairer(m, 0, y + h - .2, 2 * x, z, 3)
 
 
 def vantail(m, s):

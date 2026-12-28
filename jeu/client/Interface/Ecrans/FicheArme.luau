@@ -1,5 +1,6 @@
 --!strict
--- Une arme de l'armurerie : son nom, son modèle en 3D, ce qu'elle vaut, et le bouton pour la prendre. Toute la fiche se clique.
+-- Une arme de l'armurerie ou de la boutique : son nom, son modèle en 3D, ce qu'elle vaut, et le bouton pour la prendre ou
+-- la débloquer. Toute la fiche se clique.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,54 +12,61 @@ local Maquette = require(script.Parent.Parent.Parent.Vue.Maquette)
 local Mesures = require(script.Parent.Mesures)
 local Theme = require(script.Parent.Parent.Theme)
 
+type Ligne = { objet: Frame, jauge: Jauge.Jauge }
+
+-- Dans la main du joueur, à prendre, dans un pack qu'il n'a pas encore, ou seulement montrée
+export type Etat = "Prise" | "Libre" | "Enfermee" | "Exposee"
 export type FicheArme = {
 	objet: ImageButton,
 	nom: TextLabel,
 	silhouette: ImageLabel, -- en attendant le modèle
 	vitrine: Maquette.Vitrine,
 	valeurs: Frame,
-	jauges: { Jauge.Jauge },
-	prendre: ImageLabel,
+	lignes: { Ligne },
+	bouton: ImageLabel,
+	mot: TextLabel,
+	cadenas: ImageLabel,
 	prise: Frame,
 	id: string?,
-	vive: boolean?,
-	exposee: string,
+	etat: Etat?,
 }
 
 local VITRINE = Vector2.new(304, 144)
-local TITRE, PIED = 54, 86 -- hauteurs du nom et du bouton
-local MESURES = 3 -- celles qu'on montre : dégâts, cadence, portée
-local LIGNE = 30
-local BRUN, OCRE = Color3.fromHex("6B5A33"), Color3.fromHex("D98A1B")
+local TITRE, PIED, BAS = 54, 86, 14 -- hauteurs du nom, du bouton, et de ce qu'on laisse en bas quand il n'y en a pas
+local GRANDE = 1.4 -- jusqu'où grandit la vitrine
+local MESURES, LIGNE = 3, 30 -- combien on en montre au moins, et la hauteur de chacune
+local OCRE = Color3.fromHex("D98A1B")
 local BALANCEMENT = 0.32 -- radians, de part et d'autre d'une arme vue de côté
 
 local FicheArme = {}
 
-local function construireValeurs(parent: Instance): (Frame, { Jauge.Jauge })
-	local cadre =
-		Theme.groupe({ Name = "Valeurs", Size = UDim2.new(1, -44, 0, MESURES * LIGNE), ZIndex = 2, Parent = parent })
-	local jauges: { Jauge.Jauge } = {}
-	for i = 1, MESURES do
-		local y = (i - 1) * LIGNE
-		Theme.texte({
-			Position = UDim2.fromOffset(0, y),
-			Size = UDim2.fromOffset(100, LIGNE),
-			Text = Mesures.ORDRE[i].nom,
-			TextColor3 = BRUN,
-			TextSize = 21,
-			TextXAlignment = Enum.TextXAlignment.Left,
+local function construireValeurs(parent: Instance): (Frame, { Ligne })
+	local cadre = Theme.groupe({ Name = "Valeurs", Size = UDim2.new(1, -44, 0, 0), ZIndex = 2, Parent = parent })
+	local lignes: { Ligne } = {}
+	for i, mesure in Mesures.ORDRE do
+		local ligne = Theme.groupe({
+			Position = UDim2.fromOffset(0, (i - 1) * LIGNE),
+			Size = UDim2.new(1, 0, 0, LIGNE),
 			Parent = cadre,
 		})
+		Theme.texte({
+			Size = UDim2.new(0, 100, 1, 0),
+			Text = mesure.nom,
+			TextColor3 = Theme.BRUN,
+			TextSize = 21,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = ligne,
+		})
 		local fond = Theme.creer("Frame", {
-			Position = UDim2.fromOffset(104, y + 7),
+			Position = UDim2.fromOffset(104, 7),
 			Size = UDim2.new(1, -104, 0, 16),
-			BackgroundColor3 = BRUN,
+			BackgroundColor3 = Theme.BRUN,
 			BackgroundTransparency = 0.6,
-			Parent = cadre,
+			Parent = ligne,
 		}, { Theme.coin(4), Theme.trait(2.5) })
-		jauges[i] = Jauge.neuve({ BackgroundColor3 = OCRE, Parent = fond }, 4)
+		lignes[i] = { objet = ligne, jauge = Jauge.neuve({ BackgroundColor3 = OCRE, Parent = fond }, 4) }
 	end
-	return cadre, jauges
+	return cadre, lignes
 end
 
 function FicheArme.neuve(parent: Instance, quandClic: (id: string) -> ()): FicheArme
@@ -76,7 +84,7 @@ function FicheArme.neuve(parent: Instance, quandClic: (id: string) -> ()): Fiche
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, TITRE + 14),
 		Size = UDim2.fromOffset(VITRINE.X * 0.86, VITRINE.Y - 28),
-		ImageColor3 = BRUN,
+		ImageColor3 = Theme.BRUN,
 		ImageTransparency = 0.5,
 		ZIndex = 2,
 		Parent = objet,
@@ -89,22 +97,29 @@ function FicheArme.neuve(parent: Instance, quandClic: (id: string) -> ()): Fiche
 		ZIndex = 3,
 		Parent = objet,
 	}))
-	local valeurs, jauges = construireValeurs(objet)
-	local prendre = Dessin.neuf("Bouton_Vert", {
+	local valeurs, lignes = construireValeurs(objet)
+	local bouton = Dessin.neuf("Bouton_Vert", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -10),
 		Size = UDim2.new(1, -40, 0, PIED - 8),
 		ZIndex = 3,
 		Parent = objet,
 	})
-	Theme.titre({
+	local mot = Theme.titre({
 		Position = UDim2.fromOffset(0, 4),
 		Size = UDim2.new(1, 0, 1, -14),
-		Text = "Prendre",
 		TextSize = 34,
 		ZIndex = 4,
-		Parent = prendre,
+		Parent = bouton,
 	}, 3)
+	local cadenas = Dessin.neuf("Cadenas", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 10),
+		Size = UDim2.fromOffset(46, 46),
+		ImageColor3 = Theme.BRUN,
+		ZIndex = 4,
+		Parent = objet,
+	})
 	local prise = Theme.groupe({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -18),
@@ -128,12 +143,13 @@ function FicheArme.neuve(parent: Instance, quandClic: (id: string) -> ()): Fiche
 		silhouette = silhouette,
 		vitrine = vitrine,
 		valeurs = valeurs,
-		jauges = jauges,
-		prendre = prendre,
+		lignes = lignes,
+		bouton = bouton,
+		mot = mot,
+		cadenas = cadenas,
 		prise = prise,
 		id = nil,
-		vive = nil,
-		exposee = "",
+		etat = nil,
 	}
 	Bouton.animer(objet)
 	objet.Activated:Connect(function()
@@ -144,8 +160,32 @@ function FicheArme.neuve(parent: Instance, quandClic: (id: string) -> ()): Fiche
 	return fiche
 end
 
+-- Partage la hauteur entre l'arme et ce qu'elle vaut. « nue » : sans bouton, l'arme est plus grande et on en dit plus.
+local function disposer(fiche: FicheArme, taille: Vector2, nue: boolean)
+	local place = taille.Y - TITRE - (if nue then BAS else PIED)
+	local largeur = math.min(
+		taille.X - 24,
+		VITRINE.X * (if nue then GRANDE else 1),
+		math.max(VITRINE.Y, place) * VITRINE.X / VITRINE.Y
+	)
+	local hauteur = largeur * VITRINE.Y / VITRINE.X
+	local reste = place - hauteur
+	local combien = if reste < MESURES * LIGNE then 0 elseif nue then #fiche.lignes else MESURES
+	combien = math.min(combien, reste // LIGNE)
+	local air = math.max(0, reste - combien * LIGNE) / (if combien > 0 then 3 else 2)
+	local haut = if nue then TITRE + air else TITRE
+	fiche.vitrine.cadre.Position = UDim2.new(0.5, 0, 0, haut)
+	fiche.vitrine.cadre.Size = UDim2.fromOffset(largeur, hauteur)
+	fiche.silhouette.Position = UDim2.new(0.5, 0, 0, haut + 14)
+	fiche.silhouette.Size = UDim2.fromOffset(largeur * 0.86, hauteur - 28)
+	fiche.valeurs.Position = UDim2.fromOffset(22, taille.Y - (if nue then BAS else PIED) - air - combien * LIGNE)
+	for i, ligne in fiche.lignes do
+		ligne.objet.Visible = i <= combien
+	end
+end
+
 -- « id » : nil range la fiche.
-function FicheArme.donner(fiche: FicheArme, id: string?, place: UDim2, taille: Vector2)
+function FicheArme.donner(fiche: FicheArme, id: string?, place: UDim2, taille: Vector2, nue: boolean)
 	fiche.id = id
 	fiche.objet.Visible = id ~= nil
 	if id == nil then
@@ -155,34 +195,35 @@ function FicheArme.donner(fiche: FicheArme, id: string?, place: UDim2, taille: V
 	local arme = Armes.parId[id]
 	fiche.nom.Text = arme.nom
 	Dessin.changerArme(fiche.silhouette, id)
-	-- Les barres, seulement s'il reste de la place entre l'arme et le bouton
-	local reste = taille.Y - TITRE - VITRINE.Y - PIED
-	fiche.valeurs.Visible = reste >= MESURES * LIGNE
-	fiche.valeurs.Position = UDim2.fromOffset(22, TITRE + VITRINE.Y + (reste - MESURES * LIGNE) / 2)
-	for i, jauge in fiche.jauges do
-		Jauge.remplir(jauge, Mesures.part(arme, Mesures.ORDRE[i]))
+	disposer(fiche, taille, nue)
+	for i, ligne in fiche.lignes do
+		Jauge.remplir(ligne.jauge, Mesures.part(arme, Mesures.ORDRE[i]))
 	end
 end
 
--- « prise » : le joueur l'a choisie. « rang » : pour que deux armes ne se balancent pas ensemble.
-function FicheArme.avancer(fiche: FicheArme, prise: boolean, style: string, rang: number)
+local function changerEtat(fiche: FicheArme, etat: Etat)
+	fiche.etat = etat
+	Dessin.changer(fiche.objet, if etat == "Prise" then "FicheVive" else "Fiche")
+	fiche.prise.Visible = etat == "Prise"
+	fiche.bouton.Visible = etat == "Libre" or etat == "Enfermee"
+	fiche.cadenas.Visible = etat == "Enfermee"
+	Dessin.changer(fiche.bouton, if etat == "Enfermee" then "Bouton_Orange" else "Bouton_Vert")
+	fiche.mot.Text = if etat == "Enfermee" then "Débloquer" else "Prendre"
+end
+
+-- « rang » : pour que deux armes ne se balancent pas ensemble.
+function FicheArme.avancer(fiche: FicheArme, etat: Etat, style: string, rang: number)
 	local id = fiche.id
 	if id == nil then
 		return
 	end
-	if prise ~= fiche.vive then
-		fiche.vive = prise
-		Dessin.changer(fiche.objet, if prise then "FicheVive" else "Fiche")
-		fiche.prendre.Visible, fiche.prise.Visible = not prise, prise
+	if etat ~= fiche.etat then
+		changerEtat(fiche, etat)
 	end
-	local modele = `{id}/{style}`
-	if modele ~= fiche.exposee and Maquette.exposer(fiche.vitrine, id, style) then
-		fiche.exposee = modele
-	end
-	local prete = modele == fiche.exposee
+	local prete = Maquette.exposer(fiche.vitrine, id, style)
 	fiche.vitrine.cadre.Visible, fiche.silhouette.Visible = prete, not prete
 	-- Une seule bouge à la fois : une vitrine immobile ne coûte rien à dessiner
-	local regardee = prise or fiche.objet.GuiState == Enum.GuiState.Hover
+	local regardee = etat == "Prise" or fiche.objet.GuiState == Enum.GuiState.Hover
 	if prete and regardee then
 		Maquette.tourner(fiche.vitrine, BALANCEMENT * math.sin(os.clock() * 0.9 + rang))
 	end

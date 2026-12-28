@@ -1,7 +1,7 @@
 --!strict
 -- Ce que les joueurs demandent depuis leurs menus : jouer avec telle classe, s'entraîner, retourner au menu, voter pour
--- un mode ou une map, changer de camp. Rien de ce qui arrive ici n'est sûr : on vérifie la cadence, les types et les
--- valeurs avant d'écouter.
+-- un mode ou une map, changer de camp, acheter un pack, prendre leur cadeau, garder leurs réglages. Rien de ce qui arrive
+-- ici n'est sûr : on vérifie la cadence, les types et les valeurs avant d'écouter.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,9 +10,12 @@ local Apparitions = require(script.Parent.Apparitions)
 local Arbitre = require(script.Parent.Arbitre)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Bases = require(script.Parent.Bases)
+local Carriere = require(ReplicatedStorage.Partage.Carriere)
+local Carrieres = require(script.Parent.Carrieres)
 local Equipement = require(ReplicatedStorage.Partage.Equipement)
 local Equipements = require(script.Parent.Equipements)
 local Objets = require(script.Parent.Objets)
+local Recompenses = require(script.Parent.Recompenses)
 local StandDeTir = require(script.Parent.StandDeTir)
 
 local ENTRE = 0.2 -- secondes entre deux demandes pareilles d'un même joueur
@@ -52,10 +55,17 @@ local function entrer(joueur: Player)
 	end
 end
 
+-- Ce qu'il veut porter, sans les armes qu'il n'a pas encore.
+local function lire(joueur: Player, classe: unknown, principale: unknown, seconde: unknown): Equipement.Equipement?
+	return Equipement.lire(classe, principale, seconde, function(arme: string)
+		return Carriere.possede(joueur, arme)
+	end)
+end
+
 -- En arrivant du menu, après une chute, ou pour changer d'équipement : à l'abri le changement est immédiat, ailleurs il
 -- attend la vie suivante.
 function Demandes.jouer(joueur: Player, classe: unknown, principale: unknown, seconde: unknown)
-	local equipement = Equipement.lire(classe, principale, seconde)
+	local equipement = lire(joueur, classe, principale, seconde)
 	if equipement == nil then
 		return
 	end
@@ -70,7 +80,7 @@ end
 
 -- Droit au stand de tir, avec toutes les armes.
 function Demandes.entrainer(joueur: Player, classe: unknown, principale: unknown, seconde: unknown)
-	local equipement = Equipement.lire(classe, principale, seconde)
+	local equipement = lire(joueur, classe, principale, seconde)
 	if equipement then
 		StandDeTir.inviter(joueur)
 		Equipements.choisir(joueur, equipement)
@@ -109,6 +119,13 @@ function Demandes.demarrer()
 			Objets.essayer(joueur, objet)
 		end
 	end)
+	ecouter("Acheter", function(joueur: Player, pack: unknown)
+		if type(pack) == "string" then
+			Recompenses.vendre(joueur, pack)
+		end
+	end)
+	ecouter("Cadeau", Recompenses.offrir)
+	ecouter("Regler", Carrieres.regler)
 	Players.PlayerRemoving:Connect(function(joueur)
 		dernieres[joueur] = nil
 	end)

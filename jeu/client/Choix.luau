@@ -48,8 +48,12 @@ function Choix.map(): string
 end
 
 -- Seul, on y va tout de suite ; à plusieurs, c'est un vote pour la manche suivante (serveur/Arbitre).
+function Choix.voterMap(id: string)
+	reseau.VoterCarte:FireServer(id)
+end
+
 function Choix.changerMap(pas: number)
-	reseau.VoterCarte:FireServer(voisin(Cartes.ORDRE, Choix.map(), pas))
+	Choix.voterMap(voisin(Cartes.ORDRE, Choix.map(), pas))
 end
 
 -- Les armes que la classe choisie peut prendre : ses principales, ou ses secondes.

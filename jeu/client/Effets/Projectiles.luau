@@ -46,7 +46,7 @@ local hasard = Random.new()
 local function fabriquer(arme: Armes.Arme, projectile: Armes.Projectile): BasePart
 	local part: BasePart? = nil
 	if projectile.piece then
-		part = Bibliotheque.exemplaire(arme.id, Vue.style(), projectile.piece)
+		part = Bibliotheque.exemplaire(arme.id, Vue.style(arme.id), projectile.piece)
 	end
 	if part == nil then
 		local simple = Instance.new("Part")
@@ -82,7 +82,7 @@ end
 
 function Projectiles.lancer(arme: Armes.Arme, origine: Vector3, direction: Vector3, bouche: Vector3, racine: BasePart)
 	local projectile = arme.projectile :: Armes.Projectile
-	local cle = if projectile.piece then `{arme.id}/{Vue.style()}` else arme.id
+	local cle = if projectile.piece then `{arme.id}/{Vue.style(arme.id)}` else arme.id
 	local reserve = reserves[cle]
 	local part = (reserve and table.remove(reserve)) or fabriquer(arme, projectile)
 	local trainee = part:FindFirstChildOfClass("Trail") :: Trail

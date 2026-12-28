@@ -7,11 +7,10 @@ local UserInputService = game:GetService("UserInputService")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
 local Postes = require(ReplicatedStorage.Partage.Postes)
-local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
+local Reglages = require(script.Parent.Reglages)
 local Suivi = require(script.Parent.Suivi)
 local Visee = require(script.Parent.Visee)
 
-local CHAMP = Regles.CHAMP_DE_VISION
 local CHAMP_COURSE = 6 -- degrés ajoutés en courant
 local MONTEE, DESCENTE = 28, 7 -- vivacité du recul, puis de son retour
 local PART_RENDUE = 0.6 -- le reste du recul est à compenser à la souris
@@ -39,7 +38,7 @@ end
 
 -- « force » : 1 pour une explosion au nez du joueur.
 function Camera.secouer(force: number)
-	secousse = math.min(1, secousse + force)
+	secousse = math.min(1, secousse + force * Reglages.lire("Secousses"))
 end
 
 -- Un doigt posé sur un bouton a glissé : la vue tourne comme s'il était posé à côté.
@@ -47,25 +46,29 @@ function Camera.tourner(points: Vector2)
 	glisse += points
 end
 
--- La souris est ralentie en visée ; la manette et le doigt, non : on reprend une part de ce qu'ils viennent de tourner.
-local function ralentir(hauteur: number, cap: number): (number, number)
-	if regard == nil or UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+-- La souris est réglée d'avance (MouseDeltaSensitivity) ; la manette et le doigt, non : on corrige ce qu'ils viennent de
+-- tourner. L'inversion, elle, vaut pour tous.
+local function corriger(hauteur: number, cap: number): (number, number)
+	if regard == nil then
 		return hauteur, cap
 	end
+	local souris = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	local facteur = if souris then 1 else UserInputService.MouseDeltaSensitivity
+	local sens = if Reglages.lire("Inversion") > 0 then -1 else 1
 	local tour = (cap - regard.Y + math.pi) % (2 * math.pi) - math.pi
-	return regard.X + (hauteur - regard.X) * finesse, regard.Y + tour * finesse
+	return regard.X + (hauteur - regard.X) * facteur * sens, regard.Y + tour * facteur
 end
 
 local function champ(suivi: Suivi.Suivi?, dt: number): number
 	local court = suivi ~= nil and suivi.etat.course
 	course += ((if court then 1 else 0) - course) * (1 - math.exp(-9 * dt))
-	local visee = Visee.part()
-	local large = CHAMP + CHAMP_COURSE * course * (1 - visee)
+	local visee, normal = Visee.part(), Reglages.lire("Champ")
+	local large = normal + CHAMP_COURSE * course * (1 - visee)
 	if suivi and suivi.arme.lunette then
 		-- L'œil s'approche du verre sans que le décor grossisse ; il grossit d'un coup avec l'image de la lunette.
 		return if Visee.lunette() then Visee.champ() else large
 	end
-	return large + (Visee.champ() - CHAMP) * visee
+	return large + (Visee.champ() - normal) * visee
 end
 
 -- Derrière une mitrailleuse sur pied, la vue rejoint l'axe de l'arme d'un mouvement régulier, puis bute là où elle bute.
@@ -96,8 +99,9 @@ function Camera.avancer(suivi: Suivi.Suivi?, dt: number)
 	local ouverture = champ(suivi, dt)
 	camera.FieldOfView = ouverture
 	-- Même geste de la souris, même déplacement à l'écran, quel que soit le grossissement ; le recul suit la même règle.
-	finesse = math.min(1, math.tan(math.rad(ouverture / 2)) / math.tan(math.rad(CHAMP / 2)))
-	UserInputService.MouseDeltaSensitivity = finesse
+	finesse = math.min(1, math.tan(math.rad(ouverture / 2)) / math.tan(math.rad(Reglages.lire("Champ") / 2)))
+	local enVisant = 1 + (Reglages.lire("SensibiliteVisee") - 1) * Visee.part()
+	UserInputService.MouseDeltaSensitivity = finesse * Reglages.lire("Sensibilite") * enVisant
 
 	local monte = pousse * (1 - math.exp(-MONTEE * dt))
 	pousse -= monte
@@ -113,7 +117,7 @@ function Camera.avancer(suivi: Suivi.Suivi?, dt: number)
 	-- alors que l'inclinaison et le décalage des secousses disparaissent d'eux-mêmes.
 	local place = camera.CFrame
 	local hauteur, cap = place:ToEulerAnglesYXZ()
-	hauteur, cap = ralentir(hauteur, cap)
+	hauteur, cap = corriger(hauteur, cap)
 	hauteur = math.clamp(hauteur + math.rad(angle.X), -LIMITE, LIMITE)
 	cap += math.rad(angle.Y)
 	if voulu then

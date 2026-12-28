@@ -21,6 +21,7 @@ local Modes = require(script.Parent.Modes)
 local Plans = require(ReplicatedStorage.Partage.Configuration.Cartes)
 local Points = require(ReplicatedStorage.Partage.Points)
 local Preparation = require(ReplicatedStorage.Partage.Preparation)
+local Recompenses = require(script.Parent.Recompenses)
 local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
 
 type Serie = { nombre: number, heure: number }
@@ -45,7 +46,7 @@ end
 
 local function crediter(joueur: Player, points: number)
 	ajouter(joueur, Attributs.POINTS, points)
-	Carrieres.compter(joueur, "Points", points)
+	Recompenses.crediter(joueur, points)
 end
 
 -- Ce que fait ce joueur compte-t-il en ce moment ?
@@ -70,8 +71,8 @@ end
 local function feter(gagnant: string)
 	for _, joueur in Players:GetPlayers() do
 		local sien = joueur.Team ~= nil and joueur.Team.Name == gagnant or tostring(joueur.UserId) == gagnant
-		if sien and joueur:GetAttribute(Attributs.EN_JEU) and not horsJeu(joueur) then
-			Carrieres.compter(joueur, "Victoires", 1)
+		if joueur:GetAttribute(Attributs.EN_JEU) and not horsJeu(joueur) then
+			Recompenses.finir(joueur, sien)
 		end
 	end
 	Carrieres.enregistrer()
@@ -153,6 +154,7 @@ local arbitrage: Contrat.Arbitrage = {
 	end,
 	recompenser = function(joueur, exploit)
 		crediter(joueur, Points.EXPLOITS[exploit].points)
+		Recompenses.compter(joueur, "Exploits", 1)
 		reseau.Nouvelle:FireClient(joueur, { genre = "Exploit", detail = exploit })
 	end,
 	annoncer = function(nouvelle)
@@ -350,7 +352,10 @@ function Arbitre.eliminer(tueur: Player, victime: BasePart, arme: string, critiq
 		return
 	end
 	ajouter(tueur, Attributs.ELIMINATIONS, 1)
-	Carrieres.compter(tueur, "Eliminations", 1)
+	Recompenses.compter(tueur, "Eliminations", 1)
+	if critique then
+		Recompenses.compter(tueur, "Tetes", 1)
+	end
 	crediter(tueur, Points.total(Points.gains(critique, serie)))
 	if joueur then
 		ajouter(joueur, Attributs.MORTS, 1)

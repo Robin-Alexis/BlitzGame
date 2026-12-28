@@ -6,12 +6,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
+local Boutique = require(script.Parent.Boutique)
 local Bouton = require(script.Parent.Parent.Bouton)
 local Cadre = require(script.Parent.Cadre)
 local Camp = require(script.Parent.Parent.Parent.Camp)
+local Carriere = require(ReplicatedStorage.Partage.Carriere)
 local Choix = require(script.Parent.Parent.Parent.Choix)
-local Commandes = require(script.Parent.Parent.Parent.Commandes)
 local Configuration = require(ReplicatedStorage.Partage.Configuration.Classes)
+local Packs = require(ReplicatedStorage.Partage.Configuration.Boutique)
 local Dessin = require(script.Parent.Parent.Dessin)
 local FicheArme = require(script.Parent.FicheArme)
 local Hangar = require(script.Parent.Parent.Parent.Hangar)
@@ -31,13 +33,15 @@ local ONGLET = Vector2.new(328, 118)
 local BORD, ECART, COLONNES = 26, 12, 3 -- des fiches sur la feuille
 local GRANDE, PETITE = 440, 296 -- hauteur des fiches : une rangée, ou deux
 local EMBLEME = Vector2.new(152, 128)
-local RETOUR, PARTIR = 236, 336 -- largeur des boutons de la barre
+local PARTIR = 336 -- largeur du bouton de la barre
 local PLACE = UDim2.new(1, -MARGE - FEUILLE.X, 0, 0)
 local SUR_L_OR = Color3.fromHex("3A2408")
 
+local moi = Players.LocalPlayer
+
 local Classes = {}
 
-Classes.cadre = { gauche = 28 + RETOUR + 20, droite = 28 + PARTIR + 20 }
+Classes.cadre = { gauche = Cadre.RETOUR, droite = 28 + PARTIR + 20 }
 
 local volet: Frame -- tout ce qui est à droite
 local onglets: { Onglet } = {}
@@ -62,7 +66,7 @@ local function disposer()
 	for i, fiche in fiches do
 		local colonne, rangee = (i - 1) % COLONNES, (i - 1) // COLONNES
 		local place = UDim2.fromOffset(BORD + colonne * (taille.X + ECART), BORD + rangee * (taille.Y + ECART))
-		FicheArme.donner(fiche, liste[i], place, taille)
+		FicheArme.donner(fiche, liste[i], place, taille, false)
 	end
 
 	local don = Pouvoirs.parId[Configuration[Choix.de().classe].pouvoir]
@@ -145,7 +149,7 @@ local function construireOnglet(rang: number, texte: string, principale: boolean
 	onglets[rang] = { objet = objet, mot = mot, principale = principale }
 end
 
-local function construireVolet()
+local function construireVolet(aller: Page.Aller)
 	construireOnglet(1, "Arme principale", true)
 	construireOnglet(2, "Seconde arme", false)
 	local feuille = Dessin.neuf("Papier", {
@@ -161,7 +165,12 @@ local function construireVolet()
 	end
 	for i = 1, places do
 		fiches[i] = FicheArme.neuve(feuille, function(id)
-			Choix.armer(principales, id)
+			if Carriere.possede(moi, id) then
+				Choix.armer(principales, id)
+			else
+				Boutique.montrerPack(Packs.ENFERMEES[id])
+				aller("Boutique")
+			end
 		end)
 	end
 	construirePouvoir(feuille)
@@ -172,7 +181,14 @@ local function construireVolet()
 		Size = UDim2.fromOffset(252, 76),
 		ZIndex = 4,
 		Parent = volet,
-	}, Commandes.basculerStyle)
+	}, function()
+		if Carriere.doree(moi, Choix.montree()) then
+			Vue.basculerStyle(Choix.montree())
+		else
+			Boutique.montrerPack(`Or{Choix.de().classe}`)
+			aller("Boutique")
+		end
+	end)
 	dorure.mot.TextSize = 28
 end
 
@@ -198,19 +214,13 @@ local function construireCamps(page: Instance)
 end
 
 local function enJeu(): boolean
-	return Players.LocalPlayer:GetAttribute(Attributs.EN_JEU) == true
+	return moi:GetAttribute(Attributs.EN_JEU) == true
 end
 
 local function construireBoutons(aller: Page.Aller)
-	Cadre.ajouter(
-		"Classes",
-		Bouton.neuf("Rouge", "Retour", {
-			Position = UDim2.fromOffset(28, 24),
-			Size = UDim2.fromOffset(RETOUR, 90),
-		}, function()
-			aller(if enJeu() then nil else "Accueil")
-		end).objet
-	)
+	Cadre.ajouterRetour("Classes", function()
+		aller(Page.RETOUR)
+	end)
 	partir = Bouton.neuf("Vert", "", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -28, 0, 20),
@@ -227,7 +237,7 @@ function Classes.construire(parent: Instance, aller: Page.Aller): GuiObject
 	local page = Page.neuve("Classes", parent, 1)
 	Page.tournerHeros(page)
 	volet = Theme.groupe({ Name = "Volet", Size = UDim2.new(0, FEUILLE.X, 1, 0), ZIndex = 2, Parent = page })
-	construireVolet()
+	construireVolet(aller)
 	construireCamps(page)
 	construireBoutons(aller)
 	avis = Theme.texte({
@@ -263,18 +273,28 @@ function Classes.avancer(suivi: Suivi.Suivi?, _: number, largeur: number)
 			+ (if id == mienne then UDim2.new() else UDim2.fromOffset(-38, -32))
 	end
 
-	local choix, style = Choix.de(), Vue.style()
+	local choix = Choix.de()
 	local cle = `{choix.classe}/{principales}`
 	if cle ~= montre then
 		montre = cle
 		disposer()
 	end
-	local dore = style == Vue.STYLES[2]
-	dorure.mot.Text = if dore then "Or Royal" else "Classique"
+	local montree = Choix.montree()
+	local dore = Vue.style(montree) == Vue.OR
+	dorure.mot.Text = if dore then "Or Royal" elseif Carriere.doree(moi, montree) then "Classique" else "Passer à l'or"
 	Bouton.teindre(dorure, if dore then "Or" else "Kaki")
 	local prise = if principales then choix.principale else choix.seconde
 	for rang, fiche in fiches do
-		FicheArme.avancer(fiche, fiche.id == prise, style, rang)
+		local id = fiche.id
+		if id then
+			local libre = Carriere.possede(moi, id)
+			FicheArme.avancer(
+				fiche,
+				if id == prise then "Prise" elseif libre then "Libre" else "Enfermee",
+				Vue.style(id),
+				rang
+			)
+		end
 	end
 end
 

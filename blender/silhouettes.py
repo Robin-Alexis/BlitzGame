@@ -119,7 +119,10 @@ def pochoir(b, place, vue, l, h, marge=3):
 
 
 def toutes(l, h):
-    noms = sorted(n for n in os.listdir(DONNEES) if n != 'Mains' and os.path.exists(os.path.join(DONNEES, n, 'Modele_1.txt')))
+    return quelques(sorted(n for n in os.listdir(DONNEES) if n != 'Mains' and os.path.exists(os.path.join(DONNEES, n, 'Modele_1.txt'))), l, h)
+
+
+def quelques(noms, l, h):
     donnees, place = ouvrir(noms), places()
     return {nom: pochoir(donnees[nom], place[nom], VUES.get(nom, (0, 0)), l, h) for nom in noms}
 

@@ -1,6 +1,6 @@
 --!strict
--- Les écrans qui recouvrent la partie : accueil, choix de la classe, armurerie, pause, fin de manche. Un seul à la fois ;
--- en ouvrir un referme l'autre.
+-- Les écrans qui recouvrent la partie : arrivée, lobby, classes, boutique, pause, fin de manche… Un seul à la fois ; en
+-- ouvrir un referme l'autre.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -23,22 +23,28 @@ export type Ecran = {
 local ECRANS: { [string]: Ecran } = {
 	Accueil = require(script.Accueil) :: any,
 	Armurerie = require(script.Armurerie) :: any,
+	Boutique = require(script.Boutique) :: any,
 	Classes = require(script.Classes) :: any,
+	Defis = require(script.Defis) :: any,
+	Entree = require(script.Entree) :: any,
 	Fin = require(script.Fin) :: any,
+	Partie = require(script.Partie) :: any,
 	Pause = require(script.Pause) :: any,
-	Touches = require(script.Touches) :: any,
+	Profil = require(script.Profil) :: any,
+	Reglages = require(script.Reglages) :: any,
 }
 
 local Ecrans = {}
 
 local pages: { [string]: GuiObject } = {}
 local ouvert: string? = nil
+local chemin: { string } = {} -- les écrans par où l'on est passé, jusqu'à celui qui est ouvert
 local prevenir = function(_: string?) end
 
 -- « quand » : appelé à chaque changement, avec le nom de l'écran ouvert ou nil.
 function Ecrans.construire(parent: Instance, quand: (string?) -> ())
 	prevenir = quand
-	Cadre.construire(parent)
+	Cadre.construire(parent, Ecrans.ouvrir)
 	for nom, ecran in ECRANS do
 		pages[nom] = ecran.construire(parent, Ecrans.ouvrir)
 	end
@@ -48,8 +54,26 @@ function Ecrans.ouvert(): string?
 	return ouvert
 end
 
--- nil : retour à la partie.
-function Ecrans.ouvrir(nom: string?)
+-- Où mène cette demande, une fois le chemin mis à jour.
+local function suivreChemin(nom: string?): string?
+	if nom == nil then
+		table.clear(chemin)
+	elseif nom == Page.RETOUR then
+		table.remove(chemin)
+	else
+		-- Un écran par où l'on est déjà passé : on y revient, sans allonger le chemin
+		local rang = table.find(chemin, nom) or #chemin + 1
+		for _ = rang, #chemin do
+			table.remove(chemin)
+		end
+		chemin[rang] = nom
+	end
+	return chemin[#chemin]
+end
+
+-- nil : à la partie ; Page.RETOUR : à l'écran d'où l'on vient.
+function Ecrans.ouvrir(voulu: string?)
+	local nom = suivreChemin(voulu)
 	if nom == ouvert then
 		return
 	elseif ouvert then
@@ -81,7 +105,7 @@ end
 function Ecrans.avancer(suivi: Suivi.Suivi?, dt: number, largeur: number)
 	local ecran = if ouvert then ECRANS[ouvert] else nil
 	if ecran and ecran.cadre then
-		Cadre.avancer(largeur)
+		Cadre.avancer(largeur, dt)
 	end
 	if ecran and ecran.avancer then
 		ecran.avancer(suivi, dt, largeur)

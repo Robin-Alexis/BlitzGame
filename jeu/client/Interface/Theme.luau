@@ -9,6 +9,8 @@ Theme.CREME = Color3.fromHex("FFF4D6") -- lettres et pochoirs
 Theme.SABLE = Color3.fromHex("D8CDA2") -- textes secondaires
 Theme.OMBRE = Color3.fromHex("2A2719") -- bandeaux et rangées posés sur la toile
 Theme.KAKI = Color3.fromHex("8F8A4E")
+Theme.BRUN = Color3.fromHex("6B5A33") -- textes secondaires sur le papier
+Theme.PETROLE = Color3.fromHex("143E4C") -- icônes découpées dans les tuiles bleues
 Theme.BLANC = Color3.new(1, 1, 1)
 Theme.VERT = Color3.fromHex("5AC63D")
 Theme.AMBRE = Color3.fromHex("FFA02B")
@@ -146,6 +148,12 @@ end
 function Theme.nombre(valeur: number): string
 	local milliers = string.gsub(string.reverse(tostring(valeur)), "(%d%d%d)", "%1 ")
 	return (string.gsub(string.reverse(milliers), "^ ", ""))
+end
+
+-- Le temps qu'il reste, en heures et minutes.
+function Theme.duree(secondes: number): string
+	local minutes = math.ceil(secondes / 60)
+	return if minutes >= 60 then `{minutes // 60} h {string.format("%02d", minutes % 60)}` else `{minutes} min`
 end
 
 return Theme

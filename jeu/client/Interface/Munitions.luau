@@ -132,7 +132,7 @@ function Munitions.avancer(suivi: Suivi.Suivi, dt: number)
 	local glisse = 1 - Mouvement.arrivee(ageArme, ARRIVEE)
 	silhouette.Position = MILIEU + UDim2.fromOffset(50 * glisse, 0)
 	silhouette.ImageTransparency = 1 - math.clamp(ageArme / 0.12, 0, 1)
-	silhouette.ImageColor3 = if Vue.style() == Vue.STYLES[1] then Theme.CREME else OR
+	silhouette.ImageColor3 = if Vue.style(fiche.id) == Vue.OR then OR else Theme.CREME
 	montrerCompte(suivi, dt)
 end
 

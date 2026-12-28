@@ -15,6 +15,7 @@ export type EnMain = {
 	id: string,
 	style: string,
 	echelle: number, -- à côté de l'arme de la première personne
+	modele: Bibliotheque.Modele, -- dont ses pièces sont la copie
 	donnees: Types.ModeleArme,
 	repos: Pose.Pose, -- l'arme tenue tranquillement, et les mains sur elle
 	morceaux: { Morceau },
@@ -62,6 +63,7 @@ function EnMain.neuve(id: string, style: string, echelle: number, parent: Instan
 		id = id,
 		style = style,
 		echelle = echelle,
+		modele = modele,
 		donnees = (Donnees.Armes :: any)[id],
 		repos = EnMain.repos(id),
 		morceaux = morceaux,
@@ -70,6 +72,11 @@ function EnMain.neuve(id: string, style: string, echelle: number, parent: Instan
 		voiles = voiles,
 		place = AILLEURS,
 	}
+end
+
+-- Est-ce toujours cette arme-là, et son modèle est-il encore bon ? À demander à chaque image, pour le garder.
+function EnMain.est(arme: EnMain, id: string, style: string): boolean
+	return arme.id == id and arme.style == style and Bibliotheque.obtenir(id, style) == arme.modele
 end
 
 -- « place » : du monde à l'arme ; « pose » : ce que font ses pièces.

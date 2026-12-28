@@ -7,12 +7,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Annonce = require(script.Parent.Annonce)
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Boutique = require(ReplicatedStorage.Partage.Configuration.Boutique)
 local Bruitages = require(script.Parent.Parent.Effets.Bruitages)
 local Camp = require(script.Parent.Parent.Camp)
 local Commandes = require(script.Parent.Parent.Commandes)
 local Exploits = require(script.Parent.Exploits)
+local Gain = require(script.Parent.Gain)
 local Manche = require(ReplicatedStorage.Partage.Manche)
+local Recompenses = require(ReplicatedStorage.Partage.Configuration.Recompenses)
 local Trouvaille = require(script.Parent.Trouvaille)
+local Vue = require(script.Parent.Parent.Vue)
 
 type Nouvelle = Manche.Nouvelle
 
@@ -27,6 +31,11 @@ local function dire(texte: string, bonne: boolean)
 	local mienne = Camp.mien()
 	Annonce.dire(texte, if bonne then mienne.clair else Camp.de(nil).clair)
 	Bruitages.nouvelle(bonne)
+end
+
+local function gagner(dessin: string, titre: string, texte: string, lot: Recompenses.Lot?)
+	Gain.montrer({ dessin = dessin, titre = titre, texte = texte, lot = lot })
+	Bruitages.trouvaille()
 end
 
 local GENRES: { [string]: (nouvelle: Nouvelle, aNous: boolean) -> () } = {
@@ -64,6 +73,22 @@ local GENRES: { [string]: (nouvelle: Nouvelle, aNous: boolean) -> () } = {
 	end,
 	Exploit = function(nouvelle)
 		Exploits.ajouter(nouvelle.detail or "")
+	end,
+	Defi = function(nouvelle)
+		gagner("Trophee", "Défi réussi", nouvelle.detail or "", Recompenses.DEFI)
+	end,
+	Niveau = function(nouvelle)
+		gagner("Medaille", `Niveau {nouvelle.detail}`, "Tu montes en grade", Recompenses.NIVEAU)
+	end,
+	Cadeau = function()
+		gagner("Cadeau", "Cadeau du jour", "Reviens demain pour le suivant", Recompenses.CADEAU)
+	end,
+	Achat = function(nouvelle)
+		local pack = Boutique.parId[nouvelle.detail or ""]
+		gagner("CaisseArmes", pack.nom, "C'est à toi")
+		if #pack.dorures > 0 then
+			Vue.montrerOr()
+		end
 	end,
 }
 
