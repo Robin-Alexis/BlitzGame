@@ -24,8 +24,7 @@ type Drapeau = { equipe: string, hampe: Model?, toile: Toile.Toile, lueur: Part 
 local Drapeaux = {}
 
 local parent: Instance
-local dossier = Instance.new("Folder")
-dossier.Name = "Drapeaux"
+local dossier: Folder
 local drapeaux: { Drapeau } = {}
 
 -- Une colonne de lumière, pour retrouver de loin un drapeau au sol.
@@ -44,10 +43,11 @@ local function lueur(couleur: Color3): Part
 	return neuve
 end
 
--- Ils seront plantés au premier Vol de drapeau joué sur cette map.
+-- Ils seront plantés au premier Vol de drapeau joué sur cette map ; ceux d'avant ont disparu avec le décor de l'ancienne.
 function Drapeaux.dresser(decor: Instance)
 	parent = decor
-	dossier:ClearAllChildren()
+	dossier = Instance.new("Folder")
+	dossier.Name = "Drapeaux"
 	table.clear(drapeaux)
 end
 

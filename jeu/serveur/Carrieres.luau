@@ -76,7 +76,7 @@ local function accueillir(joueur: Player, quandLue: (Player) -> ())
 	end
 	local somme = additionner(ancien, dossier.gains)
 	for _, chose in Carriere.CHOSES do
-		joueur:SetAttribute(Carriere.attribut(chose), somme[chose])
+		Carriere.ecrire(joueur, chose, somme[chose] or 0)
 	end
 	if dossier.reglages == nil then
 		for nom, valeur in lireReglages((ancien :: any) and (ancien :: any).Reglages) do
@@ -124,7 +124,7 @@ local function fermer(joueur: Player)
 end
 
 function Carrieres.compter(joueur: Player, chose: string, combien: number)
-	joueur:SetAttribute(Carriere.attribut(chose), Carriere.lire(joueur, chose) + combien)
+	Carriere.ecrire(joueur, chose, Carriere.lire(joueur, chose) + combien)
 	local dossier = dossiers[joueur]
 	if dossier then
 		dossier.gains[chose] = (dossier.gains[chose] or 0) + combien

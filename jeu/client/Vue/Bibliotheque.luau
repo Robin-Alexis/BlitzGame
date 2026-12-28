@@ -13,19 +13,26 @@ local Types = require(ReplicatedStorage.Partage.Types)
 export type Piece = { part: BasePart, decalage: CFrame, taille: Vector3 }
 export type Modele = { [string]: Piece }
 
-type Demande = { nom: string, style: string }
+-- « Forme » : sans couleur, pour l'avoir sous la main ; « Couleur » : de quoi le regarder d'un peu loin, dans une vitrine ou
+-- dans les mains d'un autre ; « Complet » : avec ses reflets et son relief, pour le tenir sous les yeux.
+type Rendu = "Forme" | "Couleur" | "Complet"
+type Demande = { nom: string, style: string, rendu: Rendu }
 type Textures = {
+	colorier: (nom: string, style: string) -> Content?,
 	fabriquer: (nom: string, style: string) -> SurfaceAppearance?,
+	rafraichir: (nom: string, style: string) -> SurfaceAppearance?,
 	liberer: (nom: string, style: string) -> (),
 }
 
 local MAINS = "Mains"
 local COULEUR_BLOC = Color3.fromHex("8D99AE")
 local COULEUR_MAIN = Color3.fromHex("2F4B9B")
-local ARMES_GARDEES = 8 -- avec l'atelier : au-delà, les textures ne tiendraient plus dans la mémoire du joueur
+-- Avec l'atelier, combien d'armes restent prêtes : les complètes prennent beaucoup de la mémoire réservée aux images.
+local GARDEES: { [Rendu]: number } = { Couleur = 24, Complet = 6 }
 local REPIT = 6 -- secondes sans être montrée avant qu'une arme puisse céder sa place
-local FORME_SEULE = "" -- à la place d'un style : prépare la forme, sans texture
+local OUBLI = 20 -- et avant que ses textures soient refaites à neuf, le jour où on la revoit
 local MISE_EN_PLACE = 0.6 -- secondes laissées au moteur entre l'entrée en réserve et la première sortie
+local OUVRIERS = 3 -- modèles préparés en même temps
 
 local atelier = ReplicatedStorage:FindFirstChild("Atelier")
 local textures: Textures? = if atelier then (require :: any)(atelier:FindFirstChild("Textures")) else nil
@@ -37,15 +44,15 @@ Bibliotheque.MAINS = MAINS
 local geometries: { [string]: Modele } = {}
 local pretes: { [string]: number } = {} -- à partir de quand chaque forme peut être montrée
 local sources: { [string]: string } = {} -- d'où vient chaque modèle : « modele » ou « blocs »
-local modeles: { [string]: Modele } = {} -- par nom et style
-local recentes: { Demande } = {} -- avec l'atelier : armes gardées prêtes
-local montrees: { [string]: number } = {} -- et la dernière fois où chacune l'a été
+local modeles: { [string]: Modele } = {} -- par demande, une fois prêts
+local montrees: { [string]: number } = {} -- et la dernière fois où chacun l'a été
+local recentes: { [Rendu]: { Demande } } = { Couleur = {}, Complet = {} } -- avec l'atelier : armes gardées prêtes
 local file: { Demande } = {}
-local occupe = false
-local enCours: Demande? = nil
+local enCours: { [string]: string } = {} -- pour chaque nom qu'un ouvrier prépare, la demande
+local ouvriers = 0
 
-local function cle(nom: string, style: string): string
-	return nom .. "/" .. style
+local function cle(demande: Demande): string
+	return `{demande.nom}/{demande.style}/{demande.rendu}`
 end
 
 -- Centre et taille prévus de chaque pièce.
@@ -146,58 +153,80 @@ local function geometrie(nom: string): Modele
 end
 
 ----------------------------------------------------------------------
--- Textures
+-- Habits
 ----------------------------------------------------------------------
+type Habiller = (part: BasePart) -> ()
+
 -- Fait de la place avant de fabriquer les textures d'une arme de plus. Celles qu'on voit encore restent, même trop
 -- nombreuses : sans ses textures, une arme devient toute blanche.
-local function liberer(atelierTextures: Textures)
-	table.sort(recentes, function(a, b)
-		return montrees[cle(a.nom, a.style)] < montrees[cle(b.nom, b.style)]
+local function faireDeLaPlace(atelierTextures: Textures, rendu: Rendu)
+	local siennes = recentes[rendu]
+	table.sort(siennes, function(a, b)
+		return montrees[cle(a)] < montrees[cle(b)]
 	end)
-	while #recentes >= ARMES_GARDEES do
-		local ancienne = recentes[1]
-		local sienne = cle(ancienne.nom, ancienne.style)
-		if os.clock() - montrees[sienne] < REPIT then
+	while #siennes >= GARDEES[rendu] do
+		local ancienne = siennes[1]
+		local sienne = cle(ancienne)
+		if enCours[ancienne.nom] or os.clock() - montrees[sienne] < REPIT then
 			return
 		end
-		table.remove(recentes, 1)
+		table.remove(siennes, 1)
 		modeles[sienne], montrees[sienne] = nil, nil
-		atelierTextures.liberer(ancienne.nom, ancienne.style)
+		if rendu == "Complet" then
+			atelierTextures.liberer(ancienne.nom, ancienne.style)
+		end
 	end
 end
 
-local function apparence(nom: string, style: string): SurfaceAppearance?
+local function enApparence(texture: SurfaceAppearance): Habiller
+	return function(part)
+		part:ClearAllChildren() -- celle qui a pu être importée avec le modèle
+		texture:Clone().Parent = part
+	end
+end
+
+local function enCouleur(couleur: Content): Habiller
+	return function(part)
+		(part :: MeshPart).TextureContent = couleur
+	end
+end
+
+local function fabriquer(atelierTextures: Textures, demande: Demande): Habiller?
+	if demande.rendu == "Couleur" then
+		local couleur = atelierTextures.colorier(demande.nom, demande.style)
+		return if couleur then enCouleur(couleur) else nil
+	end
+	local texture = atelierTextures.fabriquer(demande.nom, demande.style)
+	return if texture then enApparence(texture) else nil
+end
+
+local function habit(demande: Demande): Habiller?
 	local dossier = ReplicatedStorage:FindFirstChild("Modeles")
-	local cube = dossier and dossier:FindFirstChild(`Style_{style}__{nom}`, true)
-	if cube then
-		return cube:FindFirstChildOfClass("SurfaceAppearance")
-	elseif textures == nil or sources[nom] == "blocs" then
+	local cube = dossier and dossier:FindFirstChild(`Style_{demande.style}__{demande.nom}`, true)
+	local importee = cube and cube:FindFirstChildOfClass("SurfaceAppearance")
+	if importee then
+		return enApparence(importee)
+	elseif textures == nil or sources[demande.nom] == "blocs" then
 		return nil
 	end
-	if nom ~= MAINS then
-		liberer(textures)
-		table.insert(recentes, { nom = nom, style = style })
-		montrees[cle(nom, style)] = os.clock()
+	if demande.nom ~= MAINS then
+		faireDeLaPlace(textures, demande.rendu)
+		table.insert(recentes[demande.rendu], demande)
+		montrees[cle(demande)] = os.clock()
 	end
-	local ok, resultat = pcall(textures.fabriquer, nom, style)
+	local ok, resultat = pcall(fabriquer, textures, demande)
 	if not ok then
-		warn(`Textures {cle(nom, style)} : {resultat}`)
+		warn(`Textures {cle(demande)} : {resultat}`)
 	end
 	return if ok then resultat else nil
 end
 
-----------------------------------------------------------------------
--- Assemblage
-----------------------------------------------------------------------
-local function assembler(nom: string, style: string): Modele
-	local formes = geometrie(nom)
-	local texture = apparence(nom, style)
+local function assembler(nom: string, habiller: Habiller?): Modele
 	local modele: Modele = {}
-	for piece, morceau in formes do
+	for piece, morceau in geometrie(nom) do
 		local part = morceau.part:Clone()
-		if texture then
-			part:ClearAllChildren() -- la texture importée avec le modèle
-			texture:Clone().Parent = part
+		if habiller then
+			habiller(part)
 		elseif textures then
 			part.Color = if nom == MAINS then COULEUR_MAIN else COULEUR_BLOC
 		end
@@ -206,45 +235,58 @@ local function assembler(nom: string, style: string): Modele
 	return modele
 end
 
-local function preparer(demande: Demande): Modele
-	if demande.style == FORME_SEULE then
-		return geometrie(demande.nom)
+----------------------------------------------------------------------
+-- Demandes
+----------------------------------------------------------------------
+-- Rend nil pour une forme seule : la voilà en réserve, c'est tout ce qu'on voulait.
+local function preparer(demande: Demande): Modele?
+	geometrie(demande.nom) -- d'abord : elle dit s'il y a un modèle à habiller
+	if demande.rendu == "Forme" then
+		return nil
 	end
-	return assembler(demande.nom, demande.style)
+	return modeles[cle(demande)] or assembler(demande.nom, habit(demande))
 end
 
--- Un seul modèle à la fois : le jeu reste fluide pendant qu'ils se préparent.
+-- La première dont aucun ouvrier ne prépare déjà l'arme.
+local function suivante(): Demande?
+	for i, demande in file do
+		if enCours[demande.nom] == nil then
+			return table.remove(file, i)
+		end
+	end
+	return nil
+end
+
+-- Un ouvrier de plus, s'il en manque. Peu à la fois : le jeu reste fluide pendant que les modèles se préparent.
 local function travailler()
-	if occupe then
+	if ouvriers >= OUVRIERS then
 		return
 	end
-	occupe = true
-	while #file > 0 do
-		local demande = table.remove(file, 1) :: Demande
-		enCours = demande
-		local voulu = cle(demande.nom, demande.style)
-		if modeles[voulu] == nil then
-			local ok, resultat = pcall(preparer, demande)
-			if not ok then
-				warn(`Modèle {voulu} : {resultat}`)
-				resultat = blocs(demande.nom)
-			end
-			modeles[voulu] = resultat :: Modele
+	ouvriers += 1
+	local demande = suivante()
+	while demande do
+		enCours[demande.nom] = cle(demande)
+		local ok, resultat = pcall(preparer, demande)
+		if not ok then
+			warn(`Modèle {cle(demande)} : {resultat}`)
 		end
+		modeles[cle(demande)] = (if ok then resultat else blocs(demande.nom)) :: any
+		enCours[demande.nom] = nil
 		task.wait()
+		demande = suivante()
 	end
-	occupe, enCours = false, nil
+	ouvriers -= 1
 end
 
 -- Passe en tête de la file ; plusieurs armes demandées à la fois n'y sont chacune qu'une fois.
-local function presser(nom: string, style: string)
-	if enCours and enCours.nom == nom and enCours.style == style then
+local function presser(demande: Demande)
+	local voulue = cle(demande)
+	if enCours[demande.nom] == voulue then
 		return
 	end
-	local demande: Demande = { nom = nom, style = style }
 	for i, autre in file do
-		if autre.nom == nom and autre.style == style then
-			demande = table.remove(file, i) :: Demande
+		if cle(autre) == voulue then
+			table.remove(file, i)
 			break
 		end
 	end
@@ -252,22 +294,44 @@ local function presser(nom: string, style: string)
 	task.spawn(travailler)
 end
 
--- Le modèle s'il est prêt ; sinon nil, et il passe en tête de la file. À redemander tant qu'on le montre : ce n'est plus le
--- même si l'atelier a dû le refaire entre-temps.
-function Bibliotheque.obtenir(nom: string, style: string): Modele?
-	local voulu = cle(nom, style)
-	local modele = modeles[voulu]
-	if modele then
-		montrees[voulu] = os.clock()
-		return if os.clock() >= (pretes[nom] or 0) then modele else nil
+-- On ne l'avait pas vu depuis longtemps : ses textures ont pu se perdre (voir Textures.rafraichir).
+local function reveiller(atelierTextures: Textures, demande: Demande)
+	local texture = atelierTextures.rafraichir(demande.nom, demande.style)
+	if texture and modeles[cle(demande)] then
+		modeles[cle(demande)] = assembler(demande.nom, enApparence(texture))
 	end
-	presser(nom, style)
-	return nil
+end
+
+local function servir(demande: Demande): Modele?
+	local voulue, maintenant = cle(demande), os.clock()
+	local modele = modeles[voulue]
+	if modele == nil then
+		presser(demande)
+		return nil
+	end
+	local avant = montrees[voulue]
+	montrees[voulue] = maintenant
+	if textures and demande.rendu == "Complet" and avant and maintenant - avant > OUBLI then
+		task.spawn(reveiller, textures, demande)
+	end
+	return if maintenant >= (pretes[demande.nom] or 0) then modele else nil
+end
+
+-- Le modèle complet s'il est prêt ; sinon nil, et il passe en tête de la file. À redemander tant qu'on le montre : ce n'est
+-- plus le même si l'atelier a dû le refaire entre-temps.
+function Bibliotheque.obtenir(nom: string, style: string): Modele?
+	return servir({ nom = nom, style = style, rendu = "Complet" })
+end
+
+-- Pareil, pour une arme regardée d'un peu loin : sa couleur seule, plus nette en petit, et qui ne coûte presque rien.
+function Bibliotheque.apercevoir(nom: string, style: string): Modele?
+	return servir({ nom = nom, style = style, rendu = "Couleur" })
 end
 
 -- Copie d'une seule pièce en vraie grandeur (un couteau lancé, par exemple) ; nil si le modèle n'est pas prêt.
 function Bibliotheque.exemplaire(nom: string, style: string, piece: string): BasePart?
-	local modele = modeles[cle(nom, style)]
+	local modele = modeles[cle({ nom = nom, style = style, rendu = "Couleur" })]
+		or modeles[cle({ nom = nom, style = style, rendu = "Complet" })]
 	local morceau = modele and modele[piece]
 	if morceau == nil then
 		return nil
@@ -280,7 +344,7 @@ end
 -- Prépare les armes en tâche de fond, dans l'ordre donné ; avec l'atelier, leurs formes seulement.
 function Bibliotheque.precharger(noms: { string }, style: string)
 	for _, nom in noms do
-		table.insert(file, { nom = nom, style = if textures then FORME_SEULE else style })
+		table.insert(file, { nom = nom, style = style, rendu = if textures then "Forme" else "Complet" })
 	end
 	task.spawn(travailler)
 end

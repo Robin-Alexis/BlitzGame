@@ -86,7 +86,7 @@ local function groupeDe(id: string): string
 	return if (Dessins.Armes :: any)[id] then "Armes" else "Affichage"
 end
 
--- Une arme de profil, au pochoir, le canon à gauche. Elle tient dans un cadre de 340 sur 144.
+-- Une arme de profil, au pochoir, le canon à droite. Elle tient dans un cadre de 340 sur 144.
 function Dessin.arme(id: string, proprietes: { [string]: any }): ImageLabel
 	local image = fabriquer("ImageLabel", groupeDe(id), id, proprietes)
 	image.ScaleType = Enum.ScaleType.Fit
@@ -111,8 +111,8 @@ function Dessin.couvrir(image: Image, nom: string, approche: number, taille: Vec
 	image.ImageRectSize = visible
 end
 
-function Dessin.changerArme(image: Image, id: string)
-	poser(image, trouver(groupeDe(id), id))
+function Dessin.changerArme(image: Image, id: string, miroir: boolean?)
+	poser(image, trouver(groupeDe(id), id), miroir)
 end
 
 task.spawn(function()

@@ -81,7 +81,7 @@ end
 
 -- Met l'arme dans la vitrine, et l'y garde : à appeler à chaque image. Rend faux si son modèle n'est pas encore prêt.
 function Maquette.exposer(vitrine: Vitrine, id: string, style: string): boolean
-	local pieces = Bibliotheque.obtenir(id, style)
+	local pieces = Bibliotheque.apercevoir(id, style)
 	if pieces == nil then
 		return false
 	elseif pieces == vitrine.pieces then

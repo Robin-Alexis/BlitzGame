@@ -1,267 +1,153 @@
 --!strict
--- L'armurerie de l'entraînement : toutes les armes, rangées par classe, une vitrine où tourne celle qu'on regarde, et les
--- objets des colis, à essayer autant qu'on veut.
+-- L'armurerie du stand de tir. À gauche, les classes, et les armes de fête ; à droite, sur une grande feuille, toutes les
+-- armes de celle qu'on regarde, et les objets des colis. Cliquer sur une arme la met dans les mains du joueur.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
 local Bouton = require(script.Parent.Parent.Bouton)
+local Cadre = require(script.Parent.Cadre)
+local Choix = require(script.Parent.Parent.Parent.Choix)
 local Classes = require(ReplicatedStorage.Partage.Configuration.Classes)
 local Commandes = require(script.Parent.Parent.Parent.Commandes)
 local Dessin = require(script.Parent.Parent.Dessin)
-local Jauge = require(script.Parent.Parent.Jauge)
-local Maquette = require(script.Parent.Parent.Parent.Vue.Maquette)
-local Mesures = require(script.Parent.Mesures)
+local Equipement = require(ReplicatedStorage.Partage.Equipement)
+local FicheArme = require(script.Parent.FicheArme)
 local Objets = require(ReplicatedStorage.Partage.Configuration.Objets)
 local Page = require(script.Parent.Page)
 local Suivi = require(script.Parent.Parent.Parent.Suivi)
 local Theme = require(script.Parent.Parent.Theme)
 local Vue = require(script.Parent.Parent.Parent.Vue)
 
--- Les classes, en quatre colonnes de hauteurs voisines
-local COLONNES =
-	{ { "Soldat", "Demolisseur" }, { "Mitrailleur", "Medecin", "Ingenieur" }, { "Sniper", "Furtif" }, { "Hiver" } }
-local LARGEUR, ECART = 268, 14 -- des colonnes
-local RANGEE, TITRE = 58, 56
-local HAUT = -334 -- du milieu de l'écran au haut des colonnes
-local FICHE = Vector2.new(424, 706)
-local OBJETS = 440 -- et au milieu de la rangée des objets
-local SAISON = { Hiver = "EtoileP" } -- les autres classes ont un dessin à leur nom
-local PATIENCE = 0.12 -- secondes de survol avant de préparer un modèle
-local TOUR = 9 -- secondes pour un tour de vitrine
+type Rayon = { id: string, armes: { string } }
+
+local TAILLE = Vector2.new(1540, 810)
+local PLACE = UDim2.new(0.5, 0, 0.5, -14)
+local ONGLET, PAS_ONGLETS = Vector2.new(300, 96), 102
+local FEUILLE = Vector2.new(TAILLE.X - ONGLET.X - 22, TAILLE.Y)
+local BORD, ECART, RANGEES = 28, 12, 2 -- des fiches sur la feuille
+local BANDE = 124 -- hauteur de celle des objets
+local CASE, PAS_CASES = Vector2.new(124, 82), 130
+local TIRER, DORURE = 300, 260 -- largeur des boutons de la barre
+local FETES = "Hiver" -- le groupe des armes de fête, qui n'est pas une classe
+local ICONES = { [FETES] = "EtoileP" } -- les classes ont un dessin à leur nom
+local BRUN_SOMBRE = Color3.fromHex("3B372C")
 
 local Armurerie = {}
 
-local voile: TextButton
-type Rangee = { objet: TextButton, silhouette: ImageLabel, nom: TextLabel }
-local rangees: { [string]: Rangee } = {}
-local vitrine: Maquette.Vitrine
-local nom: TextLabel
-local classe: TextLabel
-local details: TextLabel
-local style: Bouton.Bouton
-local jauges: { Jauge.Jauge } = {}
+Armurerie.cadre = { gauche = Cadre.RETOUR, droite = 28 + TIRER + DORURE + 34, toile = true }
 
-local survolee: string? = nil
-local depuis = 0 -- secondes de survol de la même arme
-local decrite, exposee = "", ""
-local angle, age = 0, 0
+local contenu: Frame
+local rayons: { Rayon } = {}
+local onglets: { { bouton: Bouton.Bouton, icone: ImageLabel } } = {}
+local fiches: { FicheArme.FicheArme } = {}
+local dorure: Bouton.Bouton
+local ouvert, montre = 1, 0 -- le rayon choisi, et celui qui est à l'écran
+local chercher = false -- la page vient de s'ouvrir : on y va droit au rayon de l'arme en main
+local reference = Armes.ORDRE[1] -- la dernière arme tenue
 
 ----------------------------------------------------------------------
--- La liste
+-- Les rayons
 ----------------------------------------------------------------------
-local function rangeeArme(arme: Armes.Arme): TextButton
-	local objet: TextButton = Theme.creer("TextButton", {
-		Name = arme.id,
-		LayoutOrder = arme.numero,
-		Size = UDim2.new(1, 0, 0, RANGEE),
-		AutoButtonColor = false,
-		BackgroundColor3 = Theme.OMBRE,
-		Text = "",
-	}, { Theme.coin(6), Theme.trait(2.5) })
-	local silhouette = Dessin.arme(arme.id, {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 8, 0.5, 0),
-		Size = UDim2.fromOffset(96, 42),
-		Parent = objet,
-	})
-	local mot = Theme.texte({
-		Position = UDim2.fromOffset(110, 0),
-		Size = UDim2.new(1, -114, 1, 0),
-		Text = arme.nom,
-		TextSize = 23,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = objet,
-	})
-	Bouton.animer(objet)
-	objet.MouseEnter:Connect(function()
-		survolee, depuis = arme.id, 0
-	end)
-	objet.Activated:Connect(function()
-		survolee, depuis = arme.id, PATIENCE
-		Commandes.choisir(arme.id)
-	end)
-	rangees[arme.id] = { objet = objet, silhouette = silhouette, nom = mot }
-	return objet
-end
-
-local function groupe(id: string, rang: number): { Instance }
-	local fiche = Classes[id]
-	local titre = Theme.titre({
-		Name = id,
-		Size = UDim2.new(1, 0, 0, TITRE),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = fiche.couleur,
-		Text = fiche.nom,
-		TextSize = 27,
-		LayoutOrder = rang * 100,
-	}, 3)
-	Theme.creer("UIPadding", { PaddingLeft = UDim.new(0, 44), Parent = titre })
-	Theme.coin(6).Parent = titre
-	Theme.trait(3).Parent = titre
-	Dessin.neuf(SAISON[id] or id, {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, -36, 0.5, 0),
-		Size = UDim2.fromOffset(42, 42),
-		Parent = titre,
-	})
-	local objets: { Instance } = { titre }
-	for _, arme in Armes.parId do
-		if arme.groupe == id and arme.id ~= Armes.SUR_PIED then
-			local objet = rangeeArme(arme)
-			objet.LayoutOrder += rang * 100
-			table.insert(objets, objet)
+local function remplirRayons()
+	for _, id in Equipement.CLASSES do
+		local armes = table.clone(Classes[id].principales)
+		table.move(Classes[id].secondes, 1, #Classes[id].secondes, #armes + 1, armes)
+		table.insert(rayons, { id = id, armes = armes })
+	end
+	local fetes: { string } = {}
+	for _, id in Armes.ORDRE do
+		if Armes.parId[id].groupe == FETES then
+			table.insert(fetes, id)
 		end
 	end
-	return objets
+	table.insert(rayons, { id = FETES, armes = fetes })
 end
 
-local function construireColonnes()
-	local largeur = #COLONNES * LARGEUR + (#COLONNES - 1) * ECART
-	local gauche = -(largeur + 26 + FICHE.X) / 2
-	for i, classes in COLONNES do
-		local enfants: { Instance } = {
-			Theme.creer("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+-- Celui de la classe du joueur si elle a cette arme, sinon le premier où elle se trouve.
+local function rayonDe(arme: string): number
+	local premier: number? = nil
+	for rang, rayon in rayons do
+		if table.find(rayon.armes, arme) then
+			if rayon.id == Choix.de().classe then
+				return rang
+			end
+			premier = premier or rang
+		end
+	end
+	return premier or ouvert
+end
+
+local function construireOnglets()
+	for rang, rayon in rayons do
+		local bouton = Bouton.neuf("Ardoise", Classes[rayon.id].nom, {
+			Name = rayon.id,
+			Position = UDim2.fromOffset(0, (rang - 1) * PAS_ONGLETS),
+			Size = UDim2.fromOffset(ONGLET.X, ONGLET.Y),
+			Parent = contenu,
+		}, function()
+			ouvert = rang
+		end)
+		bouton.mot.Position, bouton.mot.Size = UDim2.fromOffset(92, 6), UDim2.new(1, -104, 1, -15)
+		bouton.mot.TextXAlignment, bouton.mot.TextSize = Enum.TextXAlignment.Left, 28
+		onglets[rang] = {
+			bouton = bouton,
+			icone = Dessin.neuf(ICONES[rayon.id] or rayon.id, {
+				AnchorPoint = Theme.MILIEU,
+				Position = UDim2.new(0, 52, 0.5, -4),
+				Size = UDim2.fromOffset(56, 56),
+				ZIndex = 3,
+				Parent = bouton.objet,
+			}),
 		}
-		for rang, id in classes do
-			for _, objet in groupe(id, rang) do
-				table.insert(enfants, objet)
-			end
-			if rang > 1 then
-				table.insert(enfants, Theme.groupe({ Size = UDim2.new(1, 0, 0, 4), LayoutOrder = rang * 100 - 1 }))
-			end
-		end
-		Theme.groupe({
-			Position = UDim2.new(0.5, gauche + (i - 1) * (LARGEUR + ECART), 0.5, HAUT),
-			Size = UDim2.fromOffset(LARGEUR, FICHE.Y),
-			Parent = voile,
-		}, enfants)
 	end
 end
 
 ----------------------------------------------------------------------
--- La vitrine
+-- La feuille
 ----------------------------------------------------------------------
-local function construireMesures(parent: Instance)
-	for i, mesure in Mesures.ORDRE do
-		local y = 378 + (i - 1) * 38
-		Theme.texte({
-			Position = UDim2.fromOffset(34, y),
-			Size = UDim2.fromOffset(130, 30),
-			Text = mesure.nom,
-			TextColor3 = Theme.SABLE,
-			TextSize = 24,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ZIndex = 3,
-			Parent = parent,
-		}, 2)
-		local fond = Theme.creer("Frame", {
-			Position = UDim2.fromOffset(164, y + 6),
-			Size = UDim2.fromOffset(FICHE.X - 200, 18),
-			BackgroundColor3 = Theme.ENCRE,
-			BackgroundTransparency = 0.45,
-			ZIndex = 3,
-			Parent = parent,
-		}, { Theme.coin(9), Theme.trait(3) })
-		jauges[i] = Jauge.neuve({ Parent = fond }, 9)
+local function construireFiches(feuille: Instance)
+	local places = 0
+	for _, rayon in rayons do
+		places = math.max(places, #rayon.armes)
 	end
-end
-
-local function construireFiche()
-	local largeur = #COLONNES * LARGEUR + (#COLONNES - 1) * ECART
-	local cadre = Dessin.neuf("Toile", {
-		Name = "Fiche",
-		Position = UDim2.new(0.5, (largeur + 26 + FICHE.X) / 2 - FICHE.X, 0.5, HAUT),
-		Size = UDim2.fromOffset(FICHE.X, FICHE.Y),
-		Parent = voile,
-	})
-	vitrine = Maquette.neuve(Theme.creer("ViewportFrame", {
-		Position = UDim2.fromOffset(24, 24),
-		Size = UDim2.fromOffset(FICHE.X - 48, 214),
-		BackgroundTransparency = 1,
-		ZIndex = 3,
-		Parent = cadre,
-	}))
-	nom = Theme.titre({
-		Position = UDim2.fromOffset(16, 242),
-		Size = UDim2.new(1, -32, 0, 50),
-		TextSize = 42,
-		ZIndex = 3,
-		Parent = cadre,
-	}, 4)
-	classe = Theme.texte({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 298),
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 32),
-		BackgroundTransparency = 0,
-		TextSize = 22,
-		ZIndex = 3,
-		Parent = cadre,
-	}, 2)
-	Theme.coin(6).Parent = classe
-	Theme.trait(3).Parent = classe
-	Theme.creer("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), Parent = classe })
-	details = Theme.texte({
-		Position = UDim2.fromOffset(16, 338),
-		Size = UDim2.new(1, -32, 0, 30),
-		TextColor3 = Theme.SABLE,
-		TextSize = 23,
-		ZIndex = 3,
-		Parent = cadre,
-	}, 2)
-	construireMesures(cadre)
-	style = Bouton.neuf("Kaki", "", {
-		Name = "Style",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.new(1, -56, 0, 84),
-		ZIndex = 3,
-		Parent = cadre,
-	}, function()
-		Vue.basculerStyle(if decrite ~= "" then decrite else Armes.ORDRE[1])
-	end)
-end
-
-local function decrire(arme: Armes.Arme)
-	local fiche = Classes[arme.groupe]
-	nom.Text = arme.nom
-	classe.Text, classe.BackgroundColor3 = fiche.nom, fiche.couleur
-	local chargeur = if arme.infinie then "Sans recharge" else `Chargeur de {arme.chargeur}`
-	local plus = if arme.projectile and arme.projectile.nuage
-		then "  ·  son nuage te soigne"
-		elseif arme.lunette then "  ·  lunette"
-		else ""
-	details.Text = chargeur .. plus
-	for i, mesure in Mesures.ORDRE do
-		jauges[i].objet.BackgroundColor3 = fiche.couleur
-		Jauge.remplir(jauges[i], Mesures.part(arme, mesure))
+	for i = 1, places do
+		fiches[i] = FicheArme.neuve(feuille, Commandes.choisir)
 	end
 end
 
 -- Un clic, et l'objet est dans le sac.
-local function construireObjets()
-	local rangee = Theme.groupe({
+local function construireObjets(feuille: Instance)
+	local bande = Theme.creer("Frame", {
 		Name = "Objets",
-		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0.5, 0, 0.5, OBJETS),
-		Size = UDim2.fromOffset(1500, 96),
-		Parent = voile,
-	}, { Theme.liste(12, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, BORD, 1, -BORD - 4),
+		Size = UDim2.new(1, -2 * BORD, 0, BANDE),
+		BackgroundColor3 = BRUN_SOMBRE,
+		ZIndex = 2,
+		Parent = feuille,
+	}, { Theme.coin(10), Theme.trait(4) })
 	Theme.titre({
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 60),
-		Text = "Essayer un objet",
-		TextSize = 34,
-		Parent = rangee,
-	}, 4)
+		Position = UDim2.fromOffset(24, 0),
+		Size = UDim2.new(0, 210, 1, 0),
+		Text = "Essayer\nun objet",
+		TextColor3 = Theme.JAUNE,
+		TextSize = 36,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = bande,
+	}, 3.5)
 	for rang, id in Objets.ORDRE do
-		local case = Dessin.bouton("Case", { Name = id, LayoutOrder = rang, Parent = rangee })
+		local case = Dessin.bouton("Case", {
+			Name = id,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -16 - (#Objets.ORDRE - rang) * PAS_CASES, 0.5, 0),
+			Size = UDim2.fromOffset(CASE.X, CASE.Y),
+			Parent = bande,
+		})
 		Dessin.neuf(Objets.parId[id].icone, {
 			AnchorPoint = Theme.MILIEU,
 			Position = Theme.CENTRE,
-			Size = UDim2.fromOffset(60, 60),
+			Size = UDim2.fromOffset(58, 58),
 			ImageColor3 = Theme.CREME,
 			Parent = case,
 		})
@@ -272,56 +158,103 @@ local function construireObjets()
 	end
 end
 
-function Armurerie.construire(parent: Instance, aller: Page.Aller): GuiObject
-	voile = Page.neuve("Armurerie", parent, 0.25)
-	Theme.titre({
-		Name = "Titre",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.5, HAUT - 22),
-		Size = UDim2.fromOffset(700, 84),
-		Text = "Armurerie",
-		TextSize = 80,
-		Parent = voile,
-	}, 6)
-	construireColonnes()
-	construireFiche()
-	construireObjets()
-	Page.croix(voile, function()
+-- Deux rangées, de fiches d'autant plus larges qu'il y a peu d'armes.
+local function disposer()
+	local armes = rayons[ouvert].armes
+	local colonnes = math.max(2, math.ceil(#armes / RANGEES))
+	local hauteur = (FEUILLE.Y - 2 * BORD - 4 - BANDE - RANGEES * ECART) // RANGEES
+	local largeur = (FEUILLE.X - 2 * BORD - (colonnes - 1) * ECART) // colonnes
+	for i, fiche in fiches do
+		local colonne, rangee = (i - 1) % colonnes, (i - 1) // colonnes
+		local place = UDim2.fromOffset(BORD + colonne * (largeur + ECART), BORD + rangee * (hauteur + ECART))
+		FicheArme.donner(fiche, armes[i], place, Vector2.new(largeur, hauteur), true)
+	end
+	for rang, onglet in onglets do
+		local vif = rang == ouvert
+		Bouton.teindre(onglet.bouton, if vif then "Or" else "Ardoise")
+		onglet.icone.ImageColor3 = if vif then Theme.ENCRE else Theme.CREME
+	end
+end
+
+----------------------------------------------------------------------
+-- La barre du bas
+----------------------------------------------------------------------
+local function construireBarre(aller: Page.Aller)
+	Cadre.intituler("Armurerie", "Armurerie")
+	Cadre.ajouterRetour("Armurerie", function()
+		aller(Page.RETOUR)
+	end)
+	local tirer = Bouton.neuf("Vert", "Tirer !", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -28, 0, 20),
+		Size = UDim2.fromOffset(TIRER, 96),
+	}, function()
 		aller(nil)
 	end)
-	return voile
+	tirer.mot.TextSize = 50
+	Cadre.ajouter("Armurerie", tirer.objet)
+	dorure = Bouton.neuf("Kaki", "", {
+		Name = "Dorure",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -28 - TIRER - 14, 0, 26),
+		Size = UDim2.fromOffset(DORURE, 86),
+	}, function()
+		Vue.basculerStyle(reference)
+	end)
+	Cadre.ajouter("Armurerie", dorure.objet)
+end
+
+----------------------------------------------------------------------
+function Armurerie.construire(parent: Instance, aller: Page.Aller): GuiObject
+	local page = Page.neuve("Armurerie", parent, 1)
+	Page.decor(page)
+	contenu = Theme.groupe({
+		Name = "Contenu",
+		AnchorPoint = Theme.MILIEU,
+		Position = PLACE,
+		Size = UDim2.fromOffset(TAILLE.X, TAILLE.Y),
+		ZIndex = 2,
+		Parent = page,
+	})
+	remplirRayons()
+	construireOnglets()
+	local feuille = Dessin.neuf("Papier", {
+		Name = "Feuille",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(FEUILLE.X, FEUILLE.Y),
+		Parent = contenu,
+	})
+	construireFiches(feuille)
+	construireObjets(feuille)
+	construireBarre(aller)
+	return page
 end
 
 function Armurerie.ouvrir()
-	survolee = nil
+	chercher = true
+	Page.arriver(contenu, PLACE, Vector2.new(0, 90))
 end
 
-function Armurerie.avancer(suivi: Suivi.Suivi?, dt: number)
-	local tenue = if suivi then suivi.arme.id else Armes.ORDRE[1]
-	for id, rangee in rangees do
-		local prise = id == tenue
-		local encre = if prise then Theme.ENCRE else Theme.CREME
-		rangee.objet.BackgroundColor3 = if prise then Theme.JAUNE elseif id == survolee then Theme.KAKI else Theme.OMBRE
-		rangee.silhouette.ImageColor3, rangee.nom.TextColor3 = encre, encre
+function Armurerie.avancer(suivi: Suivi.Suivi?, _: number)
+	local tenue = if suivi then suivi.arme.id else nil
+	reference = tenue or reference
+	if chercher then
+		ouvert, chercher = rayonDe(reference), false
 	end
-	depuis += dt
-	local voulue = if survolee == nil or decrite == "" then tenue elseif depuis >= PATIENCE then survolee else decrite
-	if voulue ~= decrite then
-		decrite = voulue
-		decrire(Armes.parId[voulue])
+	if ouvert ~= montre then
+		montre = ouvert
+		disposer()
 	end
-	local actuel = Vue.style(voulue)
-	local dore = actuel == Vue.OR
-	style.mot.Text = if dore then "Style : Or Royal" else "Style : Classique"
-	Bouton.teindre(style, if dore then "Or" else "Kaki")
-	local modele, prete = `{voulue}/{actuel}`, Maquette.exposer(vitrine, voulue, actuel)
-	if prete and modele ~= exposee then
-		exposee, angle, age = modele, 0, 0
+	for rang, fiche in fiches do
+		local id = fiche.id
+		if id then
+			FicheArme.avancer(fiche, if id == tenue then "Prise" else "Exposee", Vue.style(id), rang)
+		end
 	end
-	age += dt
-	angle += dt * 2 * math.pi / TOUR
-	Maquette.tourner(vitrine, angle)
-	vitrine.cadre.ImageTransparency = if prete then 1 - math.clamp(age / 0.15, 0, 1) else 0.7
+	local dore = Vue.style(reference) == Vue.OR
+	dorure.mot.Text = if dore then "Or Royal" else "Classique"
+	Bouton.teindre(dorure, if dore then "Or" else "Kaki")
 end
 
 return Armurerie

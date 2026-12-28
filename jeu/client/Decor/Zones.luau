@@ -24,8 +24,7 @@ type Zone = { rang: number, place: Vector3, tirets: { Part }, toile: Toile.Toile
 local Zones = {}
 
 local parent: Instance
-local dossier = Instance.new("Folder")
-dossier.Name = "Zones"
+local dossier: Folder
 local zones: { Zone } = {}
 
 local function tiret(centre: Vector3, angle: number): Part
@@ -59,9 +58,11 @@ local function construire()
 	end
 end
 
+-- Le dossier d'avant a disparu avec le décor de l'ancienne map.
 function Zones.dresser(decor: Instance)
 	parent = decor
-	dossier:ClearAllChildren()
+	dossier = Instance.new("Folder")
+	dossier.Name = "Zones"
 	table.clear(zones)
 end
 

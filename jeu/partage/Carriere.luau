@@ -1,6 +1,7 @@
 --!strict
 -- Ce qu'un joueur a fait, gagné et acheté depuis ses débuts : le serveur l'enregistre (serveur/Carrieres), les menus le montrent.
--- Rangé dans des attributs du joueur, un nombre chacun.
+-- Rangé sous le joueur, dans un compteur chacun : cinquante nombres ne tiendraient pas dans ses attributs, que Roblox limite
+-- à 1 024 octets en tout.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,6 +11,7 @@ local Defis = require(ReplicatedStorage.Partage.Configuration.Defis)
 
 local PALIER = 400 -- points pour passer du premier niveau au deuxième ; autant de plus à chaque fois
 local JOUR = 86400 -- secondes
+local DOSSIER = "Carriere"
 
 local Carriere = {}
 
@@ -40,13 +42,34 @@ for _, arme in Armes.ORDRE do
 end
 Carriere.CHOSES = table.freeze(choses)
 
-function Carriere.attribut(chose: string): string
-	return `Carriere{chose}`
+function Carriere.lire(joueur: Player, chose: string): number
+	local dossier = joueur:FindFirstChild(DOSSIER)
+	local compteur = dossier and dossier:FindFirstChild(chose)
+	return if compteur then (compteur :: NumberValue).Value else 0
 end
 
-function Carriere.lire(joueur: Player, chose: string): number
-	local valeur = joueur:GetAttribute(Carriere.attribut(chose))
-	return if type(valeur) == "number" then valeur else 0
+local function ouvrir(joueur: Player): Instance
+	local dossier = joueur:FindFirstChild(DOSSIER)
+	if dossier then
+		return dossier
+	end
+	local neuf = Instance.new("Folder")
+	neuf.Name = DOSSIER
+	neuf.Parent = joueur
+	return neuf
+end
+
+-- Pour le serveur seulement (serveur/Carrieres).
+function Carriere.ecrire(joueur: Player, chose: string, valeur: number)
+	local dossier = ouvrir(joueur)
+	local compteur = dossier:FindFirstChild(chose)
+	if compteur then
+		(compteur :: NumberValue).Value = valeur
+	elseif valeur ~= 0 then
+		local neuf = Instance.new("NumberValue")
+		neuf.Name, neuf.Value = chose, valeur
+		neuf.Parent = dossier
+	end
 end
 
 function Carriere.prete(joueur: Player): boolean

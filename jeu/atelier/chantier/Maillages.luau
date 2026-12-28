@@ -4,7 +4,7 @@
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Contenus = require(script.Parent.Contenus)
+local Contenus = require(ReplicatedStorage.Atelier.Contenus)
 local Decodage = require(ReplicatedStorage.Atelier.Decodage)
 local Rythme = require(ReplicatedStorage.Atelier.Rythme)
 

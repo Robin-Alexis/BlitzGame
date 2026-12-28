@@ -1,6 +1,6 @@
 --!strict
--- Point d'entrée du côté joueur. Une seule boucle, toujours dans le même ordre : lire l'état, bouger la caméra,
--- placer l'arme et les autres joueurs, puis dessiner les effets et l'interface.
+-- Point d'entrée du côté joueur. À chaque image, trois étapes, toujours dans le même ordre : le joueur (son état, ses
+-- touches, sa caméra, son arme), le monde autour de lui, puis l'interface. Une erreur dans l'une n'arrête pas les autres.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -47,10 +47,17 @@ Commandes.demarrer({
 	scores = Interface.montrerScores,
 })
 
-RunService:BindToRenderStep("Affichage", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+local function aChaqueImage(nom: string, rang: number, faire: (dt: number) -> ())
+	RunService:BindToRenderStep(nom, Enum.RenderPriority.Camera.Value + rang, faire)
+end
+
+local suivi: Suivi.Suivi? = nil
+local coups: { Coups.Coup } = {}
+
+aChaqueImage("Joueur", 1, function(dt)
 	Horloge.avancer(dt)
 	Arrivee.avancer(dt)
-	local suivi = Suivi.lire()
+	suivi = Suivi.lire()
 	Commandes.avancer(suivi)
 	Visee.avancer(suivi, dt)
 	local auxMenus = Hangar.ouvert()
@@ -61,10 +68,16 @@ RunService:BindToRenderStep("Affichage", Enum.RenderPriority.Camera.Value + 1, f
 		Visite.avancer(dt)
 	end
 	Vue.avancer(if auxMenus then nil else suivi, dt)
-	local coups = Coups.nouveaux()
+	coups = Coups.nouveaux()
+end)
+
+aChaqueImage("Monde", 2, function(dt)
 	Figures.avancer(coups, dt)
 	Effets.avancer(suivi, coups, dt)
 	Decor.avancer(dt)
+end)
+
+aChaqueImage("Interface", 3, function(dt)
 	Regard.avancer(suivi)
 	Interface.avancer(suivi, dt)
 	Reglages.avancer(dt)

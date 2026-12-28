@@ -44,7 +44,7 @@ end
 
 -- nil tant que le modèle n'est pas prêt.
 function EnMain.neuve(id: string, style: string, echelle: number, parent: Instance): EnMain?
-	local modele = Bibliotheque.obtenir(id, style)
+	local modele = Bibliotheque.apercevoir(id, style)
 	if modele == nil then
 		return nil
 	end
@@ -76,7 +76,7 @@ end
 
 -- Est-ce toujours cette arme-là, et son modèle est-il encore bon ? À demander à chaque image, pour le garder.
 function EnMain.est(arme: EnMain, id: string, style: string): boolean
-	return arme.id == id and arme.style == style and Bibliotheque.obtenir(id, style) == arme.modele
+	return arme.id == id and arme.style == style and Bibliotheque.apercevoir(id, style) == arme.modele
 end
 
 -- « place » : du monde à l'arme ; « pose » : ce que font ses pièces.
