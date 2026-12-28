@@ -2,6 +2,8 @@
 -- Les volumes invisibles : ceux sur lesquels on marche et où les balles s'arrêtent, et ceux qui bornent la map sans
 -- arrêter les balles. Chaque ligne du plan : forme, matière, centre, taille, puis la rotation si le volume est tourné.
 
+local Rythme = require(game:GetService("ReplicatedStorage").Atelier.Rythme)
+
 type Volume = { any }
 
 local FORMES = { B = Enum.PartType.Block, C = Enum.PartType.Cylinder, S = Enum.PartType.Ball } -- et R, une rampe
@@ -49,6 +51,7 @@ end
 
 function Murs.collisions(liste: { Volume }, parent: Instance)
 	for _, donnees in liste do
+		Rythme.souffler()
 		local part = volume(donnees)
 		part.Name = part.Material.Name
 		part.Parent = parent

@@ -5,7 +5,9 @@
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Contenus = require(script.Parent.Contenus)
 local Decodage = require(ReplicatedStorage.Atelier.Decodage)
+local Rythme = require(ReplicatedStorage.Atelier.Rythme)
 
 local PLANCHE = 1024 -- côté d'une planche de l'affichage
 
@@ -15,14 +17,11 @@ local function figer(nom: string, cote: number, points: buffer): Content
 	local image = AssetService:CreateEditableImage({ Size = Vector2.new(cote, cote) }) :: EditableImage?
 	assert(image, "plus de mémoire pour les images fabriquées")
 	image:WritePixelsBuffer(Vector2.zero, image.Size, points)
-	local resultat, contenu = AssetService:CreateDataModelContentAsync(Content.fromObject(image))
-	image:Destroy()
-	assert(resultat == Enum.CreateContentResult.Success, `{nom} : {resultat}`)
-	return contenu
+	return Contenus.figer(nom, image)
 end
 
 function Images.peindre(nom: string, texte: string): Content
-	local cote, points = Decodage.couleurs(Decodage.ouvrir(texte), task.wait)
+	local cote, points = Decodage.couleurs(Decodage.ouvrir(texte), Rythme.souffler)
 	return figer(nom, cote, points)
 end
 

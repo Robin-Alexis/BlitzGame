@@ -7,9 +7,11 @@
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Contenus = require(script.Parent.Contenus)
 local Decodage = require(ReplicatedStorage.Atelier.Decodage)
 local Matieres = require(script.Parent.Matieres)
 local Parallele = require(script.Parent.Parallele)
+local Rythme = require(ReplicatedStorage.Atelier.Rythme)
 
 -- Les autres matières sont mates : le plastique lisse de Roblox ferait briller les toits et l'herbe au soleil.
 local BRILLANTES = { Metal = true, Coque = true, Tole = true, Nuage = true }
@@ -28,8 +30,7 @@ type Maille = {
 local Pieces = {}
 
 -- Toutes les mailles d'un fichier.
-local function lire(texte: string): { Maille }
-	local b = Decodage.ouvrir(texte)
+local function lire(b: buffer): { Maille }
 	local u8, u16, i8, f32 = buffer.readu8, buffer.readu16, buffer.readi8, buffer.readf32
 	local liste: { Maille } = {}
 	local o = 1
@@ -38,6 +39,7 @@ local function lire(texte: string): { Maille }
 		return Vector3.new(f32(b, o - 12), f32(b, o - 8), f32(b, o - 4))
 	end
 	for _ = 1, u8(b, 0) do
+		Rythme.souffler()
 		local longueur = u8(b, o)
 		local matiere = buffer.readstring(b, o + 1, longueur)
 		o += 1 + longueur
@@ -90,6 +92,7 @@ local function lire(texte: string): { Maille }
 end
 
 local function maillage(maille: Maille): EditableMesh
+	Rythme.souffler()
 	local objet = AssetService:CreateEditableMesh()
 	local attributs = {
 		objet:BatchAdd(Enum.MeshAttribute.Vertex, maille.sommets),
@@ -101,6 +104,7 @@ local function maillage(maille: Maille): EditableMesh
 	local n = #indices // 3
 	local faces
 	for rang, identifiants in attributs do
+		Rythme.souffler()
 		local coins = table.create(n)
 		for i = 1, n do
 			coins[i] =
@@ -117,14 +121,7 @@ end
 
 -- La pièce finie, à sa place dans son modèle.
 local function fabriquer(maille: Maille): MeshPart
-	local objet = maillage(maille)
-	local resultat, contenu = AssetService:CreateDataModelContentAsync(Content.fromObject(objet))
-	objet:Destroy()
-	assert(resultat == Enum.CreateContentResult.Success, `{maille.matiere} : {resultat}`)
-	local neuve = AssetService:CreateMeshPartAsync(contenu, {
-		CollisionFidelity = Enum.CollisionFidelity.Box,
-		RenderFidelity = Enum.RenderFidelity.Precise,
-	})
+	local neuve = Contenus.piece(maille.matiere, maillage(maille))
 	neuve.Name = maille.matiere
 	neuve.Anchored = true
 	neuve.CanCollide, neuve.CanQuery, neuve.CanTouch = false, false, false -- les collisions sont à part
@@ -143,7 +140,8 @@ function Pieces.modele(nom: string, texte: string): Model
 	local modele = Instance.new("Model")
 	modele.Name = nom
 	modele.WorldPivot = CFrame.identity -- l'origine de Blender
-	Parallele.chacun(lire(texte), function(maille)
+	local donnees = Decodage.ouvrir(texte)
+	Parallele.chacun(lire(donnees), function(maille)
 		fabriquer(maille).Parent = modele
 	end)
 	return modele

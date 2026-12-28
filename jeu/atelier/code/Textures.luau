@@ -5,12 +5,14 @@
 local AssetService = game:GetService("AssetService")
 
 local Decodage = require(script.Parent.Decodage)
+local Rythme = require(script.Parent.Rythme)
 
 local Textures = {}
 
 local images: { [string]: { EditableImage } } = {} -- par nom et style
 
 local function peindre(cle: string, cote: number, points: buffer): Content
+	Rythme.souffler()
 	local image = AssetService:CreateEditableImage({ Size = Vector2.new(cote, cote) }) :: EditableImage?
 	assert(image, "plus de mémoire pour les images fabriquées")
 	table.insert(images[cle], image)
@@ -24,9 +26,8 @@ function Textures.fabriquer(nom: string, style: string): SurfaceAppearance?
 		return nil
 	end
 	local donnees = Decodage.ouvrir(texte)
-	local cote, points, suite = Decodage.couleurs(donnees, task.wait)
-	task.wait()
-	local autres = Decodage.donnees(donnees, suite, task.wait)
+	local cote, points, suite = Decodage.couleurs(donnees, Rythme.souffler)
+	local autres = Decodage.donnees(donnees, suite, Rythme.souffler)
 	local cle = nom .. "/" .. style
 	images[cle] = {}
 	local contenus: { [string]: Content } = {

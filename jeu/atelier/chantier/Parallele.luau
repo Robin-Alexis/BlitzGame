@@ -2,8 +2,9 @@
 -- Des travaux menés plusieurs à la fois : fabriquer une pièce, c'est surtout attendre le moteur. On peut s'arrêter en
 -- route, et reprendre plus tard au même endroit.
 
+local Rythme = require(game:GetService("ReplicatedStorage").Atelier.Rythme)
+
 local ENSEMBLE = 24 -- travaux en cours au plus
-local ELAN = 0.012 -- secondes par image passées à en commencer de nouveaux : le jeu tourne à côté
 
 type Travail = { nom: string, poids: number, faire: () -> () }
 
@@ -43,8 +44,7 @@ function Parallele.equipe(): Equipe
 				if utile and not utile() then
 					return false
 				end
-				local debut = os.clock()
-				while suivant <= #travaux and enCours < ENSEMBLE and os.clock() - debut < ELAN do
+				while suivant <= #travaux and enCours < ENSEMBLE and Rythme.libre() do
 					suivant += 1
 					commencer(travaux[suivant - 1])
 				end

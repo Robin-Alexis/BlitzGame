@@ -11,12 +11,13 @@ local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
 local Images = require(script.Parent.Images)
 local Maillages = require(script.Parent.Maillages)
 local Parallele = require(script.Parent.Parallele)
+local Rythme = require(ReplicatedStorage.Atelier.Rythme)
 local Textes = require(script.Parent.Textes)
 
 local Personnages = {}
 
 local function corps(texte: string): MeshPart
-	local donnees = Decodage.maillages(Decodage.ouvrir(texte))[1]
+	local donnees = Decodage.maillages(Decodage.ouvrir(texte), Rythme.souffler)[1]
 	local piece = Maillages.piece(donnees)
 	piece.Name = "Corps"
 	piece.Anchored = true

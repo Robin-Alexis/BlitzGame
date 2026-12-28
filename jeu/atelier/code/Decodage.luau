@@ -26,7 +26,7 @@ export type Donnees = {
 	relief: { cote: number, points: buffer }?, -- seulement pour les mains
 }
 
-local LIGNES_PAR_IMAGE = 256 -- de quoi ne jamais bloquer l'affichage
+local BANDE = 32 -- lignes d'image entre deux pauses
 
 local Decodage = {}
 
@@ -66,11 +66,15 @@ local function lirePeau(b: buffer, o: number, n: number): (Peau?, number)
 	return peau, o + 8 * n
 end
 
-function Decodage.maillages(b: buffer): { Maillage }
+-- « pause » est appelée avant chacun.
+function Decodage.maillages(b: buffer, pause: (() -> ())?): { Maillage }
 	local u8, u16, i8, f32 = buffer.readu8, buffer.readu16, buffer.readi8, buffer.readf32
 	local liste: { Maillage } = {}
 	local o = 1
 	for _ = 1, u8(b, 0) do
+		if pause then
+			pause()
+		end
 		local longueur = u8(b, o)
 		local nom = buffer.readstring(b, o + 1, longueur)
 		o += 1 + longueur
@@ -131,7 +135,7 @@ local function couleursExactes(b: buffer, cote: number, pause: (() -> ())?): (nu
 	local n = cote * cote
 	local points = buffer.create(n * 4)
 	for y = 0, cote - 1 do
-		if pause and y % LIGNES_PAR_IMAGE == LIGNES_PAR_IMAGE - 1 then
+		if pause and y % BANDE == BANDE - 1 then
 			pause()
 		end
 		local rouge, vert, bleu = 0, 0, 0
@@ -157,7 +161,7 @@ function Decodage.couleurs(b: buffer, pause: (() -> ())?): (number, buffer, numb
 	local points = buffer.create(cote * cote * 4)
 	local ligne = cote * 4
 	for by = 0, n - 1 do
-		if pause and by % 64 == 63 then
+		if pause and by % (BANDE // 4) == 0 then
 			pause()
 		end
 		for bx = 0, n - 1 do
@@ -196,7 +200,7 @@ local function relief(b: buffer, o: number, pause: (() -> ())?): { cote: number,
 	local points = buffer.create(n * 4)
 	o += 2
 	for y = 0, cote - 1 do
-		if pause and y % LIGNES_PAR_IMAGE == LIGNES_PAR_IMAGE - 1 then
+		if pause and y % BANDE == BANDE - 1 then
 			pause()
 		end
 		local px, py = 0, 0
@@ -215,12 +219,18 @@ function Decodage.donnees(b: buffer, o: number, pause: (() -> ())?): Donnees
 	local cote = buffer.readu16(b, o)
 	local n = cote * cote
 	local lueur = buffer.readu8(b, o + 2 + 2 * n) == 1
+	local function gris(debut: number): buffer
+		if pause then
+			pause()
+		end
+		return plan(b, debut, n)
+	end
 	local suite = o + 3 + (if lueur then 3 else 2) * n
 	return {
 		cote = cote,
-		rugosite = plan(b, o + 2, n),
-		metal = plan(b, o + 2 + n, n),
-		lueur = if lueur then plan(b, o + 3 + 2 * n, n) else nil,
+		rugosite = gris(o + 2),
+		metal = gris(o + 2 + n),
+		lueur = if lueur then gris(o + 3 + 2 * n) else nil,
 		relief = if buffer.readu8(b, suite) == 1 then relief(b, suite + 1, pause) else nil,
 	}
 end

@@ -9,6 +9,7 @@ local ArmesDuJeu = require(ReplicatedStorage.Partage.Configuration.Armes)
 local Decodage = require(ReplicatedStorage.Atelier.Decodage)
 local Maillages = require(script.Parent.Maillages)
 local Parallele = require(script.Parent.Parallele)
+local Rythme = require(ReplicatedStorage.Atelier.Rythme)
 local Textes = require(script.Parent.Textes)
 
 local MAINS = "Mains"
@@ -32,7 +33,7 @@ local function fabriquer(nom: string, donnees: string, parent: Instance)
 		cube.Anchored = true
 		cube.Parent = modele
 	end
-	Parallele.chacun(Decodage.maillages(Decodage.ouvrir(donnees)), function(morceau)
+	Parallele.chacun(Decodage.maillages(Decodage.ouvrir(donnees), Rythme.souffler), function(morceau)
 		local neuve = Maillages.piece(morceau)
 		neuve.Name = if nom == MAINS then morceau.nom else `{nom}__{morceau.nom}`
 		neuve.Anchored = true

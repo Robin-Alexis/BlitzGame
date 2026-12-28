@@ -4,7 +4,11 @@
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Contenus = require(script.Parent.Contenus)
 local Decodage = require(ReplicatedStorage.Atelier.Decodage)
+local Rythme = require(ReplicatedStorage.Atelier.Rythme)
+
+local PAQUET = 256 -- sommets attachés entre deux pauses
 
 local Maillages = {}
 
@@ -15,6 +19,9 @@ local function attacher(objet: EditableMesh, sommets: { number }, peau: Decodage
 		os[i] = objet:AddBone({ Name = un.nom, CFrame = un.place, Virtual = false })
 	end
 	for i, sommet in sommets do
+		if i % PAQUET == 0 then
+			Rythme.souffler()
+		end
 		local siens = table.create(4)
 		for k, rang in peau.rangs[i] do
 			siens[k] = os[rang]
@@ -25,6 +32,7 @@ local function attacher(objet: EditableMesh, sommets: { number }, peau: Decodage
 end
 
 local function maillage(donnees: Decodage.Maillage): EditableMesh
+	Rythme.souffler()
 	local objet = AssetService:CreateEditableMesh()
 	local sommets = objet:BatchAdd(Enum.MeshAttribute.Vertex, donnees.sommets)
 	local normales = objet:BatchAdd(Enum.MeshAttribute.Normal, donnees.normales)
@@ -38,7 +46,9 @@ local function maillage(donnees: Decodage.Maillage): EditableMesh
 		facesNormales[i] = { normales[a], normales[b], normales[c] }
 		facesImage[i] = { image[a], image[b], image[c] }
 	end
+	Rythme.souffler()
 	local identifiants = objet:BatchAdd(Enum.MeshAttribute.Face, faces)
+	Rythme.souffler()
 	objet:BatchSetFaceAttributes(identifiants, facesNormales)
 	objet:BatchSetFaceAttributes(identifiants, facesImage)
 	if donnees.peau then
@@ -47,16 +57,8 @@ local function maillage(donnees: Decodage.Maillage): EditableMesh
 	return objet
 end
 
--- Une fois figé, un maillage peut être envoyé aux joueurs et ne coûte plus rien à leur mémoire réservée.
 function Maillages.piece(donnees: Decodage.Maillage): MeshPart
-	local objet = maillage(donnees)
-	local resultat, contenu = AssetService:CreateDataModelContentAsync(Content.fromObject(objet))
-	objet:Destroy()
-	assert(resultat == Enum.CreateContentResult.Success, `{donnees.nom} : {resultat}`)
-	return AssetService:CreateMeshPartAsync(contenu, {
-		CollisionFidelity = Enum.CollisionFidelity.Box,
-		RenderFidelity = Enum.RenderFidelity.Precise,
-	})
+	return Contenus.piece(donnees.nom, maillage(donnees))
 end
 
 return Maillages

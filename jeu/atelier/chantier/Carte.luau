@@ -1,6 +1,7 @@
 --!strict
--- Une map entière, à partir des données de Blender : ses volumes d'abord, puis ses modèles, chacun posé partout où il va
--- dès qu'il est fini, et le dessin de sa mini-carte. On peut s'arrêter en route, et reprendre plus tard.
+-- Une map entière, à partir des données de Blender : ses volumes, ses modèles et le dessin de sa mini-carte. Tout se
+-- prépare à l'écart et se montre d'un coup, à la fin : tant que des pièces neuves arrivent à l'écran, le moteur fabrique
+-- cinq fois moins vite et le jeu saccade. On peut s'arrêter en route, et reprendre plus tard.
 
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -8,23 +9,26 @@ local Images = require(script.Parent.Images)
 local Murs = require(script.Parent.Murs)
 local Parallele = require(script.Parent.Parallele)
 local Pieces = require(script.Parent.Pieces)
+local Rythme = require(game:GetService("ReplicatedStorage").Atelier.Rythme)
 local Textes = require(script.Parent.Textes)
 
 type Pose = { any } -- nom, x, y, z, angle en degrés, et parfois échelle
 type Place = { ou: CFrame, echelle: number, parent: Instance, ombre: boolean }
 type Places = { [string]: { Place } } -- pour chaque modèle, partout où il va
+type Ouvrage = { equipe: Parallele.Equipe, montrer: () -> () }
 
 -- Ce qu'il faut remplir : ce que l'on parcourt, ce que le jeu anime lui-même, et la mini-carte (serveur/Cartes).
 export type Morceaux = { terrain: Instance, figurants: Instance, plan: Instance }
 
+local VOLUME = 20 -- le poids d'un volume, en caractères : voir Parallele
+
 local Carte = {}
 
-local equipes: { [string]: Parallele.Equipe } = {} -- une par map commencée
+local ouvrages: { [string]: Ouvrage } = {} -- un par map commencée
 
-local function rangement(nom: string, parent: Instance): Folder
+local function rangement(nom: string): Instance
 	local nouveau = Instance.new("Folder")
 	nouveau.Name = nom
-	nouveau.Parent = parent
 	return nouveau
 end
 
@@ -32,32 +36,31 @@ local function place(x: number, y: number, z: number, angle: number): CFrame
 	return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle), 0)
 end
 
-local function repartir(plan: any, morceaux: Morceaux): Places
+-- « ranges » : là où vont les bâtiments, les objets et les alentours.
+local function repartir(plan: any, ranges: { Instance }, figurants: Instance): Places
 	local places: Places = {}
 	local function noter(nom: string, ou: CFrame, echelle: number, parent: Instance, ombre: boolean)
 		places[nom] = places[nom] or {}
 		table.insert(places[nom], { ou = ou, echelle = echelle, parent = parent, ombre = ombre })
 	end
-	local batiments = rangement("Batiments", morceaux.terrain)
-	local objets = rangement("Objets", morceaux.terrain)
-	local alentours = rangement("Alentours", morceaux.terrain)
 	for _, pose: Pose in plan.batiments do
-		noter(pose[1], place(0, 0, 0, pose[2]), 1, batiments, true)
+		noter(pose[1], place(0, 0, 0, pose[2]), 1, ranges[1], true)
 	end
 	for _, pose: Pose in plan.poses do
-		noter(pose[1], place(pose[2], pose[3], pose[4], pose[5]), 1, objets, true)
+		noter(pose[1], place(pose[2], pose[3], pose[4], pose[5]), 1, ranges[2], true)
 	end
 	for _, pose: Pose in plan.alentours do -- trop loin pour que leur ombre se voie
-		noter(pose[1], place(pose[2], pose[3], pose[4], pose[5]), pose[6], alentours, false)
+		noter(pose[1], place(pose[2], pose[3], pose[4], pose[5]), pose[6], ranges[3], false)
 	end
 	for _, nom in plan.figurants do
-		noter(nom, CFrame.identity, 1, morceaux.figurants, true)
+		noter(nom, CFrame.identity, 1, figurants, true)
 	end
 	return places
 end
 
 local function poser(modele: Model, places: { Place })
 	for _, une in places do
+		Rythme.souffler()
 		local copie = modele:Clone()
 		if une.echelle ~= 1 then
 			copie:ScaleTo(une.echelle)
@@ -88,19 +91,22 @@ local function etaler(image: Content, cote: number, parent: Instance)
 	feuille.Parent = parent
 end
 
-local function ouvrir(nom: string, morceaux: Morceaux): Parallele.Equipe
+local function ouvrir(nom: string, morceaux: Morceaux): Ouvrage
 	local source = (ServerStorage :: any).DonneesCarte[nom]
 	local plan = require(source.Plan) :: any
-	-- D'abord ce sur quoi on marche
-	Murs.collisions(plan.collisions, rangement("Collisions", morceaux.terrain))
-	Murs.limites(plan.limites, rangement("Limites", morceaux.terrain))
-
 	local equipe = Parallele.equipe()
+	local collisions, limites = rangement("Collisions"), rangement("Limites")
+	equipe.ajouter("volumes", #plan.collisions * VOLUME, function()
+		Murs.collisions(plan.collisions, collisions)
+		Murs.limites(plan.limites, limites)
+	end)
 	local dessin = assert(Textes.lire(source.Dessin, "Plan"), `{nom} n'a pas de mini-carte`)
 	equipe.ajouter("mini-carte", #dessin, function()
 		etaler(Images.peindre("Plan", dessin), plan.cote, morceaux.plan)
 	end)
-	local places = repartir(plan, morceaux)
+	local ranges: { Instance } = { rangement("Batiments"), rangement("Objets"), rangement("Alentours") }
+	local coulisses = rangement("Figurants")
+	local places = repartir(plan, ranges, coulisses)
 	local textes = Textes.tous(source.Modeles)
 	local noms = {}
 	for modele in places do
@@ -116,18 +122,32 @@ local function ouvrir(nom: string, morceaux: Morceaux): Parallele.Equipe
 			poser(Pieces.modele(modele, textes[modele]), places[modele])
 		end)
 	end
-	return equipe
+	return {
+		equipe = equipe,
+		montrer = function()
+			for _, range in { collisions, limites, table.unpack(ranges) } :: { Instance } do
+				range.Parent = morceaux.terrain
+			end
+			for _, figurant in coulisses:GetChildren() do
+				figurant.Parent = morceaux.figurants
+			end
+		end,
+	}
 end
 
 -- Fabrique ce qui manque encore à cette map, tant que « utile » rend vrai ; rend vrai quand elle est entière. « avancer »
 -- reçoit la part déjà faite, de 0 à 1.
 function Carte.fabriquer(nom: string, morceaux: Morceaux, avancer: (number) -> (), utile: () -> boolean): boolean
-	local equipe = equipes[nom]
-	if equipe == nil then
-		equipe = ouvrir(nom, morceaux)
-		equipes[nom] = equipe
+	local ouvrage = ouvrages[nom]
+	if ouvrage == nil then
+		ouvrage = ouvrir(nom, morceaux)
+		ouvrages[nom] = ouvrage
 	end
-	return equipe.mener(avancer, utile)
+	if not ouvrage.equipe.mener(avancer, utile) then
+		return false
+	end
+	ouvrage.montrer()
+	return true
 end
 
 return Carte
