@@ -10,6 +10,7 @@ from carte_textures import bruit, hexa
 
 S = 3  # dessin trois fois plus grand, puis réduit
 BLEU, BLEU2, ROUGE, ROUGE2, CREME, ENCRE, OR = '2E7BFF', '163A8C', 'F03A45', '8A1830', 'FFF1D0', '2B2A3A', 'FFC53D'
+FANION = '2C74EA'   # le bleu des Bleus, un peu moins vif : en route vers les joueurs, Roblox abîme les bords entre deux couleurs au même bleu à fond
 POLICES, IMAGES, PRIS = {}, {}, {}
 rgb = lambda c: tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
 
@@ -76,7 +77,7 @@ def enseignes():
     bandeau('stand', 'STAND DE TIR', 368, 80, 'B5402F')
     for nom, txt, fond, l in (('d10', '10 m', BLEU2, 144), ('d25', '25 m', BLEU2, 144), ('d50', '50 m', BLEU2, 144), ('d100', '100 m', BLEU2, 144), ('pique', 'ÇA PIQUE !', ROUGE2, 144), ('retour', 'RETOUR AU PORT', BLEU2, 208)): t = Toile(l, 56, fond); t.rect(3, 3, l - 3, 53, None, 5, CREME, 2.5); t.texte(l / 2, 31, txt, 34, CREME, large=l - 24); t.ranger(nom, 'Enseignes')
     t = Toile(128, 128, CREME); [t.rond(64, 64, r, c) for r, c in ((64, 'D9483B'), (50, CREME), (36, 'D9483B'), (22, CREME), (10, 'D9483B'))]; t.ranger('cible', 'Affiches', .9)
-    for nom, fond, clair, dessin in (('fanion_bleu', BLEU, '6CC4FF', ancre), ('fanion_rouge', ROUGE, 'FF9A78', lambda t, x, y, r, c: rouage(t, x, y, r * .95, c, ROUGE))):
+    for nom, fond, clair, dessin in (('fanion_bleu', FANION, '6CC4FF', ancre), ('fanion_rouge', ROUGE, 'FF9A78', lambda t, x, y, r, c: rouage(t, x, y, r * .95, c, ROUGE))):
         t = Toile(192, 320, fond); t.rect(0, 0, 192, 30, CREME); t.rect(0, 40, 192, 48, CREME); t.rond(96, 158, 78, clair); t.rond(96, 158, 70, fond); dessin(t, 96, 160, 54, CREME); t.rect(0, 268, 192, 276, CREME); t.rect(0, 286, 192, 320, CREME); t.ranger(nom, 'Enseignes', .5)
     for nom, fond, sombre, dessin in (('rosace_bleue', '3C78C8', '244E92', lambda t, x, y, r: ancre(t, x, y, r, 'F2E2BC')), ('rosace_rouge', 'C9524A', '8E2F33', lambda t, x, y, r: rouage(t, x, y, r, 'F2E2BC', 'C9524A'))):
         t = Toile(256, 256, 'D9C49A'); t.rond(128, 128, 125, sombre); t.rond(128, 128, 117, 'F2E2BC'); t.rond(128, 128, 107, fond)

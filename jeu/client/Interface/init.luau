@@ -226,7 +226,7 @@ local function avancerButs(suivi: Suivi.Suivi?, manche: Manche.Etat, echelle: nu
 	end
 	Carte.avancer(poses)
 	Rangee.avancer(tous)
-	Reperes.avancer(if suivi then poses else {}, echelle)
+	Reperes.avancer(if suivi then poses else {}, echelle, dt)
 	Consigne.avancer(suivi, manche, tous, dt)
 	Presentation.avancer(manche, suivi ~= nil and not ailleurs, dt)
 end
