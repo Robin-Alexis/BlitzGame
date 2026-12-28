@@ -21,6 +21,8 @@ local Machine = require(ReplicatedStorage.Simulation.Machine)
 local Manche = require(ReplicatedStorage.Partage.Manche)
 local Objectifs = require(ReplicatedStorage.Partage.Objectifs)
 local Postes = require(ReplicatedStorage.Partage.Postes)
+local Regards = require(ReplicatedStorage.Partage.Regards)
+local Silhouettes = require(script.Parent.Silhouettes)
 local StandDeTir = require(script.Parent.StandDeTir)
 
 local Joueurs = {}
@@ -50,6 +52,7 @@ function Joueurs.equiper(joueur: Player, racine: BasePart)
 	racine:SetAttribute(Attributs.ENVOL_DEBUT, 0)
 	racine:SetAttribute(Attributs.ENVOL_FIN, 0)
 	racine:SetAttribute(Attributs.ENVOL_BUT, Vector3.zero)
+	Regards.ecrire(racine, racine.CFrame.LookVector)
 	Atouts.preparer(racine)
 	Etat.ecrire(racine, Machine.neuf(equipement.principale, time()), equipement.principale)
 end
@@ -70,19 +73,6 @@ function Joueurs.avancer()
 			end
 			Atouts.charger(racine, Objectifs.porte(joueur))
 		end
-	end
-end
-
--- Les chapeaux et les cheveux n'arrêtent pas les balles.
-local function preparerCorps(personnage: Model)
-	local function traverser(objet: Instance)
-		if objet:IsA("BasePart") and objet:FindFirstAncestorOfClass("Accessory") then
-			objet.CanQuery = false
-		end
-	end
-	personnage.DescendantAdded:Connect(traverser)
-	for _, objet in personnage:GetDescendants() do
-		traverser(objet)
 	end
 end
 
@@ -120,8 +110,9 @@ end
 
 function Joueurs.demarrer()
 	local function accueillir(joueur: Player)
+		joueur.CanLoadCharacterAppearance = false -- on joue avec les personnages du jeu, pas avec son avatar
 		joueur.CharacterAdded:Connect(function(personnage: Model)
-			preparerCorps(personnage)
+			Silhouettes.preparer(joueur, personnage)
 			Groupes.ranger(personnage, if joueur.Team and not Manche.solo() then joueur.Team.Name else nil)
 			surveillerChute(joueur, personnage)
 		end)

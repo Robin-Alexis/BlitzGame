@@ -15,6 +15,7 @@ local Coups = require(script.Parent.Coups)
 local Douilles = require(script.Douilles)
 local Eclairs = require(script.Eclairs)
 local Explosions = require(script.Explosions)
+local Figures = require(script.Parent.Figures)
 local Formes = require(script.Formes)
 local Impacts = require(script.Impacts)
 local Nuages = require(script.Nuages)
@@ -28,6 +29,7 @@ local Visee = require(script.Parent.Visee)
 local Vue = require(script.Parent.Vue)
 
 local ECLAIR_EN_VISEE = 0.5 -- on garde sa cible à l'œil pendant une rafale
+local ECLAIR_DES_AUTRES = 0.6 -- leurs armes sont à la taille de leurs mains
 local FOUDRE_EN_LUNETTE = 0.3 -- finesse des éclairs
 local IMPACTS_SONORES = 2 -- par coup : une gerbe de plombs ne doit pas faire dix fois le même bruit
 
@@ -35,13 +37,13 @@ local Effets = {}
 
 local detente = false -- état de la détente à l'image d'avant
 
--- D'où semble partir le tir : la bouche de l'arme à l'écran, celle d'une mitrailleuse sur pied, ou l'avant du corps pour
--- les autres joueurs. Dans la lunette, l'arme est cachée : le tir vient du bas de l'image.
+-- D'où semble partir le tir : la bouche de l'arme qu'on voit, la sienne ou celle d'un autre joueur, ou celle d'une
+-- mitrailleuse sur pied. Dans la lunette, l'arme est cachée : le tir vient du bas de l'image.
 local function depart(coup: Coups.Coup): Vector3
 	if coup.moi and Visee.lunette() then
 		return coup.origine + coup.direction * 8 - Vector3.new(0, 1.5, 0)
 	end
-	local bouche = if coup.moi then Vue.bouche(coup.arme) else nil
+	local bouche = if coup.moi then Vue.bouche(coup.arme) else Figures.bouche(coup.racine)
 	if bouche then
 		return bouche.Position
 	elseif coup.arme.id == Armes.SUR_PIED then
@@ -60,8 +62,8 @@ local function eclairer(coup: Coups.Coup)
 	else
 		local place = CFrame.lookAlong(depart(coup), coup.direction)
 		Eclairs.lancer(function()
-			return place
-		end, 1, arme.feu, arme.effet)
+			return Figures.bouche(coup.racine) or place
+		end, ECLAIR_DES_AUTRES, arme.feu, arme.effet)
 	end
 end
 

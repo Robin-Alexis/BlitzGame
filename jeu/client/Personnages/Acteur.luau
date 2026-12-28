@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Allure = require(script.Parent.Allure)
 local Animation = require(ReplicatedStorage.Partage.Animation)
+local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
 local Bras = require(script.Parent.Bras)
 local Courbes = require(script.Parent.Courbes)
 local EnMain = require(script.Parent.EnMain)
@@ -24,6 +25,7 @@ export type Consigne = {
 	clip: Animation.Clip?, -- un geste de la première personne que ses mains rejouent (recharge, coup de crosse…)
 	image: number?,
 	socle: boolean?, -- posé sur un plateau qui tourne : ses pieds ne se replacent pas
+	fixe: CFrame?, -- la mitrailleuse sur pied qu'il sert, dans le monde
 }
 
 export type Acteur = {
@@ -43,6 +45,8 @@ export type Acteur = {
 	geste: Pose.Pose, -- ce que font l'arme et les mains pendant un geste
 	recul: Courbes.Ressort,
 	secousse: Courbes.Ressort,
+	voile: number, -- 0 : on le voit bien ; 1 : il a disparu
+	sert: boolean, -- il a les mains sur une mitrailleuse sur pied
 }
 
 local HAUTEUR = 3 -- du sol au centre de la racine d'un joueur : voir Partage.Corps
@@ -78,6 +82,8 @@ function Acteur.neuf(classe: string, equipe: string, parent: Instance): Acteur?
 		geste = Pose.neuve(),
 		recul = Courbes.ressort(),
 		secousse = Courbes.ressort(),
+		voile = 0,
+		sert = false,
 	}
 end
 
@@ -99,10 +105,27 @@ function Acteur.armer(acteur: Acteur, id: string, style: string)
 			EnMain.detruire(ancienne)
 		end
 		acteur.arme = neuve
+		EnMain.voiler(neuve, acteur.voile)
 		if ancienne == nil or ancienne.id ~= id then
 			acteur.tenue = nil
 		end
 	end
+end
+
+-- Lui et son arme, de 0, bien visibles, à 1, disparus.
+function Acteur.voiler(acteur: Acteur, voile: number)
+	if acteur.voile ~= voile then
+		acteur.voile = voile
+		acteur.peau.piece.Transparency = voile
+		if acteur.arme then
+			EnMain.voiler(acteur.arme, voile)
+		end
+	end
+end
+
+-- Bout de son canon, dans le monde.
+function Acteur.bouche(acteur: Acteur): CFrame?
+	return if acteur.arme then EnMain.bouche(acteur.arme) else nil
 end
 
 -- Il vient de tirer. « force » : 1 pour un fusil ordinaire.
@@ -216,6 +239,23 @@ local function tenir(acteur: Acteur, arme: EnMain.EnMain, place: CFrame, pose: P
 	end
 end
 
+-- Ses deux mains sur les poignées d'une mitrailleuse sur pied, placée dans le repère du corps.
+local function servir(acteur: Acteur, fixe: CFrame, dt: number)
+	local squelette, corps = acteur.squelette, acteur.corps
+	local prises = EnMain.repos(Armes.SUR_PIED)
+	local mainD, mainG = fixe * prises.droite.place, fixe * prises.gauche.place
+	if not acteur.sert then
+		acteur.sert, acteur.tenue = true, nil
+		acteur.droite = Bras.chercher(squelette, squelette.brasD, corps.UpperTorso, mainD)
+		acteur.gauche = Bras.chercher(squelette, squelette.brasG, corps.UpperTorso, mainG)
+	end
+	Bras.guider(squelette, squelette.brasD, corps, mainD, acteur.droite, dt)
+	Bras.guider(squelette, squelette.brasG, corps, mainG, acteur.gauche, dt)
+	if acteur.arme then
+		EnMain.cacher(acteur.arme)
+	end
+end
+
 function Acteur.avancer(acteur: Acteur, consigne: Consigne, dt: number)
 	local squelette, corps, allure = acteur.squelette, acteur.corps, acteur.allure
 	local arme = acteur.arme
@@ -232,7 +272,10 @@ function Acteur.avancer(acteur: Acteur, consigne: Consigne, dt: number)
 	end
 	Allure.jambes(allure, squelette, corps, acteur.tronc, racine, consigne.socle == true, dt)
 
-	if arme then
+	if consigne.fixe then
+		servir(acteur, racine:ToObjectSpace(consigne.fixe), dt)
+	elseif arme then
+		acteur.sert = false
 		local prise = acteur.tenue == nil
 		local pose, mouvement = gesticuler(acteur, arme, consigne)
 		local place = placerArme(acteur, arme, consigne, dt) * mouvement
@@ -241,6 +284,35 @@ function Acteur.avancer(acteur: Acteur, consigne: Consigne, dt: number)
 	else
 		Bras.libre(squelette.brasD, corps, 6, 9, 22, 20)
 		balancer(acteur)
+	end
+	Peau.poser(acteur.peau, racine, corps)
+end
+
+-- Où vont ses chevilles quand il est étendu : de côté, au-dessus du sol et en arrière
+local ETENDU = { [1] = Vector3.new(0.46, 0.42, -0.2), [-1] = Vector3.new(-0.5, 0.06, 0.04) }
+
+-- Il s'écroule : « racine » bascule avec lui, « part » va de 0, debout, à 1, étendu. Ses mains ont tout lâché.
+function Acteur.tomber(acteur: Acteur, racine: CFrame, part: number, dt: number)
+	local squelette, corps, tronc = acteur.squelette, acteur.corps, acteur.tronc
+	local e = squelette.echelle
+	racine *= CFrame.new(0, -HAUTEUR - squelette.sol, 0)
+	rejoindre(acteur, "Chute", dt)
+	Allure.tronc(acteur.allure, squelette, corps, tronc, Vector2.zero, 1 - part)
+	for _, membre in { squelette.jambeD, squelette.jambeG } do
+		local signe = membre.signe
+		local debout, bas = if signe > 0 then tronc.piedD else tronc.piedG, Vector3.yAxis * membre.bout.Y
+		local cheville = Vector3.new(debout.X, 0, debout.Y):Lerp(ETENDU[signe], part) * e + bas
+		local pied = CFrame.Angles(0, math.rad(debout.Z), 0) * CFrame.Angles(math.rad(-24) * part, 0, 0)
+		Membres.jambe(corps, membre, cheville, pied, Vector3.new(0.45 * signe, 0.1, -1))
+	end
+	-- Les bras s'ouvrent, depuis là où ils étaient
+	local libre, lache = acteur.libre, Courbes.part(8, dt)
+	for _, membre in { squelette.brasD, squelette.brasG } do
+		local os = membre.os
+		local a, b, c = corps[os[1]], corps[os[2]], corps[os[3]]
+		Bras.libre(membre, corps, libre[1], libre[2] - 14 * membre.signe, libre[3], libre[4])
+		corps[os[1]], corps[os[2]], corps[os[3]] =
+			a:Lerp(corps[os[1]], lache), b:Lerp(corps[os[2]], lache), c:Lerp(corps[os[3]], lache)
 	end
 	Peau.poser(acteur.peau, racine, corps)
 end

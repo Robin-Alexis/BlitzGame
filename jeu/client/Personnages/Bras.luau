@@ -175,6 +175,9 @@ function Bras.tenir(
 	suivre(squelette, membre, corps, Bras.main(squelette, membre, corps.UpperTorso, arme, prise), souvenir, dt)
 end
 
+-- Mène une main à un endroit précis, dans le repère du corps.
+Bras.guider = suivre
+
 -- Un bras qui ne tient rien : levé vers l'avant, écarté du corps, plié au coude et tourné sur lui-même (degrés).
 function Bras.libre(membre: Membre, corps: Squelette.Corps, leve: number, ecarte: number, pli: number, tourne: number)
 	local signe = membre.signe

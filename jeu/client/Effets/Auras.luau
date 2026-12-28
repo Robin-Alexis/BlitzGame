@@ -10,6 +10,7 @@ local Bruitages = require(script.Parent.Bruitages)
 local Camp = require(script.Parent.Parent.Camp)
 local Corps = require(ReplicatedStorage.Partage.Corps)
 local Couches = require(script.Parent.Couches)
+local Figures = require(script.Parent.Parent.Figures)
 local Teintes = require(script.Parent.Parent.Teintes)
 
 local PLEINE = 0.72 -- transparence d'une silhouette
@@ -109,7 +110,7 @@ function Auras.avancer(dt: number)
 			local couleur, partout = silhouette(joueur, racine, lynx)
 			aura.contour.Enabled = couleur ~= nil
 			if couleur then
-				aura.contour.Adornee = joueur.Character
+				aura.contour.Adornee = Figures.modele(racine)
 				aura.contour.FillColor, aura.contour.OutlineColor = couleur, couleur
 				aura.contour.DepthMode = if partout
 					then Enum.HighlightDepthMode.AlwaysOnTop

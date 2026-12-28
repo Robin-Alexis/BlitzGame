@@ -1,6 +1,6 @@
 --!strict
 -- Point d'entrée du côté joueur. Une seule boucle, toujours dans le même ordre : lire l'état, bouger la caméra,
--- placer l'arme, puis dessiner les effets et l'interface.
+-- placer l'arme et les autres joueurs, puis dessiner les effets et l'interface.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +17,7 @@ local Commandes = require(script.Parent.Commandes)
 local Coups = require(script.Parent.Coups)
 local Decor = require(script.Parent.Decor)
 local Effets = require(script.Parent.Effets)
+local Figures = require(script.Parent.Figures)
 local Hangar = require(script.Parent.Hangar)
 local Horloge = require(script.Parent.Horloge)
 local Interface = require(script.Parent.Interface)
@@ -59,7 +60,9 @@ RunService:BindToRenderStep("Affichage", Enum.RenderPriority.Camera.Value + 1, f
 		Visite.avancer(dt)
 	end
 	Vue.avancer(if auxMenus then nil else suivi, dt)
-	Effets.avancer(suivi, Coups.nouveaux(), dt)
+	local coups = Coups.nouveaux()
+	Figures.avancer(coups, dt)
+	Effets.avancer(suivi, coups, dt)
 	Decor.avancer(dt)
 	Regard.avancer(suivi)
 	Interface.avancer(suivi, dt)

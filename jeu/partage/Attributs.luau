@@ -30,6 +30,7 @@ return table.freeze({
 	ENVOL_FIN = "Ef",
 	ENVOL_BUT = "Eb",
 	POSTE = "S", -- la mitrailleuse sur pied que tient le joueur : voir Partage.Postes
+	HAUTEUR = "H", -- à quelle hauteur il regarde : voir Partage.Regards
 	-- Objet trouvé et pouvoir : voir Simulation.Atouts
 	SAC = "O", -- l'objet qu'il porte et trois petites choses, en un seul nombre
 	RESTE = "Or", -- ce qu'il reste de l'objet : des grenades, des secondes de vol, ou l'heure où son effet s'arrête

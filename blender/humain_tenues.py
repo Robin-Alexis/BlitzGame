@@ -8,7 +8,7 @@ COMMUN = {
     'acier': '475A50', 'eclat': 'C3D0C0', 'metal': 'A9B3B4', 'boucle': 'A9B3B4', 'laiton': 'D2A040', 'cuivre': 'B5683C', 'verre': '8FB3B8', 'ambre': 'F2B23C',
     'cuir': '65321D', 'cuir_noir': '46281B', 'doublure': '4A2F1F', 'botte': '62351F', 'lacet': '33231A', 'gomme': '2E2620', 'bois': 'BC7F42', 'noir': '26292E', 'tuyau': '2B2F36',
     'toile': 'A79C63', 'toile_noire': '7C7343', 'coyote': '9A7F55', 'coyote_noir': '6E5838', 'olive': '676B48', 'olive_noir': '474B34', 'terre': '6B5136', 'sable': 'A8966A', 'nuit': '33363B',
-    'kaki': '978250', 'guetre': 'C9B783', 'fil': 'EAD9A6', 'sac': '9C8D4E', 'laine': '4C5140', 'laine_noire': '38465A', 'grenade': '4E5B3C', 'radio': '3C4640', 'blanc': 'EFEADC'}
+    'kaki': '978250', 'guetre': '7D7A4B', 'fil': 'EAD9A6', 'sac': '9C8D4E', 'laine': '4C5140', 'laine_noire': '38465A', 'grenade': '4E5B3C', 'radio': '3C4640', 'blanc': 'EFEADC'}
 BLEU = {'equipe': '2F7DE8', 'veste': '3C679F', 'veste_noire': '2A4870', 'veste_claire': '6E93BE', 'foulard': '1C62D2', 'gilet': '2F5FA8', 'gilet_noir': '21447C', 'bandana': '2566D2'}
 ROUGE = {'equipe': 'DE352E', 'veste': 'A03E2E', 'veste_noire': '702A20', 'veste_claire': 'C2715A', 'foulard': 'D3222A', 'gilet': 'A8322B', 'gilet_noir': '78231E', 'bandana': 'CF2A2A'}
 

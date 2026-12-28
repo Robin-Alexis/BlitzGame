@@ -22,13 +22,14 @@ export type Groupe = {
 }
 
 -- L'ordre compte : on sait d'abord si le joueur tient une mitrailleuse sur pied ; le combat décide s'il court ou s'il vise,
--- le déplacement applique, ses atouts l'aident, un tremplin l'emporte.
+-- le déplacement applique, ses atouts l'aident, un tremplin l'emporte ; et l'on note où il regarde.
 local GROUPES: { Groupe } = {
 	require(script.Postes) :: any,
 	require(script.Combat) :: any,
 	require(script.Deplacement) :: any,
 	require(script.Atouts) :: any,
 	require(script.Tremplins) :: any,
+	require(script.Regards) :: any,
 	require(script.Cibles) :: any,
 }
 

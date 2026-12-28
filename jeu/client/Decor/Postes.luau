@@ -7,15 +7,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
-local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
 local Figurants = require(ReplicatedStorage.Partage.Figurants)
-local Horloge = require(script.Parent.Parent.Horloge)
 local Partage = require(ReplicatedStorage.Partage.Postes)
+local Regards = require(ReplicatedStorage.Partage.Regards)
 local Vue = require(script.Parent.Parent.Vue)
 
 local VIVACITE = 16 -- de l'arme quand elle rejoint le regard d'un tireur
-local MEMOIRE = 2 -- secondes : passé ce temps, le dernier tir ne dit plus à quelle hauteur il regarde
 local AILLEURS = CFrame.new(0, 10000, 0)
 
 type Mitrailleuse = { rang: number, modele: Model, hauteur: number, cap: number }
@@ -47,18 +45,13 @@ local function tireurs(): { [number]: Player }
 	return liste
 end
 
--- Vers où regarde un tireur. D'un autre joueur, on connaît le cap de son corps et la direction de son dernier tir.
+-- Vers où regarde un tireur : sa hauteur, puis son cap.
 local function regard(joueur: Player): (number, number)
 	if joueur == Players.LocalPlayer then
 		return Partage.angles(workspace.CurrentCamera.CFrame.LookVector)
 	end
 	local racine = (joueur.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
-	local hauteur, cap = 0, select(2, Partage.angles(racine.CFrame.LookVector))
-	local heure, direction = racine:GetAttribute(Attributs.TIR_HEURE), racine:GetAttribute(Attributs.TIR_DIRECTION)
-	if type(heure) == "number" and Horloge.lire() - heure < MEMOIRE and typeof(direction) == "Vector3" then
-		hauteur = Partage.angles(direction)
-	end
-	return hauteur, cap
+	return Regards.lire(racine), select(2, Partage.angles(racine.CFrame.LookVector))
 end
 
 local function suivre(arme: Mitrailleuse, joueur: Player, part: number)

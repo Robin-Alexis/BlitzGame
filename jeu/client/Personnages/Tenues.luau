@@ -4,8 +4,9 @@
 
 local Squelette = require(script.Parent.Squelette)
 
--- « Repos » : debout, tranquille ; « Prete » : l'arme devant soi, en combat ; « Visee » : en joue ; « Course » : il sprinte.
-export type Posture = "Repos" | "Prete" | "Visee" | "Course"
+-- « Repos » : debout, tranquille ; « Prete » : l'arme devant soi, en combat ; « Visee » : en joue ; « Course » : il sprinte ;
+-- « Chute » : il s'écroule, l'arme lui a échappé.
+export type Posture = "Repos" | "Prete" | "Visee" | "Course" | "Chute"
 
 -- Tout en degrés et en studs, dans le repère du corps. « bassin » : de combien il se déplace ; les trois tours : tangage (vers
 -- l'arrière), lacet (vers sa gauche) et roulis ; pieds : de côté, en arrière, et vers où ils pointent.
@@ -63,6 +64,14 @@ Tenues.TRONCS = {
 		tourTete = v(2, 0, 0),
 		piedD = v(0.3, 0.3, -10),
 		piedG = v(-0.3, -0.3, 10),
+	},
+	Chute = {
+		bassin = v(0, -0.32, 0.12),
+		tourBassin = v(8, -6, 3),
+		tourBuste = v(9, -12, 5),
+		tourTete = v(12, 16, 6),
+		piedD = v(0.44, 0.1, -30),
+		piedG = v(-0.42, -0.1, 24),
 	},
 } :: { [string]: Tronc }
 
@@ -145,6 +154,7 @@ Tenues.LIBRES = {
 	Prete = { 18, 11, 62, 34 },
 	Visee = { 26, 12, 74, 40 },
 	Course = { 6, 9, 86, 14 },
+	Chute = { -6, 62, 48, -80 },
 } :: { [string]: Libre }
 
 local function degres(tour: Vector3, regard: Vector2): CFrame

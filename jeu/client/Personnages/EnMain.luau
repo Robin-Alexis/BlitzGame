@@ -20,6 +20,8 @@ export type EnMain = {
 	morceaux: { Morceau },
 	parts: { BasePart },
 	places: { CFrame },
+	voiles: { number }, -- transparence de chaque pièce quand on voit bien l'arme
+	place: CFrame, -- du monde à l'arme, à la dernière pose
 }
 
 local AILLEURS = CFrame.new(0, 10000, 0) -- pour les pièces cachées
@@ -45,7 +47,7 @@ function EnMain.neuve(id: string, style: string, echelle: number, parent: Instan
 	if modele == nil then
 		return nil
 	end
-	local morceaux: { Morceau }, parts: { BasePart } = {}, {}
+	local morceaux: { Morceau }, parts: { BasePart }, voiles: { number } = {}, {}, {}
 	for nom, piece in modele do
 		local part = piece.part:Clone()
 		part.Size = piece.taille * echelle
@@ -54,6 +56,7 @@ function EnMain.neuve(id: string, style: string, echelle: number, parent: Instan
 		part.Parent = parent
 		table.insert(morceaux, { nom = nom, part = part, decalage = piece.decalage })
 		table.insert(parts, part)
+		table.insert(voiles, part.Transparency)
 	end
 	return {
 		id = id,
@@ -64,11 +67,14 @@ function EnMain.neuve(id: string, style: string, echelle: number, parent: Instan
 		morceaux = morceaux,
 		parts = parts,
 		places = table.create(#parts),
+		voiles = voiles,
+		place = AILLEURS,
 	}
 end
 
 -- « place » : du monde à l'arme ; « pose » : ce que font ses pièces.
 function EnMain.poser(arme: EnMain, place: CFrame, pose: Pose.Pose)
+	arme.place = place
 	for i, morceau in arme.morceaux do
 		if pose.visibles[morceau.nom] then
 			local relatif = pose.pieces[morceau.nom] * morceau.decalage
@@ -78,6 +84,28 @@ function EnMain.poser(arme: EnMain, place: CFrame, pose: Pose.Pose)
 		end
 	end
 	workspace:BulkMoveTo(arme.parts, arme.places, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- Il a les mains prises ailleurs : on ne la voit plus.
+function EnMain.cacher(arme: EnMain)
+	if arme.place ~= AILLEURS then
+		arme.place = AILLEURS
+		for _, part in arme.parts do
+			part.CFrame = AILLEURS
+		end
+	end
+end
+
+-- De 0, bien visible, à 1, disparue.
+function EnMain.voiler(arme: EnMain, voile: number)
+	for i, part in arme.parts do
+		part.Transparency = arme.voiles[i] + (1 - arme.voiles[i]) * voile
+	end
+end
+
+-- Bout du canon, dans le monde.
+function EnMain.bouche(arme: EnMain): CFrame?
+	return if arme.place ~= AILLEURS then arme.place * CFrame.new(arme.donnees.bouche * arme.echelle) else nil
 end
 
 function EnMain.detruire(arme: EnMain)
