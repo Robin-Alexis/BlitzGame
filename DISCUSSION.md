@@ -25,7 +25,7 @@ Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbx
 | Fort-Fracas et Port-Boulon | en grand : 35 secondes d'une base à l'autre en marchant, 25 en courant, au lieu de 13 |
 | Stand de tir | neuf mannequins, toutes les armes à essayer |
 | Sons | refaits après un premier rejet ; mesurés, jamais écoutés ; avis pas connu |
-| Tests | 123 sur 123 à Fort-Fracas ; à Port-Boulon, 113 sur 113 avant les sept corrections, à repasser (115 attendus) ; partie essayée avec deux joueurs |
+| Tests | 123 sur 123 à Fort-Fracas, 115 sur 115 à Port-Boulon ; partie essayée avec deux joueurs, avant les sept corrections |
 
 ### Sept défauts corrigés le 28 décembre au matin
 
@@ -56,8 +56,8 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 ## Ce qu'il reste à faire
 
 1. **Son avis** sur tout ce qui est au-dessus, et sur les sons, les snipers, les logos des équipes, le logo « Pagaille », les maps en grand.
-2. **Mettre le jeu en ligne, en privé**, pour jouer avec ses potes. C'est lui qui clique ; les étapes sont dans `LISEZMOI.md`, « Jouer en ligne avec des amis ».
-   - **À lui demander d'abord : son compte Roblox est-il vérifié avec une pièce d'identité ?** Sans ça, Roblox interdit au jeu de fabriquer ses modèles en ligne.
+2. **Tester à deux avec son pote développeur, sans rendre le jeu public** : sa demande du 28 décembre. C'est lui qui clique ; les étapes sont dans `LISEZMOI.md`, « Tester à deux avec un ami, sans rendre le jeu public ». Pour jouer ensuite avec plus de monde : « Jouer en ligne avec des amis ».
+   - **À lui demander d'abord : son compte Roblox est-il vérifié avec une pièce d'identité, ou celui de son pote ?** Sans ça, Roblox interdit au jeu de fabriquer ses modèles en ligne. Celui qui l'est peut être le propriétaire du jeu. Pour un essai à deux depuis Studio (Team Test), Roblox ne dit pas clairement si la règle s'applique : compter que oui.
    - Si ce n'est pas possible : envoyer une fois pour toutes les modèles sur Roblox. C'est plus rapide à charger, mais définitif : **avec son accord seulement**. Le script reste à écrire.
    - Une fois en ligne, vérifier que la fabrication marche, le temps d'attente, et que la progression s'enregistre. Dans Studio, rien n'est gardé.
 3. **Jamais essayé** : plus de deux joueurs, une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Sur un iPhone simulé, l'affichage en partie et la pause tiennent à l'écran ; les autres menus n'y ont pas été regardés.

@@ -55,12 +55,35 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 60)
 ```
 
+### Tester à deux avec un ami, sans rendre le jeu public
+
+Chacun dans son Roblox Studio, sur un jeu que vous deux seuls pouvez ouvrir. Personne ne l'a encore essayé ; lu dans la [documentation de Roblox](https://create.roblox.com/docs/projects/collaboration) le 28 décembre 2026.
+
+Avant :
+
+- vous êtes amis sur Roblox, et vous avez tous les deux [fait vérifier votre âge](https://create.roblox.com/docs/projects/collaboration) ; Roblox ne laisse travailler ensemble que des âges proches ;
+- le propriétaire du jeu a en plus vérifié son identité avec une pièce d'identité, sinon les armes, les personnages et la map risquent de ne pas apparaître. Si c'est ton ami qui l'a fait, c'est lui qui envoie le jeu et qui t'invite.
+
+Ensuite, le propriétaire :
+
+1. ouvre `jeu/construction/Pagaille.rbxl`, puis File > Publish, et donne un nom. Le jeu part sur Roblox, mais reste privé ;
+2. dans File > Experience Settings > Security, coche « Allow Mesh / Image APIs » ;
+3. clique sur Collaborate, en haut à droite, cherche son ami, choisit **Edit**, puis Save. Attention : son ami peut alors tout modifier ;
+4. dans le menu à côté du bouton Play, choisit **New Team Test**, puis Play.
+
+L'ami :
+
+1. sur le [Creator Dashboard](https://create.roblox.com/dashboard/creations), Creations > Shared With Me, clique sur « Edit in Studio » ;
+2. dans le menu à côté du bouton Play, choisit la partie en cours, sous **Team Tests**, puis Play.
+
+Après un changement du code, renvoyer le nouveau fichier : File > Publish As, sur le même jeu.
+
 ### Jouer en ligne avec des amis
 
 Personne ne l'a encore essayé. Voici ce que demande Roblox, lu le 28 décembre 2026 :
 
 1. **Ton compte.** Le jeu fabrique ses modèles au démarrage. En ligne, Roblox ne le permet que si le propriétaire du jeu a au moins 13 ans et a fait vérifier son identité, avec une pièce d'identité ([annonce de Roblox](https://devforum.roblox.com/t/client-beta-in-experience-mesh-image-apis-now-available-in-published-experiences/3267293), [toujours vrai en mai 2026](https://devforum.roblox.com/t/full-release-introducing-createdatamodelcontent-convert-editable-mesh-and-image-data-into-static-content/4541898)). Tes amis n'ont pas à le faire.
-2. **Publier.** Ouvre `jeu/Pagaille.rbxl`, puis File > Publish. [Au début, toi seul peux y entrer](https://create.roblox.com/docs/production/publishing/publish-games-and-places).
+2. **Publier.** Ouvre `jeu/construction/Pagaille.rbxl`, la version à jour, puis File > Publish. [Au début, toi seul peux y entrer](https://create.roblox.com/docs/production/publishing/publish-games-and-places).
 3. **Autoriser les modèles.** File > Experience Settings > Security, coche « Allow Mesh / Image APIs ».
 4. **Inviter.** Bouton Collaborate, en haut à droite, onglet Early testers ([annonce d'octobre 2026](https://devforum.roblox.com/t/a-simpler-path-to-publish-plus-invite-early-testers/4930524)). Dix personnes au plus. Elles doivent être dans tes amis Roblox, et avoir vérifié leur âge, comme toi.
 
