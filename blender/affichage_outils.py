@@ -1,28 +1,30 @@
-# Ce que partagent les dessins de l'affichage en jeu (affichage.py) et ceux des menus (affichage_menus.py) : les couleurs, la
-# toile kaki, les panneaux de travers, et la liste où chaque dessin s'inscrit.
+# Ce que partagent les dessins de l'affichage en jeu (affichage.py) et ceux des menus (affichage_menus.py) : les couleurs, les
+# aplats de travers cernés de noir, et la liste où chaque dessin s'inscrit.
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from encre import Feuille, K, teinte, tourner, union, fondre, commun, moins, aplatir
 
-TEINTES = {  # clair, vif, tranche
-    'Vert': ('9BE05A', '3FA53A', '1F6A2C'),
-    'Or': ('FFE07A', 'F2A92B', 'A8630F'),
-    'Rouge': ('FF8B72', 'D9363A', '86161F'),
-    'Kaki': ('B4AC66', '85803F', '4F4B22'),
-    'Sombre': ('5A5644', '38352A', '1D1B14'),
-    'Bleu': ('7FC0FF', '2F73E6', '153C93'),
-    'Ardoise': ('6DB0C1', '2F7389', '15404F'),
-    'Orange': ('FFB25E', 'E9701E', '9A3F0C'),
-    'Papier': ('FFFDF3', 'EADDBA', '9F8E5E'),
+TEINTES = {  # haut, bas, filet clair au bord
+    'Vert': ('5DB006', '489000', 'A6D964'),
+    'Prix': ('3B8E05', '2E7800', '72B53E'),
+    'Or': ('FFCB45', 'F0A920', 'FFEDA8'),
+    'Rouge': ('CB3C10', 'A92A04', 'F07C56'),
+    'Kaki': ('7D7024', '655A15', 'BDB166'),
+    'Sombre': ('4F4704', '3B3600', '8E8544'),
+    'Bleu': ('4397FF', '2A7AE6', 'A4D0FF'),
+    'Ardoise': ('26857C', '17645C', '84CDC2'),
+    'Orange': ('F39133', 'DB6E12', 'FFC78C'),
+    'Papier': ('E3E1CA', 'D5D2B6', 'FBFAEC'),
 }
 
-ENCRE, CREME, BLANC = '17130D', 'FFF4D6', 'FFFFFF'
-KAKI = ('ABA35B', '7F793E')
+ENCRE, CREME, BLANC = '0E0C06', 'F6F3DF', 'FFFFFF'
+KAKI = ('A79C57', '857B3C')  # les cases du jeu, à moitié transparentes
 JAUNE, OCRE, ROUGE = 'FFCB3D', 'D98A1B', 'E23B36'
 EQUIPES = {  # clair, vif, sombre
-    'Bleus': ('5FB2FF', '2467DE', '12327E'),
-    'Rouges': ('FF8A6E', 'D92C36', '78121F'),
+    'Bleus': ('5FB4FF', '1F6FD8', '123F86'),
+    'Rouges': ('FF8468', 'C9271F', '7A130F'),
 }
+TRAIT, FILET = 4.2, 2.6  # épaisseurs du bord noir et du filet clair
 ATELIER = {}  # nom → (largeur, hauteur, fonction qui dessine)
 COUPES = {}  # nom → milieu qui s'étire (x0, y0, x1, y1), pour les panneaux de toutes tailles
 
@@ -48,7 +50,7 @@ def tous():
         return dict(zip(ATELIER, equipe.map(rendre, ATELIER)))
 
 
-# ---- toile kaki ------------------------------------------------------------------------------------------------------
+# ---- aplats ----------------------------------------------------------------------------------------------------------------
 def trame(f, x, y, portee, pas=5.2):
     """Points d'imprimerie qui rapetissent en s'éloignant de (x, y) : de 0 à 1."""
     X, Y = tourner(f.x, f.y, 33)
@@ -57,22 +59,18 @@ def trame(f, x, y, portee, pas=5.2):
     return np.clip((grosseur - np.hypot(gx, gy)) * pas * K, 0, 1)
 
 
-def carte(f, coins, haut, bas, force=.84, rayon=5, liseret=2.6, coupes=(), points=None):
-    """Un morceau de toile : contour à l'encre, liseré crème coupé aux « coupes » comme au pochoir, trame dans un coin."""
-    c = np.array(coins, float)
-    milieu = c.mean(0)
-    d = f.poly(c + np.sign(milieu - c) * rayon, rayon)
-    f.halo(d - 3, ENCRE, 6, .30)
-    f.a *= np.clip(.5 + (d - 1) * K, 0, 1)  # pas d'ombre sous la toile, qui est translucide
-    f.encrer(moins(d - 3, d + .4), ENCRE)
-    f.encrer(d, f.degrade(haut, bas), force)
-    if points:
-        f.rvb = f.rvb * (1 - .16 * (trame(f, *points) * (d < -1))[..., None])
-    bord = np.abs(d + 5.2) - liseret / 2
-    for x, y in coupes:
-        bord = moins(bord, f.boite(x, y, 17, 17))
-    f.encrer(bord, CREME, .95)
+def aplat(f, d, haut, bas, filet=None, trait=TRAIT, force=1., de=0., a=None):
+    """Une forme pleine : un bord noir, une couleur, et parfois un filet clair juste dedans. Moins « forte », on voit au travers."""
+    f.encrer(moins(d - trait, d) if force < 1 else d - trait, ENCRE)
+    f.encrer(d, f.degrade(haut, bas, de, a), force)
+    if filet:
+        f.encrer(commun(d, -(d + FILET)), filet)
     return d
+
+
+def case(f, coins, haut, bas, force, trait=3.4):
+    """Une case du jeu : un quadrilatère un peu de travers, à moitié transparent."""
+    return aplat(f, f.poly(coins, .6), haut, bas, None, trait, force)
 
 
 def biais(f, c, r, hg, hd, bg, bd, gh, gb, dh, db, haut=True):

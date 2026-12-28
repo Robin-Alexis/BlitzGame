@@ -13,11 +13,12 @@ local Theme = require(script.Parent.Parent.Theme)
 -- Va à un autre écran ; nil : à la partie ; Page.RETOUR : à l'écran d'où l'on vient.
 export type Aller = (nom: string?) -> ()
 
-local ARRIVEE, DECALAGE = 0.34, 0.05 -- secondes : la durée, et le retard de chacun sur le précédent
+local ARRIVEE, DECALAGE = 0.26, 0.03 -- secondes : la durée, et le retard de chacun sur le précédent
 
 local Page = {}
 
 Page.RETOUR = "Retour"
+Page.TITRE = 96 -- ce que prend la plaque d'un panneau
 
 -- « voile » : de 0, on ne voit plus rien de la partie, à 1.
 function Page.neuve(nom: string, parent: Instance, voile: number): TextButton
@@ -45,6 +46,33 @@ function Page.decor(page: Instance)
 	couvrir()
 end
 
+-- Un panneau et, à cheval sur son haut, une plaque plus large qui porte son nom. Ce qu'on y pose commence sous
+-- Page.TITRE.
+function Page.panneau(nom: string, taille: Vector2, place: UDim2, parent: Instance): ImageLabel
+	local cadre = Dessin.neuf("Toile", {
+		Name = nom,
+		Position = place,
+		Size = UDim2.fromOffset(taille.X, taille.Y),
+		Parent = parent,
+	})
+	local plaque = Dessin.neuf("Plaque", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.new(1, 32, 0, Page.TITRE - 12),
+		ZIndex = 3,
+		Parent = cadre,
+	})
+	Theme.texte({
+		Size = UDim2.fromScale(1, 1),
+		Text = nom,
+		TextColor3 = Theme.FONCE,
+		TextSize = 42,
+		ZIndex = 2,
+		Parent = plaque,
+	})
+	return cadre
+end
+
 function Page.croix(page: Instance, quandClic: () -> ())
 	local bouton = Bouton.neuf("Rouge", "×", {
 		Name = "Fermer",
@@ -60,7 +88,7 @@ end
 -- Fait venir un panneau à sa place, de « ecart » points plus loin ; « rang » : plusieurs arrivent l'un après l'autre.
 function Page.arriver(panneau: GuiObject, place: UDim2, ecart: Vector2, rang: number?)
 	local retard = (rang or 0) * DECALAGE
-	local style = TweenInfo.new(ARRIVEE, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, retard)
+	local style = TweenInfo.new(ARRIVEE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, retard)
 	panneau.Position = place + UDim2.fromOffset(ecart.X, ecart.Y)
 	TweenService:Create(panneau, style, { Position = place }):Play()
 end

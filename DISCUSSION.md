@@ -1,6 +1,6 @@
 # La discussion, pour qui reprend le projet
 
-Tout ce qu'il faut savoir pour continuer sans avoir lu la conversation. Tenu à jour à chaque étape. Dernière mise à jour : 28 décembre 2026, 10 h du matin.
+Tout ce qu'il faut savoir pour continuer sans avoir lu la conversation. Tenu à jour à chaque étape. Dernière mise à jour : 28 décembre 2026, midi.
 
 ## Ce qu'il veut
 
@@ -19,8 +19,8 @@ Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbx
 | 30 armes, leurs gestes, mains gantées, style doré | faites ; **mains validées** ; tous les noms refaits ; les 30 ont leur équivalent dans le vrai jeu (`docs/ARSENAL.md`) |
 | Sept personnages, un par classe | faits : vrais corps et vrais visages humains, tenue de soldat, dans les deux équipes |
 | Les autres joueurs, vus en jeu | chacun a le soldat de sa classe, son arme en main ; il marche, court, vise, recharge et tombe |
-| Écran d'arrivée, lobby, armurerie, boutique, défis, profil, réglages, pause, fin de manche | faits, dans l'esprit du vrai jeu ; **le hangar du lobby lui plaît** |
-| Affichage en jeu | refait à la même disposition que le vrai jeu, dessins à nous |
+| Écran d'arrivée, lobby, armurerie, boutique, défis, profil, options, pause, fin de manche | refaits le 28 décembre : bandes kaki, cartes, police au feutre ; **le hangar du lobby lui plaît**, le nouveau style aussi |
+| Affichage en jeu | refait le 28 décembre à la même disposition que le vrai jeu, dessins à nous ; avis attendu |
 | 7 classes et leurs pouvoirs, 4 modes, caisses à objets (7 objets) | faits et essayés, modèles 3D compris |
 | Fort-Fracas et Port-Boulon | en grand : 35 secondes d'une base à l'autre en marchant, 25 en courant, au lieu de 13 |
 | Stand de tir | neuf mannequins, toutes les armes à essayer |
@@ -38,7 +38,7 @@ Trouvés en relisant tout le code, corrigés avec son accord.
 | « Retour » pouvait ramener à l'écran de fin de la manche d'avant | il ramène à la partie | le vrai code, hors partie |
 | « Passer à l'or » proposait un pack qui ne dore pas les armes de fête | le bouton se cache pour elles | en jeu |
 | Les touches 1 à 8, A et T changeaient l'arme derrière un menu ouvert | sans effet tant qu'un menu est ouvert | en jeu, avec la touche 1 |
-| Pas de pause possible au doigt | un bouton à côté de la mini-carte | sur un iPhone simulé |
+| Pas de pause possible au doigt | un bouton ; depuis, c'est le chrono qu'on touche | sur un iPhone simulé |
 | Si Roblox tardait à rendre la sauvegarde, la boutique restait fermée | on redemande jusqu'à la réponse | avec un faux Roblox en panne, jamais en ligne |
 
 ### Choisi sans lui, dans la nuit du 27 au 28 décembre
@@ -60,7 +60,7 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
    - Son compte et celui de son pote sont vérifiés avec une pièce d'identité (il l'a dit le 28 décembre). Sans ça, Roblox interdirait au jeu de fabriquer ses modèles en ligne. Il a donné son accord pour envoyer le jeu **en privé** et inviter son pote ; Claude ne peut pas faire le premier envoi, c'est à lui de cliquer. Pour un essai à deux depuis Studio (Team Test), Roblox ne dit pas clairement si la règle s'applique : compter que oui.
    - Si ce n'est pas possible : envoyer une fois pour toutes les modèles sur Roblox. C'est plus rapide à charger, mais définitif : **avec son accord seulement**. Le script reste à écrire.
    - Une fois en ligne, vérifier que la fabrication marche, le temps d'attente, et que la progression s'enregistre. Dans Studio, rien n'est gardé.
-3. **Jamais essayé** : plus de deux joueurs, une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Sur un iPhone simulé, l'affichage en partie et la pause tiennent à l'écran ; les autres menus n'y ont pas été regardés.
+3. **Jamais essayé** : plus de deux joueurs, une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Sur un iPhone simulé, tous les menus et l'affichage en partie tiennent à l'écran, sauf la pause et l'armurerie du stand, pas regardées depuis qu'elles sont refaites. Une fois, la silhouette de l'arme n'y est pas apparue ; les planches de dessins sont maintenant demandées à l'avance, mais ce n'est pas revérifié sur téléphone.
 4. **À regarder à l'écran** : trois corrections du 28 au matin, faites pendant que l'écran du PC était éteint. Les deux premières sont mesurées et bonnes, mais personne ne les a encore vues.
    - À chaque arrivée, la vue est tournée vers la sortie de la base. Elle regardait toujours vers le nord : les Rouges démarraient dos à leur porte.
    - La tourelle tire par-dessus un comptoir ou un muret.
@@ -96,6 +96,8 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 | « Un seul jeu, comme Garden Empire » | fait : on choisit la map dans le lobby |
 | « Le nom des armes est horrible » | tous changés : des noms qui claquent, sans jeu de mots |
 | À l'arrivée : Multijoueur, et Solo « à venir » ; des réglages, les touches, une boutique avec des packs d'armes, le tout disposé comme dans le vrai jeu | fait |
+| « Y a encore des textes et des carrés qui font trop IA », l'affichage « exactement comme Blitz Brigade », la boutique en exemple | tout l'affichage et tous les menus refaits : boutique avec le héros à gauche et le rayon à droite, police au feutre, cadres de travers. Les barres de dégâts et de cadence ont disparu des menus |
+| L'écran d'arrivée : « j'aime bien le style mais je préférais comment il était mis » | ancienne disposition (joueur et profil, Multijoueur, Solo ; dessous options, défis, packs), nouveau style |
 | Tout mettre sur GitHub, puis « à chaque fois que tu finis un gros truc, commit et push » | ce dépôt ; envoi après chaque grande étape, **c'est demandé, ne plus attendre son accord** |
 
 ## Ses goûts, à ne pas lui faire répéter
@@ -182,6 +184,7 @@ Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, élimin
 - Son clavier est en AZERTY.
 
 **Images fabriquées en jeu**
+- Une vue 3D de l'interface (`ViewportFrame`) oublie parfois de dessiner une image fabriquée, et rien ne la réveille : la mini-carte restait grise. Le plan est posé en image, dans un `CanvasGroup`, seul à couper une image tournée.
 - Une arme habillée d'images fabriquées redevient **toute blanche** une fois sur deux si on la retire du monde puis qu'on l'y remet. Les armes et les mains y restent donc toujours, posées très loin quand on ne les voit pas (`client/Vue`).
 - Un joueur n'a de place que pour neuf ou dix armes en images modifiables. Vues de loin ou en vitrine, elles ont donc une image figée (`atelier/code/Contenus.luau`), qui ne coûte rien.
 - Une image figée par le serveur arrive compressée chez le joueur : deux couleurs très vives côte à côte donnent des petits carrés. Prendre un fond un peu moins vif.

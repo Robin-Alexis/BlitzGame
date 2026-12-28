@@ -60,14 +60,14 @@ local function construireLigne(parent: Instance, rang: number): Ligne
 		Visible = false,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Theme.coin(6) })
+	})
 	local portrait = Theme.creer("ImageLabel", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 6, 0.5, 0),
 		Size = UDim2.fromOffset(40, 40),
 		BackgroundColor3 = Theme.SABLE,
 		Parent = cadre,
-	}, { Theme.coin(5), Theme.trait(2) })
+	}, { Theme.trait(2) })
 	local nom = Theme.texte({
 		Position = UDim2.fromOffset(60, 0),
 		Size = UDim2.new(1, -372, 1, 0),
@@ -75,17 +75,17 @@ local function construireLigne(parent: Instance, rang: number): Ligne
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = cadre,
-	}, 2)
+	})
 	local valeurs = {}
 	for i, colonne in COLONNES do
-		valeurs[i] = Theme.titre({
+		valeurs[i] = Theme.texte({
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, colonne.place + MARGE, 0, 2),
+			Position = UDim2.new(1, colonne.place + MARGE, 0, 0),
 			Size = UDim2.new(0, 110, 1, 0),
 			TextSize = 27,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Parent = cadre,
-		}, 2.5)
+		})
 	end
 	return { cadre = cadre, portrait = portrait, nom = nom, valeurs = valeurs, joueur = nil }
 end
@@ -107,28 +107,28 @@ local function construireVolet(nom: string): Volet
 		plaque = plaque,
 		ecu = Dessin.neuf("Embleme_Bleus", {
 			AnchorPoint = Theme.MILIEU,
-			Position = UDim2.new(0, 62, 0.5, -6),
-			Size = UDim2.fromOffset(137, 115),
+			Position = UDim2.new(0, 62, 0.5, 0),
+			Size = UDim2.fromOffset(133, 112),
 			ZIndex = 3,
 			Parent = plaque,
 		}),
-		nom = Theme.titre({
+		nom = Theme.texte({
 			Position = UDim2.fromOffset(140, 0),
-			Size = UDim2.new(1, -280, 1, -6),
+			Size = UDim2.new(1, -280, 1, 0),
 			TextSize = 44,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 3,
 			Parent = plaque,
-		}, 4),
-		score = Theme.titre({
+		}),
+		score = Theme.texte({
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -28, 0, 0),
-			Size = UDim2.new(0, 130, 1, -6),
+			Size = UDim2.new(0, 130, 1, 0),
 			TextSize = 60,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 3,
 			Parent = plaque,
-		}, 4),
+		}),
 		lignes = {},
 	}
 	for _, colonne in COLONNES do
@@ -142,7 +142,7 @@ local function construireVolet(nom: string): Volet
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 2,
 			Parent = cadre,
-		}, 2)
+		})
 	end
 	for rang = 1, RANGEES do
 		volet.lignes[rang] = construireLigne(cadre, rang)
@@ -162,7 +162,7 @@ function Tableau.construire(parent: Instance)
 	})
 	volets = { construireVolet("Gauche"), construireVolet("Droite") }
 	tailleTitre = Theme.creer("UIScale", {})
-	titre = Theme.titre({
+	titre = Theme.texte({
 		Name = "Resultat",
 		AnchorPoint = Theme.MILIEU,
 		Position = UDim2.new(0.5, 0, 0.5, -344),
@@ -170,7 +170,7 @@ function Tableau.construire(parent: Instance)
 		TextSize = 124,
 		ZIndex = 3,
 		Parent = voile,
-	}, 7)
+	}, Theme.ENCRE)
 	tailleTitre.Parent = titre
 	suite = Theme.texte({
 		Name = "Suite",
@@ -180,7 +180,7 @@ function Tableau.construire(parent: Instance)
 		TextSize = 29,
 		ZIndex = 3,
 		Parent = voile,
-	}, 3)
+	}, Theme.ENCRE)
 end
 
 function Tableau.maintenir(visible: boolean)
@@ -287,7 +287,7 @@ local function annoncer(etat: Manche.Etat, dt: number)
 	if fini then
 		titre.Text, titre.TextColor3 = verdict(etat)
 		tailleTitre.Scale = Mouvement.arrivee(ageResultat, 0.35)
-		suite.Text = `Prochaine manche dans {math.max(0, math.ceil(etat.fin - workspace:GetServerTimeNow()))}`
+		suite.Text = `Prochaine manche : {math.max(0, math.ceil(etat.fin - workspace:GetServerTimeNow()))}`
 	end
 end
 

@@ -147,19 +147,17 @@ local function construireReglette()
 		BackgroundTransparency = 0.2,
 		ZIndex = 8,
 		Parent = ecran,
-	}, { Theme.coin(9), Theme.trait(3, Theme.CREME, 2), Theme.trait(6, Theme.ENCRE, 1) })
+	}, { Theme.trait(3) })
 	for bout, texte in { [0] = "+", [1] = "−" } do
-		local signe = Theme.texte({
+		Theme.texte({
 			AnchorPoint = Theme.MILIEU,
 			Position = UDim2.new(0.5, 0, bout, 68 * bout - 34),
 			Size = UDim2.fromOffset(40, 40),
 			Text = texte,
 			TextSize = 44,
 			TextColor3 = Theme.BLANC,
-			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = fond,
-		})
-		Theme.contour(3).Parent = signe
+		}, Theme.ENCRE)
 	end
 	poignee = Theme.creer("Frame", {
 		AnchorPoint = Theme.MILIEU,
@@ -167,8 +165,8 @@ local function construireReglette()
 		BackgroundColor3 = Theme.JAUNE,
 		ZIndex = 9,
 		Parent = fond,
-	}, { Theme.coin(9), Theme.trait(4) })
-	valeur = Theme.titre({
+	}, { Theme.trait(3) })
+	valeur = Theme.texte({
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(0, -14, 0.5, 0),
 		Size = UDim2.fromOffset(90, 34),
@@ -176,8 +174,7 @@ local function construireReglette()
 		TextColor3 = Theme.BLANC,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = poignee,
-	})
-	Theme.contour(3).Parent = valeur
+	}, Theme.ENCRE)
 	local zone = Theme.creer("TextButton", {
 		Name = "Zone",
 		AnchorPoint = Theme.MILIEU,

@@ -1,6 +1,6 @@
 --!strict
--- En bas au centre, entre la vie et les points : ce que le joueur est en train de faire pour son équipe. Prendre une
--- zone, avec sa jauge, ou ramener le drapeau d'en face.
+-- Au bord gauche, sous la mini-carte : ce que le joueur est en train de faire pour son équipe. Prendre ou défendre une zone,
+-- avec où il en est, ou ramener le drapeau d'en face. Le bandeau a la couleur de l'équipe qui avance.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,83 +8,54 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Buts = require(script.Parent.Buts)
 local Camp = require(script.Parent.Parent.Camp)
 local Ecusson = require(script.Parent.Ecusson)
-local Jauge = require(script.Parent.Jauge)
+local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
 local Manche = require(ReplicatedStorage.Partage.Manche)
 local Mouvement = require(script.Parent.Mouvement)
 local Objectifs = require(ReplicatedStorage.Partage.Objectifs)
 local Suivi = require(script.Parent.Parent.Suivi)
 local Theme = require(script.Parent.Theme)
 
-local LARGEUR, HAUTEUR = 470, 84
+local LARGEUR, HAUTEUR = 300, 54
 local ARRIVEE = 0.2 -- secondes
 
 local Consigne = {}
 
 local cadre: Frame
-local taille: UIScale
 local ecusson: Ecusson.Ecusson
-local titre: TextLabel
-local suite: TextLabel
-local fond: Frame
-local jauge: Jauge.Jauge
+local mot: TextLabel
+local haut = 0
 local age = 0
 
 function Consigne.construire(parent: Instance)
-	taille = Theme.creer("UIScale", {})
-	cadre = Theme.groupe({
+	cadre = Theme.creer("Frame", {
 		Name = "Consigne",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -26),
 		Size = UDim2.fromOffset(LARGEUR, HAUTEUR),
+		BackgroundTransparency = 0.25,
 		Visible = false,
 		Parent = parent,
-	}, { taille })
-	Theme.bandeau({ Size = UDim2.fromScale(1, 1), Parent = cadre }, Theme.OMBRE, 0.7)
-	ecusson = Ecusson.neuf(cadre, 72, 3)
-	ecusson.objet.Position = UDim2.new(0, 84, 0.5, 0)
-	local function ligne(y: number, hauteur: number, lettres: number, couleur: Color3): TextLabel
-		return Theme.texte({
-			Position = UDim2.fromOffset(132, y),
-			Size = UDim2.new(1, -140, 0, hauteur),
-			TextColor3 = couleur,
-			TextSize = lettres,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ZIndex = 3,
-			Parent = cadre,
-		}, 2.5)
-	end
-	titre, suite = ligne(10, 34, 29, Theme.CREME), ligne(46, 26, 22, Theme.SABLE)
-	fond = Theme.creer("Frame", {
-		Position = UDim2.fromOffset(134, 52),
-		Size = UDim2.fromOffset(230, 14),
-		BackgroundColor3 = Theme.ENCRE,
-		BackgroundTransparency = 0.35,
-		ZIndex = 3,
+	}, { Theme.trait(3) })
+	ecusson = Ecusson.neuf(cadre, 58, 3)
+	ecusson.objet.Position = UDim2.fromScale(1, 0.5)
+	mot = Theme.texte({
+		Position = UDim2.fromOffset(18, 0),
+		Size = UDim2.new(1, -56, 1, 0),
+		TextSize = 27,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 2,
 		Parent = cadre,
-	}, { Theme.coin(7), Theme.trait(2.5) })
-	jauge = Jauge.neuve({ Parent = fond }, 7)
+	}, Theme.ENCRE)
 end
 
-local function dire(but: Buts.But, mots: string, plus: string)
+-- « y » : la place libre sous la mini-carte. Rend ce qu'il en prend.
+function Consigne.placer(y: number): number
+	haut = y
+	return if cadre.Visible then HAUTEUR + 14 else 0
+end
+
+local function dire(but: Buts.But, texte: string, equipe: string)
 	Ecusson.montrer(ecusson, but)
-	titre.Text, suite.Text = mots, plus
-	suite.Visible = plus ~= ""
-end
-
--- Ce que dit la zone où se trouve le joueur ; « but » : son écusson.
-local function direZone(zone: Objectifs.Zone, but: Buts.But)
-	local mienne = Camp.mien()
-	if zone.presse == mienne.nom then
-		local encoreAEux = but.equipe == mienne.adverse
-		dire(but, if encoreAEux then `Tu libères la zone {zone.lettre}` else `Tu prends la zone {zone.lettre}`, "")
-	elseif zone.presse ~= "" then
-		dire(but, `Zone {zone.lettre} disputée`, "")
-	else
-		dire(but, `Zone {zone.lettre} à nous`, "Elle rapporte tant qu'on la garde")
-	end
-	fond.Visible = zone.presse ~= ""
-	jauge.objet.BackgroundColor3 = Buts.couleur(but.equipe)
-	Jauge.remplir(jauge, but.part)
+	mot.Text = texte
+	cadre.BackgroundColor3 = Equipes[equipe].vif
 end
 
 local function trouver(buts: { Buts.But }, cle: string): Buts.But?
@@ -98,19 +69,24 @@ end
 
 -- Rend faux s'il n'y a rien à dire.
 local function choisir(etat: Manche.Etat, buts: { Buts.But }, racine: BasePart): boolean
+	local mienne = Camp.mien()
 	if etat.mode == "Domination" then
 		for rang in Objectifs.LETTRES do
 			local zone, but = Objectifs.zone(rang), trouver(buts, `Zone{rang}`)
-			if but and Objectifs.dedans(zone, racine) then
-				direZone(zone, but)
+			if but and zone.presse ~= "" and Objectifs.dedans(zone, racine) then
+				local part = `{math.round(but.part * 100)} %`
+				if zone.presse == mienne.nom then
+					dire(but, `{if but.equipe == mienne.adverse then "Reprise" else "Capture"} {part}`, mienne.nom)
+				else
+					dire(but, `Disputée {part}`, mienne.adverse)
+				end
 				return true
 			end
 		end
 	elseif etat.mode == "Drapeau" and Objectifs.porte(Players.LocalPlayer) then
-		local but = trouver(buts, `Drapeau{Camp.mien().adverse}`)
+		local but = trouver(buts, `Drapeau{mienne.adverse}`)
 		if but then
-			dire(but, "Tu as leur drapeau", "Ramène-le là où est planté le nôtre")
-			fond.Visible = false
+			dire(but, "Ramène-le !", mienne.nom)
 			return true
 		end
 	end
@@ -121,7 +97,7 @@ function Consigne.avancer(suivi: Suivi.Suivi?, etat: Manche.Etat, buts: { Buts.B
 	local utile = suivi ~= nil and choisir(etat, buts, suivi.racine)
 	age = if utile then age + dt else 0
 	cadre.Visible = utile
-	taille.Scale = 0.85 + 0.15 * Mouvement.arrivee(age, ARRIVEE)
+	cadre.Position = UDim2.fromOffset(-LARGEUR * (1 - Mouvement.arrivee(age, ARRIVEE)) - 4, haut)
 end
 
 return Consigne

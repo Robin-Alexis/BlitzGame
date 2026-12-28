@@ -15,7 +15,7 @@ local Ecusson = require(script.Parent.Ecusson)
 local Horloge = require(script.Parent.Parent.Horloge)
 local Theme = require(script.Parent.Theme)
 
-local COTE, CADRE = 214, 236 -- du plan, et du cadre dessiné autour
+local COTE, CADRE = 176, 192 -- du plan, et du cadre dessiné autour
 local PORTEE = 110 -- studs, du joueur au bord du plan
 local CHAMP = 8 -- une caméra très haute, au champ étroit : une vue de dessus presque sans fuite
 local HAUTEUR = PORTEE / math.tan(math.rad(CHAMP / 2))
@@ -23,9 +23,9 @@ local BORD = 1.6 -- épaisseur, en studs, du contour des murs
 local TRACE = 2.5 -- secondes pendant lesquelles un tir trahit son auteur
 local RETENUE = 0.82 -- ce qui est hors du plan reste collé à cette part du bord
 local MER, ENCRE = Color3.fromHex("5BA9CF"), Color3.fromHex("4A3226")
-local FEUILLE = "Dessin" -- la feuille où toute la map est dessinée
+local FEUILLE = "Dessin" -- la feuille où toute la map est dessinée, son haut au nord et son milieu à l'origine
 
-local COTE_ECUSSON = 40
+local COTE_ECUSSON = 34
 
 type Repere = { cadre: Frame, trait: UIStroke }
 
@@ -34,8 +34,8 @@ local Carte = {}
 Carte.HAUTEUR = CADRE
 
 local cadre: Frame
-local vue: ViewportFrame
-local appel: ImageLabel -- caché sous le plan ; dans une vue seule, le moteur ne va pas toujours chercher l'image de la feuille
+local feuille: ImageLabel -- posée en image : dans une vue, le moteur oublie parfois de la dessiner
+local vue: ViewportFrame -- ce qui n'est pas sur la feuille : le stand de tir
 local camera: Camera
 local arrivees: RBXScriptConnection? = nil
 local curseur: ImageLabel
@@ -57,17 +57,17 @@ function Carte.dresser()
 	end
 	local plan = ReplicatedStorage:WaitForChild("Plan")
 	local function copier(trace: Instance)
-		local mur = trace:Clone() :: BasePart
-		mur.Parent = vue
 		if trace.Name == FEUILLE then
-			appel.ImageContent = (trace:WaitForChild("Decal") :: Decal).TextureContent
-		else
-			local contour = trace:Clone() :: BasePart
-			contour.Size += Vector3.new(BORD, 0, BORD)
-			contour.CFrame -= Vector3.yAxis
-			contour.Color = ENCRE
-			contour.Parent = vue
+			local cote = (trace :: BasePart).Size.X / PORTEE * COTE / 2
+			feuille.Size = UDim2.fromOffset(cote, cote)
+			feuille.ImageContent = (trace:WaitForChild("Decal") :: Decal).TextureContent
+			return
 		end
+		local mur, contour = trace:Clone() :: BasePart, trace:Clone() :: BasePart
+		contour.Size += Vector3.new(BORD, 0, BORD)
+		contour.CFrame -= Vector3.yAxis
+		contour.Color = ENCRE
+		mur.Parent, contour.Parent = vue, vue
 	end
 	arrivees = plan.ChildAdded:Connect(copier) -- les derniers morceaux sont peut-être en route
 	for _, trace in plan:GetChildren() do
@@ -78,17 +78,24 @@ end
 function Carte.construire(parent: Instance)
 	cadre = Theme.groupe({
 		Name = "Carte",
-		Position = UDim2.fromOffset(14, 100),
+		Position = UDim2.fromOffset(6, 100),
 		Size = UDim2.fromOffset(CADRE, CADRE),
 		Parent = parent,
 	})
-	appel = Theme.creer("ImageLabel", {
-		Name = "Appel",
+	-- Un simple cadre ne couperait pas ce qui dépasse d'une image tournée
+	local fond = Theme.creer("CanvasGroup", {
+		Name = "Fond",
+		AnchorPoint = Theme.MILIEU,
+		Position = Theme.CENTRE,
+		Size = UDim2.fromOffset(COTE, COTE),
+		BackgroundColor3 = MER,
+		Parent = cadre,
+	})
+	feuille = Theme.creer("ImageLabel", {
+		Name = "Feuille",
 		AnchorPoint = Theme.MILIEU,
 		BackgroundTransparency = 1,
-		Position = Theme.CENTRE,
-		Size = UDim2.fromOffset(COTE / 2, COTE / 2),
-		Parent = cadre,
+		Parent = fond,
 	})
 	vue = Theme.creer("ViewportFrame", {
 		Name = "Plan",
@@ -96,7 +103,7 @@ function Carte.construire(parent: Instance)
 		Position = Theme.CENTRE,
 		Size = UDim2.fromOffset(COTE, COTE),
 		ZIndex = 2,
-		BackgroundColor3 = MER,
+		BackgroundTransparency = 1,
 		Ambient = Theme.BLANC,
 		LightColor = Color3.new(),
 		Parent = cadre,
@@ -105,11 +112,17 @@ function Carte.construire(parent: Instance)
 	camera.FieldOfView = CHAMP
 	camera.Parent = vue
 	vue.CurrentCamera = camera
-	Dessin.neuf("Cone", { AnchorPoint = Vector2.new(0.5, 1), Position = Theme.CENTRE, ZIndex = 3, Parent = cadre })
+	Dessin.neuf("Cone", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = Theme.CENTRE,
+		Size = UDim2.fromOffset(122, 96),
+		ZIndex = 3,
+		Parent = cadre,
+	})
 	curseur = Dessin.neuf("Curseur_Bleus", {
 		AnchorPoint = Theme.MILIEU,
 		Position = Theme.CENTRE,
-		Size = UDim2.fromOffset(36, 39),
+		Size = UDim2.fromOffset(30, 33),
 		ZIndex = 8,
 		Parent = cadre,
 	})
@@ -118,14 +131,18 @@ end
 
 -- « haut » : place libre sous les boutons de Roblox.
 function Carte.placer(haut: number)
-	cadre.Position = UDim2.fromOffset(14, haut)
+	cadre.Position = UDim2.fromOffset(6, haut)
 end
 
--- Où tombe un point du monde, du centre (0) au bord (1) ; et s'il est dans le plan.
-local function projeter(monde: Vector3, centre: Vector3): (Vector2, boolean)
+-- Où tombe un point du monde : 0 au centre du plan, 1 à son bord, et au-delà s'il en sort.
+local function situer(monde: Vector3, centre: Vector3): Vector2
 	local ecart = monde - centre
-	local droite = avant:Cross(Vector3.yAxis)
-	local place = Vector2.new(ecart:Dot(droite), -ecart:Dot(avant)) / PORTEE
+	return Vector2.new(ecart:Dot(avant:Cross(Vector3.yAxis)), -ecart:Dot(avant)) / PORTEE
+end
+
+-- Le même, retenu au bord ; et s'il est dans le plan.
+local function projeter(monde: Vector3, centre: Vector3): (Vector2, boolean)
+	local place = situer(monde, centre)
 	local loin = math.max(math.abs(place.X), math.abs(place.Y)) / RETENUE
 	return if loin > 1 then place / loin else place, loin <= 1
 end
@@ -143,7 +160,7 @@ local function pointer(monde: Vector3, centre: Vector3, couleur: Color3, force: 
 	montres += 1
 	local repere = reperes[montres]
 	if repere == nil then
-		local trait = Theme.trait(2.5, Theme.CREME)
+		local trait = Theme.trait(2, Theme.CREME)
 		repere = {
 			cadre = Theme.creer("Frame", {
 				AnchorPoint = Theme.MILIEU,
@@ -154,7 +171,7 @@ local function pointer(monde: Vector3, centre: Vector3, couleur: Color3, force: 
 		}
 		reperes[montres] = repere
 	end
-	local cote = if dedans then 15 else 11
+	local cote = if dedans then 12 else 9
 	poser(repere.cadre, place)
 	repere.cadre.Size = UDim2.fromOffset(cote, cote)
 	repere.cadre.BackgroundColor3 = couleur
@@ -201,6 +218,8 @@ function Carte.avancer(buts: { Buts.But })
 		avant = plat.Unit
 	end
 	local centre = place.Position
+	poser(feuille, situer(Vector3.zero, centre))
+	feuille.Rotation = math.deg(math.atan2(-avant.X, -avant.Z))
 	camera.CFrame =
 		CFrame.fromMatrix(centre + Vector3.yAxis * HAUTEUR, avant:Cross(Vector3.yAxis), avant, Vector3.yAxis)
 	local mienne = Camp.mien().nom

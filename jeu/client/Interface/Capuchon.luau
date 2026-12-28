@@ -28,14 +28,12 @@ function Capuchon.neuf(parent: Instance): Capuchon
 	Theme.creer("UIPadding", {
 		PaddingLeft = UDim.new(0, 11),
 		PaddingRight = UDim.new(0, 11),
-		PaddingBottom = UDim.new(0, 5),
 		Parent = cadre,
 	})
 	local mot = Theme.texte({
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.new(0, COTE - 22, 1, 0),
-		TextColor3 = Theme.ENCRE,
-		TextSize = 21,
+		TextSize = 20,
 		Parent = cadre,
 	})
 	local image = Theme.creer("ImageLabel", {
@@ -43,7 +41,6 @@ function Capuchon.neuf(parent: Instance): Capuchon
 		Position = Theme.CENTRE,
 		Size = UDim2.fromOffset(28, 28),
 		BackgroundTransparency = 1,
-		ImageColor3 = Theme.ENCRE,
 		Visible = false,
 		Parent = cadre,
 	})
@@ -74,7 +71,7 @@ function Capuchon.rappel(
 ): Capuchon
 	local un = Capuchon.neuf(parent)
 	un.cadre.AnchorPoint, un.cadre.Position, un.cadre.ZIndex = Theme.MILIEU, place, 8
-	local taille = Theme.creer("UIScale", { Scale = 0.84, Parent = un.cadre })
+	local taille = Theme.creer("UIScale", { Scale = 0.7, Parent = un.cadre })
 	taille.Name = "Reduction"
 	local function relire()
 		local prefere = UserInputService.PreferredInput

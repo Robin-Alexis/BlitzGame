@@ -1,326 +1,321 @@
 --!strict
--- La boutique : à gauche, les packs d'un rayon ; à droite, sur une grande feuille, ce que contient celui qu'on regarde et
--- son prix. Tout se paie avec ce qu'on gagne en jouant ; c'est le serveur qui vend (serveur/Recompenses).
+-- La boutique et l'armurerie en un seul écran : les armes de la classe, son pouvoir, les packs et l'or. Devant ses armes, on
+-- voit le héros et son camp ; ailleurs, ce qu'on regarde. Tout se paie avec ce qu'on gagne en jouant ; c'est le serveur qui
+-- vend (serveur/Recompenses).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Article = require(script.Parent.Article)
+local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Bouton = require(script.Parent.Parent.Bouton)
 local Cadre = require(script.Parent.Cadre)
+local Camp = require(script.Parent.Parent.Parent.Camp)
 local Carriere = require(ReplicatedStorage.Partage.Carriere)
+local Choix = require(script.Parent.Parent.Parent.Choix)
+local Classes = require(ReplicatedStorage.Partage.Configuration.Classes)
 local Configuration = require(ReplicatedStorage.Partage.Configuration.Boutique)
 local Dessin = require(script.Parent.Parent.Dessin)
-local FicheArme = require(script.Parent.FicheArme)
+local Equipement = require(ReplicatedStorage.Partage.Equipement)
+local Etal = require(script.Parent.Etal)
+local Hangar = require(script.Parent.Parent.Parent.Hangar)
+local Manche = require(ReplicatedStorage.Partage.Manche)
 local Page = require(script.Parent.Page)
+local Pouvoirs = require(ReplicatedStorage.Partage.Configuration.Pouvoirs)
 local Suivi = require(script.Parent.Parent.Parent.Suivi)
 local Theme = require(script.Parent.Parent.Theme)
 local Vue = require(script.Parent.Parent.Parent.Vue)
 
-type Carte = {
-	objet: ImageButton,
-	portrait: ImageLabel,
-	nom: TextLabel,
-	texte: TextLabel,
-	monnaie: ImageLabel,
-	prix: TextLabel,
-	coche: ImageLabel,
-	id: string?,
-	choisie: boolean?,
-}
-
-local TAILLE = Vector2.new(1540, 810)
-local LISTE = 560 -- largeur de la colonne des packs
-local FEUILLE = Vector2.new(TAILLE.X - LISTE - 22, TAILLE.Y)
-local ONGLET = Vector2.new(LISTE / 2 - 4, 84)
-local ECART = 12
-local BORD, COLONNES = 30, 3 -- des armes sur la feuille
-local HAUT_ARMES, BAS_ARMES = 158, 626
-local PLACE = UDim2.new(0.5, 0, 0.5, -14)
+local PRINCIPALES, SECONDES, POUVOIRS, PACKS, OR = 1, 2, 3, 4, 5 -- les onglets
+local RAYONS: { [number]: number } = { [PACKS] = 1, [OR] = 2 } -- ceux qui vendent, et leur rang dans la configuration
 local MONNAIES = { Pieces = "Piece", Diamants = "Diamant" }
+local EMBLEME = Vector2.new(152, 128)
 
 local moi = Players.LocalPlayer
 
 local Boutique = {}
 
-Boutique.cadre = { gauche = Cadre.RETOUR, droite = 28, toile = true }
+Boutique.cadre = {}
 
-local contenu: Frame
-local rayon = 1
-local choisi = Configuration.RAYONS[1].packs[1]
-local montre = "" -- le rayon et le pack à l'écran
-local onglets: { Bouton.Bouton } = {}
-local cartes: { Carte } = {}
-local fiches: { FicheArme.FicheArme } = {}
-local feuille: { nom: TextLabel, texte: TextLabel, monnaie: ImageLabel, prix: TextLabel, vendre: Bouton.Bouton }
+local etal: Etal.Etal
+local ouvert = PRINCIPALES
+local choisi = "" -- le pack qu'on regarde
+local classe = "" -- celle qui est à l'écran
+local emblemes: { [string]: ImageButton } = {}
+local avis: TextLabel
+
+local function changerOnglet(voulu: number)
+	ouvert = voulu
+	Etal.ouvrir(etal, voulu)
+	if voulu == PRINCIPALES or voulu == SECONDES then
+		Choix.regarder(voulu == PRINCIPALES)
+	end
+end
+
+local function regarderPack(id: string)
+	for onglet, rayon in RAYONS do
+		if table.find(Configuration.RAYONS[rayon].packs, id) then
+			choisi = id
+			if ouvert ~= onglet then
+				changerOnglet(onglet)
+			end
+		end
+	end
+end
+
+----------------------------------------------------------------------
+-- Les armes de la classe
+----------------------------------------------------------------------
+-- Une arme à soi : la bande sert à la couvrir d'or, ou à l'en débarrasser.
+local function dorer(id: string, contenu: Article.Contenu): (() -> ())?
+	local pack = Configuration.dorure(Choix.de().classe, id)
+	if Carriere.doree(moi, id) then
+		contenu.signe = "Couronne"
+		contenu.mot = if Vue.style(id) == Vue.OR then "En or" else "Classique"
+		return function()
+			Vue.basculerStyle(id)
+		end
+	elseif pack then
+		contenu.signe, contenu.mot = "Couronne", "Or royal"
+		contenu.prix = Theme.nombre(Configuration.parId[pack].prix)
+		contenu.monnaie = MONNAIES[Configuration.parId[pack].monnaie]
+		return function()
+			regarderPack(pack)
+		end
+	end
+	return nil
+end
+
+local function offreArme(id: string, principale: boolean, prise: string): Etal.Offre
+	local contenu: Article.Contenu = { nom = Armes.parId[id].nom, arme = id, style = Vue.style(id) }
+	if not Carriere.possede(moi, id) then
+		local pack = Configuration.ENFERMEES[id]
+		local fiche = Configuration.parId[pack]
+		contenu.ferme, contenu.etat, contenu.teinteEtat = true, fiche.nom, "Gris"
+		contenu.prix, contenu.monnaie = Theme.nombre(fiche.prix), MONNAIES[fiche.monnaie]
+		return {
+			contenu = contenu,
+			clic = function()
+				regarderPack(pack)
+			end,
+		}
+	end
+	contenu.etat = if id == prise then "Équipée" else "Équiper"
+	contenu.teinteEtat = if id == prise then "Papier" else "Bleu"
+	return {
+		contenu = contenu,
+		clic = function()
+			Choix.armer(principale, id)
+		end,
+		payer = dorer(id, contenu),
+	}
+end
+
+local function offrirArmes(principale: boolean): { Etal.Offre }
+	local choix = Choix.de()
+	local offres = {}
+	for rang, id in Choix.armes(principale) do
+		offres[rang] = offreArme(id, principale, if principale then choix.principale else choix.seconde)
+	end
+	return offres
+end
+
+-- Chaque classe a le sien : le prendre, c'est changer de classe.
+local function offrirPouvoirs(): { Etal.Offre }
+	local offres = {}
+	for rang, id in Equipement.CLASSES do
+		local pouvoir, sienne = Pouvoirs.parId[Classes[id].pouvoir], id == Choix.de().classe
+		offres[rang] = {
+			contenu = {
+				choisi = sienne,
+				coin = id,
+				dessin = pouvoir.icone,
+				teinte = Classes[id].couleur,
+				etat = if sienne then "Équipé" else Classes[id].nom,
+				teinteEtat = if sienne then "Papier" else "Bleu",
+			},
+			clic = function()
+				Choix.prendre(id)
+			end,
+		}
+	end
+	return offres
+end
 
 ----------------------------------------------------------------------
 -- Les packs
 ----------------------------------------------------------------------
-local function construireCarte(parent: Instance): Carte
-	local objet = Dessin.bouton("Fiche", { Name = "Pack", Parent = parent })
-	local function ligne(titre: boolean, contour: number?): TextLabel
-		local proprietes = { TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Parent = objet }
-		return if titre then Theme.titre(proprietes, contour) else Theme.texte(proprietes, contour)
-	end
-	local carte: Carte = {
-		objet = objet,
-		portrait = Dessin.neuf("Portrait_Soldat", {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 14, 1, -11),
-			ZIndex = 2,
-			Parent = objet,
-		}),
-		nom = ligne(true),
-		texte = ligne(false),
-		monnaie = Dessin.neuf("Piece", { ZIndex = 2, Parent = objet }),
-		prix = ligne(true),
-		coche = Dessin.neuf("Coche", { ImageColor3 = Color3.fromHex("3F9A2A"), ZIndex = 2, Parent = objet }),
-		id = nil,
-		choisie = nil,
-	}
-	carte.nom.TextColor3, carte.texte.TextColor3, carte.prix.TextColor3 = Theme.ENCRE, Theme.BRUN, Theme.ENCRE
-	carte.texte.TextWrapped, carte.texte.TextYAlignment = true, Enum.TextYAlignment.Top
-	carte.coche.AnchorPoint = Vector2.new(1, 0.5)
-	Bouton.animer(objet)
-	objet.Activated:Connect(function()
-		if carte.id then
-			choisi = carte.id
-		end
-	end)
-	return carte
-end
-
--- Peu de packs : de grandes cartes, avec un mot de plus ; beaucoup : des bandes.
-local function placerCarte(carte: Carte, id: string, rang: number, hauteur: number)
+local function acheter(id: string)
 	local pack = Configuration.parId[id]
-	local grande = hauteur > 150
-	local portrait = math.min(hauteur - 16, 200)
-	local x = portrait + 30
-	carte.id, carte.objet.Visible = id, true
-	carte.objet.Position = UDim2.fromOffset(0, ONGLET.Y + 10 + (rang - 1) * (hauteur + ECART))
-	carte.objet.Size = UDim2.fromOffset(LISTE, hauteur)
-	carte.portrait.Size = UDim2.fromOffset(portrait, portrait)
-	Dessin.changer(carte.portrait, `Portrait_{pack.classe}`)
-	carte.nom.Text, carte.nom.TextSize = pack.nom, if grande then 46 else 32
-	carte.nom.Position = UDim2.fromOffset(x, if grande then 24 else 0)
-	carte.nom.Size = UDim2.new(1, -x - (if grande then 20 else 150), 0, if grande then 52 else hauteur - 8)
-	carte.texte.Text, carte.texte.TextSize, carte.texte.Visible = pack.texte, 22, grande
-	carte.texte.Position, carte.texte.Size = UDim2.fromOffset(x, 78), UDim2.new(1, -x - 24, 0, 54)
-	local bas = if grande then hauteur - 50 else hauteur / 2 - 4 -- milieu du prix
-	Dessin.changer(carte.monnaie, MONNAIES[pack.monnaie])
-	carte.monnaie.AnchorPoint = Vector2.new(0, 0.5)
-	carte.monnaie.Size = UDim2.fromOffset(52, 52)
-	carte.monnaie.Position = if grande then UDim2.fromOffset(x, bas) else UDim2.new(1, -138, 0, bas)
-	carte.prix.Text, carte.prix.TextSize = Theme.nombre(pack.prix), 34
-	carte.prix.Position = carte.monnaie.Position + UDim2.fromOffset(60, -22)
-	carte.prix.Size = UDim2.fromOffset(120, 48)
-	carte.coche.Size = UDim2.fromOffset(60, 60)
-	carte.coche.Position = UDim2.new(1, -30, 0, bas)
+	if not Carriere.aLePack(moi, pack) and Carriere.lire(moi, pack.monnaie) >= pack.prix then
+		ReplicatedStorage.Reseau.Acheter:FireServer(id)
+	end
 end
 
-----------------------------------------------------------------------
--- La feuille
-----------------------------------------------------------------------
-local function construireFeuille()
-	local cadre = Dessin.neuf("Papier", {
-		Name = "Feuille",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromOffset(FEUILLE.X, FEUILLE.Y),
-		Parent = contenu,
-	})
-	local function ligne(y: number, hauteur: number, titre: boolean): TextLabel
-		local proprietes = {
-			Position = UDim2.fromOffset(BORD + 8, y),
-			Size = UDim2.new(1, -2 * BORD - 16, 0, hauteur),
-			TextColor3 = if titre then Theme.ENCRE else Theme.BRUN,
-			TextSize = if titre then 64 else 28,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ZIndex = 2,
-			Parent = cadre,
+local function armesDe(pack: Configuration.Pack): ({ string }, string)
+	local dorures = #pack.dorures > 0
+	return if dorures then pack.dorures else pack.armes, if dorures then Vue.OR else Vue.CLASSIQUE
+end
+
+-- Un premier clic le montre ; quand on le regarde, un clic sur son prix l'achète.
+local function offrirPacks(): { Etal.Offre }
+	local offres = {}
+	for rang, id in Configuration.RAYONS[RAYONS[ouvert]].packs do
+		local pack = Configuration.parId[id]
+		local armes, style = armesDe(pack)
+		local contenu: Article.Contenu = {
+			choisi = id == choisi,
+			coin = pack.classe,
+			arme = armes[1],
+			style = style,
+			nombre = #armes,
 		}
-		return if titre then Theme.titre(proprietes) else Theme.texte(proprietes)
-	end
-	local places = 0
-	for _, pack in Configuration.parId do
-		places = math.max(places, #pack.armes + #pack.dorures)
-	end
-	for i = 1, places do
-		fiches[i] = FicheArme.neuve(cadre, function() end)
-	end
-	local bas = Theme.groupe({
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, BORD, 1, -26),
-		Size = UDim2.new(1, -2 * BORD, 0, 124),
-		ZIndex = 2,
-		Parent = cadre,
-	})
-	feuille = {
-		nom = ligne(26, 70, true),
-		texte = ligne(100, 40, false),
-		monnaie = Dessin.neuf("Piece", {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 12, 0.5, 0),
-			Size = UDim2.fromOffset(100, 100),
-			Parent = bas,
-		}),
-		prix = Theme.titre({
-			Position = UDim2.fromOffset(128, 4),
-			Size = UDim2.new(0, 260, 1, 0),
-			TextColor3 = Theme.ENCRE,
-			TextSize = 78,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = bas,
-		}),
-		vendre = Bouton.neuf("Vert", "Acheter", {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -4, 0.5, 0),
-			Size = UDim2.fromOffset(470, 118),
-			Parent = bas,
-		}, function()
-			local pack = Configuration.parId[choisi]
-			if not Carriere.aLePack(moi, pack) and Carriere.lire(moi, pack.monnaie) >= pack.prix then
-				ReplicatedStorage.Reseau.Acheter:FireServer(choisi)
-			end
-		end),
-	}
-end
-
--- Les armes du pack : une rangée, ou deux.
-local function disposerArmes(pack: Configuration.Pack)
-	local liste = table.clone(pack.armes)
-	table.move(pack.dorures, 1, #pack.dorures, #liste + 1, liste)
-	local rangees = math.ceil(#liste / COLONNES)
-	local colonnes = if rangees > 1 then COLONNES else math.max(2, #liste)
-	local largeur = math.floor((FEUILLE.X - 2 * BORD - (colonnes - 1) * ECART) / colonnes)
-	local hauteur = math.floor((BAS_ARMES - HAUT_ARMES - (rangees - 1) * ECART) / rangees)
-	for i, fiche in fiches do
-		local colonne, rangee = (i - 1) % colonnes, (i - 1) // colonnes
-		local place = UDim2.fromOffset(BORD + colonne * (largeur + ECART), HAUT_ARMES + rangee * (hauteur + ECART))
-		FicheArme.donner(fiche, liste[i], place, Vector2.new(largeur, hauteur), true)
-	end
-end
-
-local function disposer()
-	local packs = Configuration.RAYONS[rayon].packs
-	if not table.find(packs, choisi) then
-		choisi = packs[1]
-	end
-	local hauteur = math.floor((TAILLE.Y - ONGLET.Y - 10 - (#packs - 1) * ECART) / #packs)
-	for rang, carte in cartes do
-		if packs[rang] then
-			placerCarte(carte, packs[rang], rang, hauteur)
+		if Carriere.aLePack(moi, pack) then
+			contenu.nombre, contenu.etat = nil, "À toi"
 		else
-			carte.id, carte.objet.Visible = nil, false
+			contenu.prix, contenu.monnaie = Theme.nombre(pack.prix), MONNAIES[pack.monnaie]
+			if id == choisi and Carriere.prete(moi) then
+				local manque = pack.prix - Carriere.lire(moi, pack.monnaie)
+				contenu.mot = if manque > 0 then `Il manque {Theme.nombre(manque)}` else "Acheter"
+			end
 		end
+		offres[rang] = {
+			contenu = contenu,
+			clic = function()
+				choisi = id
+			end,
+			payer = function()
+				if id == choisi then
+					acheter(id)
+				end
+				choisi = id
+			end,
+		}
 	end
-	for rang, onglet in onglets do
-		Bouton.teindre(onglet, if rang == rayon then "Or" else "Sombre")
-	end
-	local pack = Configuration.parId[choisi]
-	feuille.nom.Text, feuille.texte.Text = pack.nom, pack.texte
-	Dessin.changer(feuille.monnaie, MONNAIES[pack.monnaie])
-	disposerArmes(pack)
+	return offres
 end
 
 ----------------------------------------------------------------------
--- Ouvre la boutique, la prochaine fois, au bon rayon ou devant le bon pack.
-function Boutique.montrerRayon(voulu: number)
-	rayon, choisi = voulu, Configuration.RAYONS[voulu].packs[1]
+local function presenter()
+	if ouvert == PRINCIPALES or ouvert == SECONDES then
+		Etal.garnir(etal, offrirArmes(ouvert == PRINCIPALES))
+		Etal.presenter(etal, nil)
+	elseif ouvert == POUVOIRS then
+		Etal.garnir(etal, offrirPouvoirs())
+		local fiche = Classes[Choix.de().classe]
+		local pouvoir = Pouvoirs.parId[fiche.pouvoir]
+		Etal.presenter(etal, { nom = pouvoir.nom, texte = pouvoir.texte, dessin = pouvoir.icone, teinte = Theme.CREME })
+	else
+		local packs = Configuration.RAYONS[RAYONS[ouvert]].packs
+		if not table.find(packs, choisi) then
+			choisi = packs[1]
+		end
+		Etal.garnir(etal, offrirPacks())
+		local pack = Configuration.parId[choisi]
+		local armes, style = armesDe(pack)
+		Etal.presenter(etal, { nom = pack.nom, texte = pack.texte, armes = armes, style = style })
+	end
 end
 
-function Boutique.montrerPack(id: string)
-	for rang, un in Configuration.RAYONS do
-		if table.find(un.packs, id) then
-			rayon, choisi = rang, id
+-- Les armes de la classe au bout des onglets ; dans le rayon de l'or, la classe choisie amène son pack.
+local function suivreClasse()
+	local choix = Choix.de()
+	Dessin.changerArme(etal.onglets[PRINCIPALES].icone, choix.principale)
+	Dessin.changerArme(etal.onglets[SECONDES].icone, choix.seconde)
+	if choix.classe ~= classe then
+		classe = choix.classe
+		if ouvert == OR then
+			choisi = `Or{classe}`
 		end
 	end
+end
+
+-- Les deux camps, aux pieds du héros.
+local function construireCamps()
+	local places: { [string]: number } = { Bleus = 0.115, Rouges = 0.875 }
+	for id, x in places do
+		local bouton = Dessin.bouton(`Embleme_{id}`, {
+			AnchorPoint = Theme.MILIEU,
+			Position = UDim2.new(x, 0, 1, -82),
+			ZIndex = 2,
+			Parent = etal.cote,
+		})
+		Bouton.animer(bouton)
+		bouton.Activated:Connect(function()
+			if Camp.mien().nom ~= id then
+				ReplicatedStorage.Reseau.Camp:FireServer()
+			end
+		end)
+		emblemes[id] = bouton
+	end
+	avis = Theme.texte({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.495, 0, 1, -10),
+		Size = UDim2.new(1, -330, 0, 64),
+		Text = "À ta base, ou à ta prochaine vie",
+		TextSize = 26,
+		TextWrapped = true,
+		ZIndex = 2,
+		Parent = etal.cote,
+	}, Theme.ENCRE)
+end
+
+local function avancerCamps(suivi: Suivi.Suivi?)
+	local heros = etal.vedette == nil
+	local mienne, solo = Camp.mien().nom, Manche.solo()
+	for id, bouton in emblemes do
+		bouton.Visible = heros and not solo
+		bouton.ImageTransparency = if id == mienne then 0 else 0.5
+		bouton.Size = if id == mienne
+			then UDim2.fromOffset(EMBLEME.X, EMBLEME.Y)
+			else UDim2.fromOffset(EMBLEME.X * 0.78, EMBLEME.Y * 0.78)
+	end
+	avis.Visible = heros and suivi ~= nil and moi:GetAttribute(Attributs.EN_JEU) == true
+end
+
+----------------------------------------------------------------------
+-- Ouvre l'écran, la prochaine fois, devant les armes de la classe ; devant un rayon ; ou devant un pack.
+function Boutique.montrerArmes()
+	changerOnglet(PRINCIPALES)
+end
+
+function Boutique.montrerRayon(voulu: number)
+	regarderPack(Configuration.RAYONS[voulu].packs[1])
 end
 
 function Boutique.construire(parent: Instance, aller: Page.Aller): GuiObject
 	local page = Page.neuve("Boutique", parent, 1)
-	Page.decor(page)
-	contenu = Theme.groupe({
-		Name = "Contenu",
-		AnchorPoint = Theme.MILIEU,
-		Position = PLACE,
-		Size = UDim2.fromOffset(TAILLE.X, TAILLE.Y),
-		ZIndex = 2,
-		Parent = page,
-	})
-	local places = 0
-	for rang, un in Configuration.RAYONS do
-		places = math.max(places, #un.packs)
-		onglets[rang] = Bouton.neuf("Sombre", un.nom, {
-			Position = UDim2.fromOffset((rang - 1) * (ONGLET.X + 8), 0),
-			Size = UDim2.fromOffset(ONGLET.X, ONGLET.Y),
-			Parent = contenu,
-		}, function()
-			rayon = rang
+	Page.tournerHeros(page)
+	etal = Etal.neuf(page)
+	for rang, dessin in { false, false, "Eclair", "Caisse", "Couronne" } :: { any } do
+		Etal.ajouterOnglet(etal, dessin or nil, function()
+			changerOnglet(rang)
 		end)
-		onglets[rang].mot.TextSize = 32
 	end
-	for rang = 1, places do
-		cartes[rang] = construireCarte(contenu)
-	end
-	construireFeuille()
-	Cadre.intituler("Boutique", "Boutique")
+	construireCamps()
+	changerOnglet(PRINCIPALES)
 	Cadre.ajouterRetour("Boutique", function()
 		aller(Page.RETOUR)
+	end)
+	Cadre.ajouterSuite("Boutique", "Jouer", function()
+		Choix.jouer()
+		aller(nil)
 	end)
 	return page
 end
 
 function Boutique.ouvrir()
-	Page.arriver(contenu, PLACE, Vector2.new(0, 90))
+	Etal.arriver(etal)
 end
 
-local function avancerCartes()
-	for _, carte in cartes do
-		local id = carte.id
-		if id then
-			local sien = Carriere.aLePack(moi, Configuration.parId[id])
-			carte.coche.Visible, carte.monnaie.Visible, carte.prix.Visible = sien, not sien, not sien
-			if (id == choisi) ~= carte.choisie then
-				carte.choisie = id == choisi
-				Dessin.changer(carte.objet, if carte.choisie then "FicheVive" else "Fiche")
-			end
-		end
+function Boutique.avancer(suivi: Suivi.Suivi?, dt: number, largeur: number)
+	Hangar.cadrer(Etal.COUPE / 2)
+	if Etal.avancer(etal, largeur, dt) then
+		suivreClasse()
+		presenter()
 	end
-end
-
-local function avancerPrix(pack: Configuration.Pack)
-	local sien = Carriere.aLePack(moi, pack)
-	local manque = pack.prix - Carriere.lire(moi, pack.monnaie)
-	feuille.prix.Text = Theme.nombre(pack.prix)
-	feuille.prix.TextTransparency, feuille.monnaie.ImageTransparency = if sien then 0.6 else 0, if sien then 0.6 else 0
-	local vendre = feuille.vendre
-	vendre.mot.TextSize = if sien or manque <= 0 then 56 else 32
-	if not Carriere.prete(moi) then
-		vendre.mot.Text = "Un instant…"
-	elseif sien then
-		vendre.mot.Text = "À toi !"
-	elseif manque > 0 then
-		vendre.mot.Text = `Encore {Theme.nombre(manque)} {if pack.monnaie == "Pieces" then "pièces" else "diamants"}`
-	else
-		vendre.mot.Text = "Acheter"
-	end
-	Bouton.teindre(vendre, if sien then "Or" elseif manque > 0 then "Sombre" else "Vert")
-end
-
-function Boutique.avancer(_: Suivi.Suivi?, _: number)
-	local cle = `{rayon}/{choisi}`
-	if cle ~= montre then
-		disposer()
-		montre = `{rayon}/{choisi}`
-	end
-	local pack = Configuration.parId[choisi]
-	avancerCartes()
-	avancerPrix(pack)
-	for rang, fiche in fiches do
-		local doree = rang > #pack.armes
-		FicheArme.avancer(fiche, "Exposee", if doree then Vue.OR else Vue.CLASSIQUE, rang)
-	end
+	avancerCamps(suivi)
 end
 
 return Boutique

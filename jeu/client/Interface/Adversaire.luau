@@ -7,7 +7,7 @@ local Regard = require(script.Parent.Parent.Regard)
 local Theme = require(script.Parent.Theme)
 
 local MEMOIRE = 0.35 -- secondes
-local LARGEUR = 104
+local LARGEUR = 92
 local AU_DESSUS = Vector3.new(0, 1.7, 0)
 
 local Adversaire = {}
@@ -31,21 +31,18 @@ function Adversaire.construire(parent: Instance)
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(300, 28),
-		TextSize = 26,
+		TextSize = 23,
 		Parent = cadre,
-	}, 2.5)
+	}, Theme.ENCRE)
 	local fond = Theme.creer("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.new(1, 0, 0, 10),
+		Size = UDim2.new(1, 0, 0, 8),
 		BackgroundColor3 = Theme.ENCRE,
 		BackgroundTransparency = 0.2,
 		Parent = cadre,
-	}, { Theme.coin(3), Theme.trait(2) })
-	barre = Theme.creer("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		Parent = fond,
-	}, { Theme.coin(3) })
+	}, { Theme.trait(2) })
+	barre = Theme.creer("Frame", { Size = UDim2.fromScale(1, 1), Parent = fond })
 end
 
 -- « echelle » : pixels réels par point d'interface.

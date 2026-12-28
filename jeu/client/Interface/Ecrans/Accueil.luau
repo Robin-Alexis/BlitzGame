@@ -5,11 +5,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
-local StarterGui = game:GetService("StarterGui")
 
 local Boutique = require(script.Parent.Boutique)
 local Bouton = require(script.Parent.Parent.Bouton)
-local Cadeau = require(script.Parent.Cadeau)
 local Cadre = require(script.Parent.Cadre)
 local Camp = require(script.Parent.Parent.Parent.Camp)
 local Carriere = require(ReplicatedStorage.Partage.Carriere)
@@ -29,73 +27,87 @@ local Vignette = require(script.Parent.Parent.Vignette)
 
 type Tuile = { objet: ImageButton, place: UDim2 }
 
-local MARGE = 40
-local HAUT = 200 -- où commencent les tuiles et la colonne
-local TUILE, PAS_TUILES = Vector2.new(250, 158), 162
-local COLONNE = Vector2.new(640, 716) -- à droite
-local MAP = Vector2.new(COLONNE.X, 190)
+local MARGE = 34
+local HAUT = 136 -- où commencent les tuiles et la colonne
+local TUILE, PAS_TUILES = Vector2.new(236, 172), 188
+local COLONNE = Vector2.new(620, 752) -- à droite
+local MAP = Vector2.new(COLONNE.X, 230)
+local JOUER = Vector2.new(490, 148)
 local PLACE_COLONNE = UDim2.new(1, -MARGE - COLONNE.X, 0, HAUT)
-local SUR_L_OR = Color3.fromHex("4A2A06")
 
 local moi = Players.LocalPlayer
 
 local Accueil = {}
 
-Accueil.cadre = { gauche = Cadre.RETOUR, droite = Cadeau.TAILLE.X + 28 }
+Accueil.cadre = {}
 
 local page: TextButton
 local colonne: Frame
-local photo: { vignette: Vignette.Vignette, titre: TextLabel, mode: TextLabel, bande: Frame, mot: TextLabel }
+local photo: { vignette: Vignette.Vignette, titre: TextLabel, mode: TextLabel }
 local map = ""
 local tuiles: { Tuile } = {}
 local embleme: ImageLabel
-local defis: { compte: TextLabel, reste: TextLabel }
-local cadeau: Cadeau.Cadeau
+local compteDefis: TextLabel
+local alerte: ImageLabel
+
+-- Un aplat, une icône, un mot dessous.
+local function construireTuile(
+	couleur: string,
+	dessin: string,
+	texte: string,
+	taille: Vector2,
+	quand: () -> ()
+): ImageButton
+	local objet = Dessin.bouton(`Tuile_{couleur}`, {
+		Name = texte,
+		Size = UDim2.fromOffset(taille.X, taille.Y),
+		ZIndex = 2,
+	})
+	local sombre = couleur == "Or"
+	Dessin.neuf(dessin, {
+		AnchorPoint = Theme.MILIEU,
+		Position = UDim2.new(0.5, 0, 0.5, -24),
+		Size = UDim2.fromOffset(88, 88),
+		ImageColor3 = if sombre then Theme.FONCE else Theme.CREME,
+		ZIndex = 2,
+		Parent = objet,
+	})
+	Theme.texte({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, -12),
+		Size = UDim2.new(1, 0, 0, 44),
+		Text = texte,
+		TextColor3 = if sombre then Theme.FONCE else Theme.CREME,
+		TextSize = 34,
+		ZIndex = 2,
+		Parent = objet,
+	})
+	Bouton.animer(objet)
+	objet.Activated:Connect(quand)
+	return objet
+end
 
 ----------------------------------------------------------------------
 -- À gauche
 ----------------------------------------------------------------------
-local function construireTuile(dessin: string, texte: string, quandClic: () -> ()): ImageButton
-	local objet = Dessin.bouton("Tuile_Ardoise", { Name = texte, ZIndex = 2, Parent = page })
-	Dessin.neuf(dessin, {
-		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.fromOffset(TUILE.X / 2, 58),
-		Size = UDim2.fromOffset(88, 88),
-		ImageColor3 = Theme.PETROLE,
-		ZIndex = 2,
-		Parent = objet,
-	})
-	Theme.titre({
-		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.fromOffset(TUILE.X / 2, 127),
-		Size = UDim2.fromOffset(230, 44),
-		Text = texte,
-		TextSize = 34,
-		ZIndex = 2,
-		Parent = objet,
-	}, 3.5)
-	Bouton.animer(objet)
-	objet.Activated:Connect(quandClic)
-	table.insert(tuiles, { objet = objet, place = UDim2.fromOffset(MARGE, HAUT + #tuiles * PAS_TUILES) })
-	return objet
-end
-
 -- La fenêtre d'invitation de Roblox ; elle n'existe que dans un jeu en ligne, même si Studio prétend le contraire.
 local function inviter()
 	local _, permis = pcall(SocialService.CanSendGameInviteAsync, SocialService, moi)
 	if game.GameId ~= 0 and permis == true then
 		pcall(SocialService.PromptGameInvite, SocialService, moi)
 	else
-		Gain.montrer({
-			dessin = "Medaille",
-			titre = "Pas encore possible",
-			texte = "On invite ses amis une fois le jeu en ligne",
-		})
+		Gain.montrer({ dessin = "Medaille", titre = "Pas encore possible", texte = "Il faut que le jeu soit en ligne" })
 	end
 end
 
 local function construireTuiles(aller: Page.Aller)
-	local camp = construireTuile("Groupe", "Équipe", function()
+	local function ajouter(dessin: string, texte: string, quand: () -> ()): ImageButton
+		local objet = construireTuile("Ardoise", dessin, texte, TUILE, quand)
+		objet.Parent = page
+		table.insert(tuiles, { objet = objet, place = UDim2.fromOffset(MARGE, HAUT + #tuiles * PAS_TUILES) })
+		return objet
+	end
+	local camp = ajouter("Groupe", "Équipe", function()
 		if Manche.solo() then
 			Gain.montrer({ dessin = "Medaille", titre = "Pas d'équipe", texte = "Ici, c'est chacun pour soi" })
 		else
@@ -104,79 +116,47 @@ local function construireTuiles(aller: Page.Aller)
 	end)
 	embleme = Dessin.neuf("Embleme_Bleus", {
 		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.fromOffset(TUILE.X - 28, 30),
-		Size = UDim2.fromOffset(76, 64),
+		Position = UDim2.new(1, -18, 0, 22),
+		Size = UDim2.fromOffset(95, 80),
 		ZIndex = 4,
 		Parent = camp,
 	})
-	construireTuile("Coupe", "Classement", function()
+	ajouter("Coupe", "Classement", function()
 		aller("Profil")
 	end)
-	construireTuile("Amis", "Amis", inviter)
-	construireTuile("Bulle", "Chat", function()
-		pcall(StarterGui.SetCore, StarterGui, "ChatActive", true)
-	end)
-	-- Un petit carré au bout de la dernière : les réglages
-	local petit = Dessin.bouton("Carre", {
-		Name = "Reglages",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromOffset(TUILE.X + 8, TUILE.Y - 6),
-		Size = UDim2.fromOffset(80, 85),
-		Parent = tuiles[#tuiles].objet,
-	})
-	Dessin.neuf("Reglages", {
-		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0.5, 0, 0.5, -4),
-		Size = UDim2.fromScale(0.68, 0.64),
-		ImageColor3 = Theme.ENCRE,
-		Parent = petit,
-	})
-	Bouton.animer(petit)
-	petit.Activated:Connect(function()
-		aller("Reglages")
+	ajouter("Amis", "Amis", inviter)
+	ajouter("Cible", "Stand de tir", function()
+		Choix.entrainer()
+		aller(nil)
 	end)
 end
 
 ----------------------------------------------------------------------
 -- À droite
 ----------------------------------------------------------------------
--- La photo de la map entre deux flèches ; en bas, le mode, ou ce qu'il faut encore attendre.
+-- La photo de la map entre deux flèches, son nom, et le mode, ou ce qu'il faut encore attendre.
 local function construireMap()
 	local vignette = Vignette.neuve(`Photo_{Cartes.ORDRE[1]}`, MAP, { Name = "Map", Parent = colonne })
-	local bande = Theme.creer("Frame", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 9, 1, -9),
-		Size = UDim2.new(1, -18, 0, 44),
-		BackgroundColor3 = Theme.ENCRE,
-		BackgroundTransparency = 0.25,
-		ZIndex = 2,
-		Parent = vignette.objet,
-	})
-	local function ligne(y: number, hauteur: number, corps: number, contour: number): TextLabel
-		return Theme.titre({
-			Position = UDim2.fromOffset(100, y),
-			Size = UDim2.new(1, -200, 0, hauteur),
+	local function ligne(y: number, hauteur: number, corps: number, couleur: Color3): TextLabel
+		return Theme.texte({
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 20, 1, y),
+			Size = UDim2.new(1, -40, 0, hauteur),
+			TextColor3 = couleur,
 			TextSize = corps,
 			ZIndex = 5,
 			Parent = vignette.objet,
-		}, contour)
+		}, Theme.ENCRE)
 	end
 	photo = {
 		vignette = vignette,
-		titre = ligne(36, 60, 56, 5),
-		mode = ligne(94, 34, 28, 3),
-		bande = bande,
-		mot = Theme.titre(
-			{ Position = UDim2.fromOffset(0, 2), Size = UDim2.fromScale(1, 1), TextSize = 25, Parent = bande },
-			3
-		),
+		titre = ligne(-50, 66, 56, Theme.CREME),
+		mode = ligne(-14, 40, 36, Theme.JAUNE),
 	}
-	photo.mode.TextColor3 = Theme.PAILLE
 	for _, pas in { -1, 1 } do
 		Bouton.fleche(pas, {
 			AnchorPoint = Theme.MILIEU,
-			Position = UDim2.new(0.5, pas * (MAP.X / 2 - 50), 0.5, 0),
-			Size = UDim2.fromOffset(74, 80),
+			Position = UDim2.new(0.5, pas * (MAP.X / 2 - 44), 0.5, 0),
 			ZIndex = 5,
 			Parent = vignette.objet,
 		}, function()
@@ -186,92 +166,69 @@ local function construireMap()
 end
 
 local function construireJouer(aller: Page.Aller, y: number)
-	local points = Dessin.bouton("BoutonPoints", {
-		Name = "Partie",
-		Position = UDim2.fromOffset(-6, y),
-		Size = UDim2.fromOffset(156, 168),
-		ZIndex = 2,
-		Parent = colonne,
-	})
-	Bouton.animer(points)
-	points.Activated:Connect(function()
-		aller("Partie")
-	end)
 	local jouer = Dessin.bouton("GrosBouton", {
 		Name = "Jouer",
-		Position = UDim2.fromOffset(148, y),
-		Size = UDim2.fromOffset(COLONNE.X - 148, 166),
+		Position = UDim2.fromOffset(COLONNE.X - JOUER.X, y),
+		Size = UDim2.fromOffset(JOUER.X, JOUER.Y),
 		ZIndex = 3,
 		Parent = colonne,
 	})
-	Theme.titre({
-		Position = UDim2.fromOffset(34, 6),
-		Size = UDim2.fromOffset(330, 134),
-		Text = "Jouer",
-		TextSize = 98,
-		ZIndex = 2,
-		Parent = jouer,
-	}, 7)
+	Theme.texte({ Size = UDim2.fromScale(1, 1), Text = "Jouer", TextSize = 84, ZIndex = 2, Parent = jouer })
 	Bouton.animer(jouer)
 	jouer.Activated:Connect(function()
 		Choix.jouer()
 		aller(nil)
 	end)
+	local partie = Bouton.neuf("Papier", "", {
+		Name = "Partie",
+		Position = UDim2.fromOffset(0, y),
+		Size = UDim2.fromOffset(COLONNE.X - JOUER.X - 14, JOUER.Y),
+		ZIndex = 2,
+		Parent = colonne,
+	}, function()
+		aller("Partie")
+	end).objet
+	Dessin.neuf("Manette", {
+		AnchorPoint = Theme.MILIEU,
+		Position = Theme.CENTRE,
+		Size = UDim2.fromOffset(78, 78),
+		ImageColor3 = Theme.FONCE,
+		ZIndex = 3,
+		Parent = partie,
+	})
 end
 
 local function construireDefis(aller: Page.Aller, y: number)
-	local carte = Vignette.neuve("Photo_Defis", Vector2.new(COLONNE.X, 152), {
+	local carte = Vignette.neuve("Photo_Defis", Vector2.new(COLONNE.X, 166), {
 		Name = "Defis",
 		Position = UDim2.fromOffset(0, y),
 		Parent = colonne,
 	}, function()
 		aller("Defis")
 	end).objet
-	local function ligne(place: number, hauteur: number): { [string]: any }
-		return {
+	local function ligne(place: number, hauteur: number, corps: number, couleur: Color3): TextLabel
+		return Theme.texte({
 			Position = UDim2.fromOffset(30, place),
 			Size = UDim2.fromOffset(330, hauteur),
+			TextColor3 = couleur,
+			TextSize = corps,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 5,
 			Parent = carte,
-		}
+		}, Theme.ENCRE)
 	end
-	local titre = Theme.titre(ligne(18, 52), 4)
-	titre.Text, titre.TextSize = "Défis du jour", 44
-	defis = { compte = Theme.titre(ligne(68, 38), 3), reste = Theme.texte(ligne(104, 28), 2.5) }
-	defis.compte.TextSize, defis.compte.TextColor3 = 30, Theme.JAUNE
-	defis.reste.TextSize = 22
+	ligne(28, 60, 54, Theme.CREME).Text = "Défis"
+	compteDefis = ligne(88, 46, 38, Theme.JAUNE)
+	alerte = Dessin.neuf("Alerte", {
+		AnchorPoint = Theme.MILIEU,
+		Position = UDim2.new(1, -10, 0, 12),
+		Size = UDim2.fromOffset(58, 65),
+		ZIndex = 6,
+		Parent = carte,
+	})
 end
 
-local function construireCarre(couleur: string, dessin: string, texte: string, x: number, y: number, quand: () -> ())
-	local objet = Dessin.bouton(`Tuile_{couleur}`, {
-		Name = texte,
-		Position = UDim2.fromOffset(x, y),
-		Size = UDim2.fromOffset((COLONNE.X - 14) / 2, 158),
-		Parent = colonne,
-	})
-	Dessin.neuf(dessin, {
-		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0.5, 0, 0, 58),
-		Size = UDim2.fromOffset(86, 86),
-		ImageColor3 = SUR_L_OR,
-		ZIndex = 2,
-		Parent = objet,
-	})
-	Theme.titre({
-		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0.5, 0, 0, 127),
-		Size = UDim2.new(1, -20, 0, 44),
-		Text = texte,
-		TextSize = 34,
-		ZIndex = 2,
-		Parent = objet,
-	}, 3.5)
-	Bouton.animer(objet)
-	objet.Activated:Connect(quand)
-end
-
-local function construireColonne(aller: Page.Aller, versRayon: (rayon: number) -> ())
+local function construireColonne(aller: Page.Aller)
 	colonne = Theme.groupe({
 		Name = "Colonne",
 		Size = UDim2.fromOffset(COLONNE.X, COLONNE.Y),
@@ -279,51 +236,33 @@ local function construireColonne(aller: Page.Aller, versRayon: (rayon: number) -
 		Parent = page,
 	})
 	construireMap()
-	construireJouer(aller, MAP.Y + 12)
-	construireDefis(aller, MAP.Y + 192)
-	construireCarre("Or", "Couronne", "Or Royal", 0, COLONNE.Y - 158, function()
-		versRayon(2)
-	end)
-	construireCarre("Orange", "Caisse", "Packs d'armes", (COLONNE.X + 14) / 2, COLONNE.Y - 158, function()
-		versRayon(1)
-	end)
-end
-
-local function construireBarres(aller: Page.Aller)
-	local armurerie = Bouton.neuf("Orange", "Armurerie", { Size = UDim2.fromOffset(290, 88) }, function()
-		aller("Classes")
-	end)
-	armurerie.mot.TextSize = 42
-	Cadre.ajouterEnHaut("Accueil", armurerie.objet)
-	local stand = Bouton.neuf("Vert", "", { Size = UDim2.fromOffset(136, 88) }, function()
-		Choix.entrainer()
-		aller(nil)
-	end)
-	Dessin.neuf("Cible", {
-		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0.5, 0, 0.5, -4),
-		Size = UDim2.fromOffset(56, 56),
-		ZIndex = 3,
-		Parent = stand.objet,
-	})
-	Cadre.ajouterEnHaut("Accueil", stand.objet)
-	Cadre.ajouterRetour("Accueil", function()
-		aller("Entree")
-	end)
-	cadeau = Cadeau.neuf({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 14) })
-	Cadre.ajouter("Accueil", cadeau.objet)
+	construireJouer(aller, MAP.Y + 14)
+	construireDefis(aller, MAP.Y + JOUER.Y + 28)
+	local taille = Vector2.new((COLONNE.X - 14) / 2, 166)
+	for rang, tuile in { { "Or", "Couronne", "Or royal" }, { "Orange", "Caisse", "Packs" } } do
+		local objet = construireTuile(tuile[1], tuile[2], tuile[3], taille, function()
+			Boutique.montrerRayon(3 - rang)
+			aller("Boutique")
+		end)
+		objet.Position = UDim2.fromOffset((rang - 1) * (taille.X + 14), COLONNE.Y - taille.Y)
+		objet.Parent = colonne
+	end
 end
 
 ----------------------------------------------------------------------
 function Accueil.construire(parent: Instance, aller: Page.Aller): GuiObject
 	page = Page.neuve("Accueil", parent, 1)
+	Cadre.ecarter(page)
 	Page.tournerHeros(page)
 	construireTuiles(aller)
-	construireColonne(aller, function(rayon)
-		Boutique.montrerRayon(rayon)
+	construireColonne(aller)
+	Cadre.ajouterRetour("Accueil", function()
+		aller("Entree")
+	end)
+	Cadre.ajouterSuite("Accueil", "Armurerie", function()
+		Boutique.montrerArmes()
 		aller("Boutique")
 	end)
-	construireBarres(aller)
 	return page
 end
 
@@ -335,7 +274,7 @@ function Accueil.ouvrir()
 	Page.arriver(colonne, PLACE_COLONNE, Vector2.new(COLONNE.X + MARGE, 0), 1)
 end
 
--- La map voulue ; et, sur la bande, pourquoi on n'y est pas encore.
+-- La map voulue ; et, dessous, le mode, ou pourquoi on n'y est pas encore.
 local function avancerMap()
 	local voulue = Choix.map()
 	if voulue ~= map then
@@ -343,12 +282,10 @@ local function avancerMap()
 		Vignette.changer(photo.vignette, `Photo_{map}`)
 		photo.titre.Text = Cartes.parId[map].nom
 	end
-	photo.mode.Text = Modes.parId[Manche.lire().mode].nom
-	local autre = map ~= Preparation.carte()
-	photo.bande.Visible = autre or not Preparation.prete()
-	photo.mot.Text = if autre
-		then "Ton vote pour la prochaine manche"
-		else `{Cartes.parId[map].chantier}  {math.round(Preparation.avancement() * 100)} %`
+	photo.mode.Text = if map ~= Preparation.carte()
+		then "Prochaine manche"
+		elseif not Preparation.prete() then `{math.round(Preparation.avancement() * 100)} %`
+		else Modes.parId[Manche.lire().mode].nom
 end
 
 local function avancerDefis()
@@ -358,10 +295,8 @@ local function avancerDefis()
 			finis += if Carriere.lire(moi, `Defi{rang}`) >= defi.but then 1 else 0
 		end
 	end
-	defis.compte.Text = if finis == Configuration.NOMBRE
-		then "Tous réussis !"
-		else `{finis} sur {Configuration.NOMBRE} réussis`
-	defis.reste.Text = `Encore {Theme.duree(Carriere.resteDuJour())}`
+	compteDefis.Text = `{finis}/{Configuration.NOMBRE}`
+	alerte.Visible = Carriere.cadeau(moi)
 end
 
 function Accueil.avancer(_: Suivi.Suivi?, _: number, largeur: number)
@@ -369,7 +304,6 @@ function Accueil.avancer(_: Suivi.Suivi?, _: number, largeur: number)
 	Hangar.cadrer((MARGE + TUILE.X + largeur - MARGE - COLONNE.X) / 2 / largeur)
 	avancerMap()
 	avancerDefis()
-	Cadeau.avancer(cadeau)
 	embleme.Visible = not Manche.solo()
 	Dessin.changer(embleme, `Embleme_{Camp.mien().nom}`)
 end

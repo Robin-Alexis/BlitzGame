@@ -8,7 +8,6 @@ local Bouton = require(script.Parent.Parent.Bouton)
 local Cadre = require(script.Parent.Cadre)
 local Configuration = require(ReplicatedStorage.Partage.Configuration.Reglages)
 local Curseur = require(script.Parent.Parent.Curseur)
-local Dessin = require(script.Parent.Parent.Dessin)
 local ListeDeTouches = require(script.Parent.ListeDeTouches)
 local Miens = require(script.Parent.Parent.Parent.Reglages)
 local Page = require(script.Parent.Page)
@@ -17,14 +16,14 @@ local Theme = require(script.Parent.Parent.Theme)
 type Rangee = { relire: () -> () }
 
 local PANNEAU = Vector2.new(670, 780)
-local ECART = 20
+local ECART = 48
 local TAILLE = Vector2.new(PANNEAU.X + ECART + ListeDeTouches.TAILLE.X, PANNEAU.Y)
-local PLACE = UDim2.new(0.5, 0, 0.5, -14)
-local TITRE, RANGEE = 60, 58 -- hauteurs
+local PLACE = UDim2.new(0.5, 0, 0.5, (Cadre.HAUT - Cadre.BAS) / 2)
+local TITRE, RANGEE = 50, 54 -- hauteurs
 
 local Reglages = {}
 
-Reglages.cadre = { gauche = Cadre.RETOUR, droite = 28, toile = true }
+Reglages.cadre = { titre = "" }
 
 local contenu: Frame
 local rangees: { Rangee } = {}
@@ -43,7 +42,7 @@ local function construireInterrupteur(nom: string, parent: Instance)
 	local bouton = Bouton.neuf("Kaki", "", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(1, 0.5),
-		Size = UDim2.fromOffset(130, 58),
+		Size = UDim2.fromOffset(124, 50),
 		Parent = parent,
 	}, function()
 		Miens.changer(nom, 1 - Miens.lire(nom))
@@ -60,15 +59,15 @@ end
 
 local function construireCurseur(nom: string, fiche: Configuration.Reglage, parent: Instance)
 	local etendue = fiche.max - fiche.min
-	local compte = Theme.titre({
+	local compte = Theme.texte({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0.03),
+		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0, 84, 1, 0),
 		TextColor3 = Theme.JAUNE,
 		TextSize = 27,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = parent,
-	}, 3)
+	})
 	local curseur = Curseur.neuf(
 		{
 			AnchorPoint = Vector2.new(1, 0),
@@ -91,19 +90,19 @@ local function construireCurseur(nom: string, fiche: Configuration.Reglage, pare
 end
 
 local function construirePanneau()
-	local cadre =
-		Dessin.neuf("Toile", { Name = "Reglages", Size = UDim2.fromOffset(PANNEAU.X, PANNEAU.Y), Parent = contenu })
-	local y = 24
+	local cadre = Page.panneau("Options", PANNEAU, UDim2.new(), contenu)
+	local y = Page.TITRE - 4
 	for _, groupe in Configuration.GROUPES do
-		Theme.titre({
+		Theme.texte({
 			Position = UDim2.fromOffset(34, y),
 			Size = UDim2.new(1, -68, 0, TITRE),
 			Text = groupe,
-			TextSize = 44,
+			TextColor3 = Theme.JAUNE,
+			TextSize = 34,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 2,
 			Parent = cadre,
-		}, 4)
+		})
 		y += TITRE
 		for _, nom in Configuration.ORDRE do
 			local fiche = Configuration.parId[nom]
@@ -121,7 +120,7 @@ local function construirePanneau()
 					TextSize = 25,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					Parent = ligne,
-				}, 2.5)
+				})
 				if fiche.genre == "Interrupteur" then
 					construireInterrupteur(nom, ligne)
 				else
@@ -146,15 +145,10 @@ function Reglages.construire(parent: Instance, aller: Page.Aller): GuiObject
 		Parent = page,
 	})
 	construirePanneau()
-	touches = ListeDeTouches.neuve({
-		Name = "Touches",
+	touches = ListeDeTouches.neuve(UDim2.fromOffset(PANNEAU.X + ECART, 0), contenu)
+	Bouton.neuf("Papier", "Remettre à zéro", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Parent = contenu,
-	})
-	Bouton.neuf("Kaki", "Remettre comme au début", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, ListeDeTouches.TAILLE.Y + ECART),
+		Position = UDim2.new(1, 0, 0, ListeDeTouches.TAILLE.Y + 32),
 		Size = UDim2.fromOffset(ListeDeTouches.TAILLE.X, 96),
 		Parent = contenu,
 	}, function()
@@ -162,7 +156,6 @@ function Reglages.construire(parent: Instance, aller: Page.Aller): GuiObject
 			Miens.changer(nom, Configuration.parId[nom].defaut)
 		end
 	end)
-	Cadre.intituler("Reglages", "Réglages")
 	Cadre.ajouterRetour("Reglages", function()
 		aller(Page.RETOUR)
 	end)

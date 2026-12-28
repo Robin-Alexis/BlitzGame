@@ -1,16 +1,16 @@
 --!strict
--- L'écran d'attente : un titre, ce qu'on est en train de préparer, une barre et une astuce, sur de la toile kaki. Il sert au
+-- L'écran d'attente : un titre, ce qu'on est en train de préparer, une barre et une astuce, sur un fond kaki. Il sert au
 -- tout premier chargement, quand rien d'autre n'est arrivé, puis à chaque changement de map (client/Interface/Rideau) :
 -- il ne dépend donc d'aucun autre module.
 
 local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
 
-local ENCRE, OMBRE, CREME = Color3.fromHex("17130D"), Color3.fromHex("2A2719"), Color3.fromHex("FFF4D6")
-local KAKI, KAKI_CLAIR, KAKI_SOMBRE = Color3.fromHex("6A6A3C"), Color3.fromHex("7C7B47"), Color3.fromHex("4A4A2B")
-local PAILLE, JAUNE, AMBRE = Color3.fromHex("FFE27A"), Color3.fromHex("FFCB3D"), Color3.fromHex("FF9A2B")
-local TITRES = Font.fromName("LuckiestGuy")
-local LETTRES = Font.fromName("BuilderSans", Enum.FontWeight.ExtraBold)
+local ENCRE, OMBRE, CREME = Color3.fromHex("0E0C05"), Color3.fromHex("26340F"), Color3.fromHex("FCFBF4")
+local OCRE, KAKI, KAKI_SOMBRE = Color3.fromHex("B89E3E"), Color3.fromHex("8B7A1F"), Color3.fromHex("4D4502")
+local JAUNE, VERT = Color3.fromHex("FFD24A"), Color3.fromHex("5AAA00")
+local LETTRES = Font.new("rbxassetid://12187375716") -- Finger Paint ; elle n'existe qu'en maigre
+local GRAS, BORD = 0.03, 0.1 -- comme client/Interface/Theme : le trait qui l'épaissit, et son contour
 
 local LARGEUR, HAUTEUR = 1600, 1080 -- points pour lesquels tout est dessiné
 local MARGE = 100
@@ -50,30 +50,63 @@ local function creer(classe: string, proprietes: { [string]: any }, enfants: { a
 	return objet
 end
 
-local function mots(police: Font, contour: number, proprietes: { [string]: any }): TextLabel
+-- Le moteur ne dessine qu'un trait par texte : le contour prend celui du texte, et une copie grasse se pose dessus.
+local function mots(proprietes: { [string]: any }): TextLabel
+	local couleur = proprietes.TextColor3 or CREME
+	local function trait(epaisseur: number, teinte: Color3): UIStroke
+		return creer("UIStroke", {
+			Color = teinte,
+			StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize,
+			Thickness = epaisseur,
+		})
+	end
 	proprietes.BackgroundTransparency = 1
-	proprietes.FontFace = police
-	proprietes.TextColor3 = proprietes.TextColor3 or CREME
+	proprietes.FontFace = LETTRES
+	proprietes.TextColor3 = couleur
 	proprietes.TextXAlignment = Enum.TextXAlignment.Left
-	return creer("TextLabel", proprietes, { creer("UIStroke", { Thickness = contour, Color = ENCRE }) })
+	proprietes.Text = proprietes.Text or ""
+	local contour, gras = trait(BORD, ENCRE), trait(GRAS, couleur)
+	local dessous: TextLabel = creer("TextLabel", proprietes, { contour })
+	local dessus: TextLabel = creer("TextLabel", {
+		BackgroundTransparency = 1,
+		FontFace = LETTRES,
+		Size = UDim2.fromScale(1, 1),
+		TextColor3 = couleur,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = dessous.TextYAlignment,
+		Parent = dessous,
+	}, { gras })
+	local function copier()
+		dessus.Text, dessus.TextSize, dessus.TextTransparency = dessous.Text, dessous.TextSize, dessous.TextTransparency
+		contour.Transparency, gras.Transparency = dessous.TextTransparency, dessous.TextTransparency
+	end
+	for _, quoi in { "Text", "TextSize", "TextTransparency" } do
+		dessous:GetPropertyChangedSignal(quoi):Connect(copier)
+	end
+	copier()
+	return dessous
 end
 
 local function degrade(rotation: number, transparence: { NumberSequenceKeypoint }): UIGradient
 	return creer("UIGradient", { Rotation = rotation, Transparency = NumberSequence.new(transparence) })
 end
 
--- De grandes bandes de toile, en travers.
+-- Du kaki clair au kaki sombre, comme les bandes des menus.
 local function peindreFond(tout: Instance)
-	for i, couleur in { KAKI_CLAIR, KAKI, KAKI_CLAIR, KAKI } do
-		creer("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.16 + 0.26 * (i - 1), 0.5),
-			Size = UDim2.fromScale(0.13, 2),
-			Rotation = 22,
-			BackgroundColor3 = couleur,
-			Parent = tout,
-		})
-	end
+	creer("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Parent = tout,
+	}, {
+		creer("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, OCRE),
+				ColorSequenceKeypoint.new(0.5, KAKI),
+				ColorSequenceKeypoint.new(1, KAKI_SOMBRE),
+			}),
+		}),
+	})
 end
 
 -- Sous les mots, le décor s'assombrit.
@@ -100,17 +133,11 @@ local function construireBarre(feuille: Instance): Frame
 		Size = UDim2.new(1, -2 * MARGE, 0, 34),
 		BackgroundColor3 = OMBRE,
 		Parent = feuille,
-	}, {
-		creer("UICorner", { CornerRadius = UDim.new(0, 10) }),
-		creer("UIStroke", { Thickness = 6, Color = ENCRE }),
-	})
+	}, { creer("UIStroke", { Thickness = 4, Color = ENCRE }) })
 	return creer("Frame", {
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = VERT,
 		Parent = fond,
-	}, {
-		creer("UICorner", { CornerRadius = UDim.new(0, 10) }),
-		creer("UIGradient", { Rotation = 90, Color = ColorSequence.new(PAILLE, AMBRE) }),
 	})
 end
 
@@ -134,32 +161,30 @@ function Rideau.neuf(rang: number, astuces: { string }): Rideau
 	local fond = creer("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Parent = tout })
 	assombrir(tout)
 	local feuille: Frame = creer("Frame", { BackgroundTransparency = 1, ZIndex = 4, Parent = tout }, { echelle })
-	local titre = mots(TITRES, 12, {
+	local titre = mots({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, MARGE, 0.5, 70),
 		Size = UDim2.new(1, -2 * MARGE, 0, 240),
-		Rotation = -2,
-		TextSize = 190,
+		TextSize = 170,
 		TextYAlignment = Enum.TextYAlignment.Bottom,
 		Parent = feuille,
 	})
-	local sousTitre = mots(TITRES, 7, {
+	local sousTitre = mots({
 		Position = UDim2.new(0, MARGE + 8, 0.5, 58),
 		Size = UDim2.new(1, -2 * MARGE, 0, 80),
-		Rotation = -2,
 		Text = "",
 		TextColor3 = JAUNE,
 		TextSize = 62,
 		Parent = feuille,
 	})
-	local etat = mots(TITRES, 5, {
+	local etat = mots({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, MARGE, 1, -196),
 		Size = UDim2.new(1, -2 * MARGE, 0, 50),
-		TextSize = 42,
+		TextSize = 40,
 		Parent = feuille,
 	})
-	local astuce = mots(LETTRES, 3, {
+	local astuce = mots({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, MARGE, 1, -78),
 		Size = UDim2.new(1, -2 * MARGE, 0, 44),

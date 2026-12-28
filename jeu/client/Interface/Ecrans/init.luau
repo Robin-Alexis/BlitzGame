@@ -1,5 +1,5 @@
 --!strict
--- Les écrans qui recouvrent la partie : arrivée, lobby, classes, boutique, pause, fin de manche… Un seul à la fois ; en
+-- Les écrans qui recouvrent la partie : arrivée, lobby, boutique, pause, fin de manche… Un seul à la fois ; en
 -- ouvrir un referme l'autre.
 
 local GuiService = game:GetService("GuiService")
@@ -17,14 +17,13 @@ export type Ecran = {
 	ouvrir: (() -> ())?, -- juste avant de se montrer
 	-- à chaque image, tant qu'il est ouvert ; « largeur » : celle de l'écran, en points
 	avancer: ((suivi: Suivi.Suivi?, dt: number, largeur: number) -> ())?,
-	cadre: Cadre.Marges?, -- il se montre entre les deux barres des menus : la place que ses boutons y prennent
+	cadre: Cadre.Habit?, -- il se montre entre les deux bandes des menus : ce qu'elles disent
 }
 
 local ECRANS: { [string]: Ecran } = {
 	Accueil = require(script.Accueil) :: any,
 	Armurerie = require(script.Armurerie) :: any,
 	Boutique = require(script.Boutique) :: any,
-	Classes = require(script.Classes) :: any,
 	Defis = require(script.Defis) :: any,
 	Entree = require(script.Entree) :: any,
 	Fin = require(script.Fin) :: any,

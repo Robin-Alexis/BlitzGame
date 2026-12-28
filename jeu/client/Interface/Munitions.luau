@@ -1,8 +1,7 @@
 --!strict
--- En haut à droite : l'arme en main, au pochoir, et ses munitions. Au doigt, le panneau ouvre le choix des armes et ses
--- flèches en changent.
+-- Dans le coin en haut à droite : l'arme en main, au pochoir, entre deux flèches qui en changent ; dessous, ses munitions et
+-- un trait en trois morceaux qui raccourcit avec elles. Le panneau ouvre le choix des armes.
 
-local Capuchon = require(script.Parent.Capuchon)
 local Commandes = require(script.Parent.Parent.Commandes)
 local Dessin = require(script.Parent.Dessin)
 local Horloge = require(script.Parent.Parent.Horloge)
@@ -11,7 +10,8 @@ local Suivi = require(script.Parent.Parent.Suivi)
 local Theme = require(script.Parent.Theme)
 local Vue = require(script.Parent.Parent.Vue)
 
-local ARME, MILIEU = UDim2.fromOffset(226, 96), UDim2.fromOffset(170, 72) -- la silhouette, et son milieu
+local ARME, MILIEU = UDim2.fromOffset(188, 80), UDim2.fromOffset(143, 50) -- la silhouette, et son milieu
+local MORCEAUX, MORCEAU = 3, Vector2.new(46, 6) -- du trait
 local PRESQUE_VIDE = 0.25
 local ARRIVEE = 0.28
 local OR = Color3.fromHex("FFD04A")
@@ -19,9 +19,9 @@ local OR = Color3.fromHex("FFD04A")
 local Munitions = {}
 
 local silhouette: ImageLabel
-local nom: TextLabel
 local compte: TextLabel
 local tailleCompte: UIScale
+local morceaux: { Frame } = {}
 local arme = ""
 local balles = 0
 local ageArme, ageTir = math.huge, math.huge
@@ -32,7 +32,7 @@ local function fleche(parent: Instance, x: number, pas: number)
 		Name = if pas < 0 then "Precedente" else "Suivante",
 		AnchorPoint = Theme.MILIEU,
 		Position = UDim2.fromOffset(x, MILIEU.Y.Offset),
-		Size = UDim2.fromOffset(76, 110),
+		Size = UDim2.fromOffset(64, 100),
 		BackgroundTransparency = 1,
 		Text = "",
 		ZIndex = 5,
@@ -41,7 +41,7 @@ local function fleche(parent: Instance, x: number, pas: number)
 	Dessin.neuf("Fleche", {
 		AnchorPoint = Theme.MILIEU,
 		Position = Theme.CENTRE,
-		Size = UDim2.fromOffset(28, 28),
+		Size = UDim2.fromOffset(24, 24),
 		ImageColor3 = Theme.PAILLE,
 		Miroir = pas < 0,
 		Parent = bouton,
@@ -56,7 +56,7 @@ function Munitions.construire(parent: Instance, choisir: () -> ())
 	local cadre = Dessin.neuf("PanneauArme", {
 		Name = "Munitions",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 12),
+		Position = UDim2.fromScale(1, 0),
 		Parent = parent,
 	})
 	local ouvrir: TextButton = Theme.creer("TextButton", {
@@ -76,28 +76,30 @@ function Munitions.construire(parent: Instance, choisir: () -> ())
 		ZIndex = 2,
 		Parent = cadre,
 	})
-	fleche(cadre, 38, -1)
-	fleche(cadre, 312, 1)
-	nom = Theme.titre({
-		Position = UDim2.fromOffset(34, 126),
-		Size = UDim2.fromOffset(180, 26),
-		TextSize = 20,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 3,
-		Parent = cadre,
-	}, 2.5)
+	fleche(cadre, 24, -1)
+	fleche(cadre, 262, 1)
 	tailleCompte = Theme.creer("UIScale", {})
-	compte = Theme.titre({
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromOffset(318, 134),
-		Size = UDim2.fromOffset(180, 48),
-		RichText = true,
-		TextXAlignment = Enum.TextXAlignment.Right,
+	compte = Theme.texte({
+		AnchorPoint = Theme.MILIEU,
+		Position = UDim2.fromOffset(MILIEU.X.Offset, 103),
+		Size = UDim2.fromOffset(180, 36),
+		TextSize = 35,
 		ZIndex = 3,
 		Parent = cadre,
-	}, 3.5)
+	}, Theme.ENCRE)
 	tailleCompte.Parent = compte
-	Capuchon.rappel(cadre, UDim2.fromOffset(20, 12), Enum.KeyCode.B)
+	for i = 1, MORCEAUX do
+		local fond = Theme.creer("Frame", {
+			AnchorPoint = Theme.MILIEU,
+			Position = MILIEU + UDim2.fromOffset((i - (MORCEAUX + 1) / 2) * (MORCEAU.X + 5), 75),
+			Size = UDim2.fromOffset(MORCEAU.X, MORCEAU.Y),
+			BackgroundColor3 = Theme.ENCRE,
+			BackgroundTransparency = 0.5,
+			ZIndex = 3,
+			Parent = cadre,
+		})
+		morceaux[i] = Theme.creer("Frame", { BackgroundColor3 = Theme.CREME, Parent = fond })
+	end
 end
 
 local function montrerCompte(suivi: Suivi.Suivi, dt: number)
@@ -107,12 +109,10 @@ local function montrerCompte(suivi: Suivi.Suivi, dt: number)
 	-- Cartouche par cartouche, on voit le compte monter ; sinon il pâlit le temps de la recharge.
 	local enBloc = string.sub(suivi.etat.etat, 1, 8) == "Recharge" and not fiche.parBalle
 	local bas = not fiche.infinie and reste <= math.ceil(fiche.chargeur * PRESQUE_VIDE)
-	if fiche.infinie then
-		compte.FontFace = Theme.LETTRES
-		compte.Text = '<font size="50">∞</font>'
-	else
-		compte.FontFace = Theme.TITRES
-		compte.Text = `<font size="42">{reste}</font><font size="26">/{fiche.chargeur}</font>`
+	compte.Text = if fiche.infinie then "∞" else `{reste}/{fiche.chargeur}`
+	local plein = if fiche.infinie then 1 else reste / fiche.chargeur
+	for i, morceau in morceaux do
+		morceau.Size = UDim2.fromScale(math.clamp(plein * MORCEAUX - i + 1, 0, 1), 1)
 	end
 	compte.TextColor3 = if bas then Theme.ROUGE else Theme.CREME
 	compte.TextTransparency = if enBloc then 0.5 else 0
@@ -126,7 +126,6 @@ function Munitions.avancer(suivi: Suivi.Suivi, dt: number)
 	ageArme += dt
 	if fiche.id ~= arme then
 		arme, ageArme, balles = fiche.id, 0, suivi.etat.balles
-		nom.Text = fiche.nom
 		Dessin.changerArme(silhouette, fiche.id)
 	end
 	local glisse = 1 - Mouvement.arrivee(ageArme, ARRIVEE)

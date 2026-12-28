@@ -9,13 +9,12 @@ local MAXIMUM = 24
 local CUMUL = 0.45 -- secondes pendant lesquelles les touches au même endroit s'additionnent
 local VOISIN = 4 -- studs
 local DUREE, SORTIE = 0.85, 0.25 -- vie du nombre après la dernière touche, dont le temps de s'effacer
-local TAILLE, TAILLE_TETE = 36, 42
+local TAILLE, TAILLE_TETE = 28, 32
 local SURSAUT = 0.22
 local BAS, HAUT = 34, 62 -- points au-dessus de l'impact, au début puis à la fin
 
 type Chiffre = {
 	texte: TextLabel,
-	contour: UIStroke,
 	taille: UIScale,
 	position: Vector3,
 	age: number,
@@ -37,17 +36,15 @@ end
 
 local function fabriquer(): Chiffre
 	local taille = Theme.creer("UIScale", {})
-	local contour = Theme.contour(2.5)
-	local texte = Theme.titre({
+	local texte = Theme.texte({
 		Name = "Chiffre",
 		AnchorPoint = Theme.MILIEU,
 		Size = UDim2.fromOffset(160, 50),
 		Parent = parent,
-	})
-	taille.Parent, contour.Parent = texte, texte
+	}, Theme.ENCRE)
+	taille.Parent = texte
 	return {
 		texte = texte,
-		contour = contour,
 		taille = taille,
 		position = Vector3.zero,
 		age = 0,
@@ -105,7 +102,7 @@ function Chiffres.avancer(echelle: number, dt: number)
 		local efface = 1 - math.clamp((DUREE - chiffre.age) / SORTIE, 0, 1)
 		chiffre.texte.Visible = ecran.Z > 0
 		chiffre.texte.Position = UDim2.fromOffset(ecran.X / echelle + chiffre.decalage, ecran.Y / echelle - hauteur)
-		chiffre.texte.TextTransparency, chiffre.contour.Transparency = efface, efface
+		chiffre.texte.TextTransparency = efface
 		chiffre.taille.Scale = Mouvement.rebond(chiffre.age, SURSAUT)
 	end
 end

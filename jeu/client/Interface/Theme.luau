@@ -1,25 +1,40 @@
 --!strict
--- L'allure de l'interface : de la toile kaki découpée de travers, un trait d'encre, un liseré crème coupé comme au
--- pochoir, des lettres rondes et grasses. Les dessins sont posés par Dessin ; ici, les couleurs, les lettres et les cadres.
+-- L'allure de l'interface : de grands aplats découpés de travers, un trait noir, un filet clair, et une seule écriture, à la
+-- main. Les dessins sont posés par Dessin ; ici, les couleurs, les lettres et les cadres.
 
 local Theme = {}
 
-Theme.ENCRE = Color3.fromHex("17130D") -- contours, et lettres sur fond clair
-Theme.CREME = Color3.fromHex("FFF4D6") -- lettres et pochoirs
-Theme.SABLE = Color3.fromHex("D8CDA2") -- textes secondaires
-Theme.OMBRE = Color3.fromHex("2A2719") -- bandeaux et rangées posés sur la toile
-Theme.KAKI = Color3.fromHex("8F8A4E")
-Theme.BRUN = Color3.fromHex("6B5A33") -- textes secondaires sur le papier
-Theme.PETROLE = Color3.fromHex("143E4C") -- icônes découpées dans les tuiles bleues
+Theme.ENCRE = Color3.fromHex("0E0C05") -- contours
+Theme.FONCE = Color3.fromHex("3F3E16") -- lettres et icônes sur fond clair
+Theme.CREME = Color3.fromHex("FCFBF4") -- lettres et icônes sur fond sombre
+Theme.SABLE = Color3.fromHex("E5D4B3")
+Theme.OMBRE = Color3.fromHex("26340F") -- champs creusés dans la toile
+Theme.KAKI = Color3.fromHex("8B7A1F")
+Theme.BRUN = Color3.fromHex("5D5216")
+Theme.PETROLE = Color3.fromHex("0B2F2E") -- icônes découpées dans les tuiles sarcelle
+Theme.SARCELLE = Color3.fromHex("0F4540") -- les annonces en jeu
 Theme.BLANC = Color3.new(1, 1, 1)
-Theme.VERT = Color3.fromHex("5AC63D")
+Theme.VERT = Color3.fromHex("5AAA00")
 Theme.AMBRE = Color3.fromHex("FFA02B")
-Theme.JAUNE = Color3.fromHex("FFCB3D") -- ce qu'on gagne, et ce qui est prêt à servir
-Theme.PAILLE = Color3.fromHex("FFE27A")
-Theme.ROUGE = Color3.fromHex("F0453C")
+Theme.JAUNE = Color3.fromHex("FFD24A") -- ce qu'on gagne, et ce qui est prêt à servir
+Theme.PAILLE = Color3.fromHex("E3E2B1")
+Theme.ROUGE = Color3.fromHex("EE3524")
 
-Theme.LETTRES = Font.fromName("BuilderSans", Enum.FontWeight.ExtraBold)
-Theme.TITRES = Font.fromName("LuckiestGuy") -- titres, nombres et boutons ; elle n'a pas de « ∞ »
+-- Elle n'existe qu'en maigre : Theme.texte l'épaissit d'un trait de sa propre couleur.
+local LETTRES = Font.new("rbxassetid://12187375716") -- Finger Paint
+local GRAS, BORD = 0.03, 0.085 -- épaisseurs du trait et du contour, en parts de la taille des lettres
+-- Ce que la couche de dessus recopie, quand il y a un contour
+local COPIES = {
+	"RichText",
+	"Text",
+	"TextColor3",
+	"TextSize",
+	"TextTransparency",
+	"TextTruncate",
+	"TextWrapped",
+	"TextXAlignment",
+	"TextYAlignment",
+}
 
 Theme.MILIEU, Theme.CENTRE = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 
@@ -103,16 +118,56 @@ function Theme.trait(epaisseur: number, couleur: Color3?, ordre: number?): UIStr
 	})
 end
 
--- Contour autour des lettres, pour rester lisible sur n'importe quel décor.
-function Theme.contour(epaisseur: number, couleur: Color3?): UIStroke
-	return Theme.creer("UIStroke", { Thickness = epaisseur, Color = couleur or Theme.ENCRE })
+local function cerner(lettres: TextLabel, epaisseur: number, couleur: Color3): UIStroke
+	return Theme.creer("UIStroke", {
+		Color = couleur,
+		StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize,
+		Thickness = epaisseur,
+		Parent = lettres,
+	})
 end
 
--- Texte crème, centré ; « contour » : épaisseur de son bord.
-function Theme.texte(proprietes: { [string]: any }, contour: number?): TextLabel
+-- Le trait a toujours la couleur des lettres.
+local function epaissir(lettres: TextLabel)
+	local trait = cerner(lettres, GRAS, lettres.TextColor3)
+	local function suivre()
+		trait.Color, trait.Transparency = lettres.TextColor3, lettres.TextTransparency
+	end
+	lettres:GetPropertyChangedSignal("TextColor3"):Connect(suivre)
+	lettres:GetPropertyChangedSignal("TextTransparency"):Connect(suivre)
+	suivre()
+end
+
+-- Le moteur ne dessine qu'un trait par texte : le contour prend celui du texte, et une copie grasse se pose dessus.
+local function doubler(lettres: TextLabel, couleur: Color3)
+	local contour = cerner(lettres, BORD, couleur)
+	local dessus: TextLabel = Theme.creer("TextLabel", {
+		Name = "Dessus",
+		BackgroundTransparency = 1,
+		FontFace = LETTRES,
+		Size = UDim2.fromScale(1, 1),
+	})
+	for _, quoi in COPIES do
+		local function copier()
+			(dessus :: any)[quoi] = (lettres :: any)[quoi]
+		end
+		lettres:GetPropertyChangedSignal(quoi):Connect(copier)
+		copier()
+	end
+	lettres:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+		contour.Transparency = lettres.TextTransparency
+	end)
+	contour.Transparency = lettres.TextTransparency
+	epaissir(dessus)
+	dessus.Parent = lettres
+end
+
+-- Texte crème, centré. « contour » : la couleur de son bord, pour ce qui est posé sur le décor ; dans les menus, il n'y en
+-- a pas.
+function Theme.texte(proprietes: { [string]: any }, contour: Color3?): TextLabel
 	local objet = Theme.creer("TextLabel", {
 		BackgroundTransparency = 1,
-		FontFace = Theme.LETTRES,
+		FontFace = LETTRES,
 		Text = "",
 		TextColor3 = Theme.CREME,
 	})
@@ -120,15 +175,10 @@ function Theme.texte(proprietes: { [string]: any }, contour: number?): TextLabel
 		objet[nom] = valeur
 	end
 	if contour then
-		Theme.contour(contour).Parent = objet
+		doubler(objet, contour)
+	else
+		epaissir(objet)
 	end
-	return objet
-end
-
--- La même chose en lettres cartoon, pour un titre ou un nombre.
-function Theme.titre(proprietes: { [string]: any }, contour: number?): TextLabel
-	local objet = Theme.texte(proprietes, contour)
-	objet.FontFace = Theme.TITRES
 	return objet
 end
 
@@ -142,6 +192,19 @@ function Theme.bandeau(proprietes: { [string]: any }, couleur: Color3?, force: n
 		(objet :: any)[nom] = valeur
 	end
 	return objet
+end
+
+-- Le fond des annonces en jeu : une bande sarcelle fondue aux deux bouts, entre deux filets dorés.
+function Theme.annonce(parent: Instance)
+	Theme.bandeau({ Size = UDim2.fromScale(1, 1), Parent = parent }, Theme.SARCELLE, 0.88)
+	for bout = 0, 1 do
+		Theme.bandeau({
+			AnchorPoint = Vector2.new(0, bout),
+			Position = UDim2.fromScale(0, bout),
+			Size = UDim2.new(1, 0, 0, 2),
+			Parent = parent,
+		}, Theme.JAUNE, 0.8)
+	end
 end
 
 -- Un nombre entier, avec une espace entre les milliers.

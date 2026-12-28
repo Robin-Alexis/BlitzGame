@@ -12,8 +12,6 @@ local Visee = require(script.Parent.Parent.Visee)
 type Repere = {
 	cadre: Frame,
 	ecusson: Ecusson.Ecusson,
-	distance: TextLabel,
-	contour: UIStroke,
 	fleche: ImageLabel,
 	ecart: Vector2, -- ce qu'il cède en ce moment aux autres
 }
@@ -24,9 +22,7 @@ local OVALE = Vector2.new(0.39, 0.31) -- en parts de l'écran
 local AUTOUR = 44 -- de la flèche au milieu de l'écusson
 local GENE = 130 -- points autour du viseur où un repère s'efface
 local VOILE, VOILE_EN_VISEE = 0.45, 0.85
-local TOUT_PRES = 14 -- studs : plus la peine de dire la distance
-local METRES = 0.28 -- par stud
-local PLACE = Vector2.new(68, 62) -- ce qu'un repère occupe avec sa distance
+local PLACE = Vector2.new(62, 56) -- ce qu'un repère occupe
 local PLACE_AU_BORD = 56 -- et de haut en bas, sur le côté de l'ovale
 local FONDU = 16 -- points sur lesquels deux repères qui se rapprochent commencent à se céder la place
 local PASSES = 6 -- pour que quatre repères trouvent chacun la leur
@@ -45,15 +41,6 @@ local function neuf(): Repere
 	local cadre = Theme.groupe({ AnchorPoint = Theme.MILIEU, Size = UDim2.fromOffset(COTE, COTE), Parent = parent })
 	local ecusson = Ecusson.neuf(cadre, COTE, 2)
 	ecusson.objet.Position = Theme.CENTRE
-	local distance = Theme.texte({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.fromOffset(90, 22),
-		TextSize = 20,
-		Parent = cadre,
-	})
-	local contour = Theme.contour(2.5)
-	contour.Parent = distance
 	local fleche = Dessin.neuf("Fleche", {
 		AnchorPoint = Theme.MILIEU,
 		Size = UDim2.fromOffset(22, 22),
@@ -63,8 +50,6 @@ local function neuf(): Repere
 	return {
 		cadre = cadre,
 		ecusson = ecusson,
-		distance = distance,
-		contour = contour,
 		fleche = fleche,
 		ecart = Vector2.zero,
 	}
@@ -130,13 +115,7 @@ local function montrer(pose: Pose)
 
 	local pres = 1 - math.clamp(place.Magnitude / GENE, 0, 1)
 	local gene = VOILE + (VOILE_EN_VISEE - VOILE) * Visee.part()
-	local voile = math.min(gene, gene * 2 * pres)
-	Ecusson.voiler(repere.ecusson, voile)
-
-	local studs = (but.place - workspace.CurrentCamera.CFrame.Position).Magnitude
-	repere.distance.Visible = not pose.dehors and studs > TOUT_PRES
-	repere.distance.Text = `{math.round(studs * METRES)} m`
-	repere.distance.TextTransparency, repere.contour.Transparency = voile, voile
+	Ecusson.voiler(repere.ecusson, math.min(gene, gene * 2 * pres))
 
 	repere.fleche.Visible = pose.dehors
 	if pose.dehors then

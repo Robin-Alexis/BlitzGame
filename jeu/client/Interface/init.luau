@@ -15,7 +15,7 @@ local Arrivee = require(script.Parent.Arrivee)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Attente = require(script.Attente)
 local Aura = require(script.Aura)
-local BoutonPause = require(script.BoutonPause)
+local Boutique = require(script.Ecrans.Boutique)
 local Boutons = require(script.Boutons)
 local Bruitages = require(script.Parent.Effets.Bruitages)
 local Buts = require(script.Buts)
@@ -37,7 +37,6 @@ local Munitions = require(script.Munitions)
 local Nouvelles = require(script.Nouvelles)
 local Points = require(script.Points)
 local Presentation = require(script.Presentation)
-local Rangee = require(script.Rangee)
 local Reperes = require(script.Reperes)
 local Rideau = require(script.Rideau)
 local Score = require(script.Score)
@@ -112,7 +111,12 @@ end
 
 -- Les classes et leurs armes ; au stand de tir, toutes les armes.
 function Interface.equiper()
-	Ecrans.basculer(if auStand(Suivi.lire()) then "Armurerie" else "Classes")
+	if auStand(Suivi.lire()) then
+		Ecrans.basculer("Armurerie")
+	else
+		Boutique.montrerArmes()
+		Ecrans.basculer("Boutique")
+	end
 end
 
 function Interface.pause()
@@ -160,10 +164,8 @@ end
 local function construireIndicateurs()
 	indicateurs = couche("Indicateurs", Enum.ScreenInsets.DeviceSafeInsets, 2)
 	Carte.construire(indicateurs.jeu)
-	Score.construire(indicateurs.jeu, Tableau.basculer)
-	BoutonPause.construire(indicateurs.jeu, Interface.pause)
+	Score.construire(indicateurs.jeu, Interface.pause, Tableau.basculer)
 	combat = Theme.groupe({ Name = "Combat", Size = UDim2.fromScale(1, 1), Parent = indicateurs.jeu })
-	Rangee.construire(combat)
 	Points.construire(combat)
 	Journal.construire(combat)
 	Presentation.construire(combat)
@@ -227,7 +229,6 @@ local function avancerButs(suivi: Suivi.Suivi?, manche: Manche.Etat, echelle: nu
 		tous, poses = Buts.lire(manche)
 	end
 	Carte.avancer(poses)
-	Rangee.avancer(tous)
 	Reperes.avancer(if suivi then poses else {}, echelle, dt)
 	Consigne.avancer(suivi, manche, tous, dt)
 	Presentation.avancer(manche, suivi ~= nil and not ailleurs, dt)
@@ -236,13 +237,15 @@ end
 function Interface.avancer(suivi: Suivi.Suivi?, dt: number)
 	local taille = workspace.CurrentCamera.ViewportSize
 	local echelle = math.min(math.max(PETIT, taille.Y / HAUTEUR), taille.X / LARGEUR)
-	oeil.taille.Scale, indicateurs.taille.Scale, ecrans.taille.Scale = echelle, echelle, echelle
+	local entier = ecrans.ecran.AbsoluteSize
+	local menus = math.min(echelle, math.max(entier.Y, 1) / HAUTEUR) -- eux ont besoin de toute la hauteur
+	oeil.taille.Scale, indicateurs.taille.Scale, ecrans.taille.Scale = echelle, echelle, menus
 
 	local manche = Manche.lire()
 	local haut = GuiService.TopbarInset.Max.Y / echelle + 10
 	Carte.placer(haut)
-	BoutonPause.avancer(haut)
-	Journal.placer(haut + Carte.HAUTEUR + 10)
+	local consigne = haut + Carte.HAUTEUR + 14
+	Journal.placer(consigne + Consigne.placer(consigne))
 	suivreManche(suivi, manche)
 	avancerOeil(suivi, echelle, dt)
 	avancerButs(suivi, manche, echelle, dt)
@@ -269,7 +272,7 @@ function Interface.avancer(suivi: Suivi.Suivi?, dt: number)
 		Munitions.avancer(suivi, dt)
 		Cases.avancer(suivi, dt)
 	end
-	Ecrans.avancer(suivi, dt, taille.X / echelle)
+	Ecrans.avancer(suivi, dt, entier.X / menus)
 end
 
 return Interface

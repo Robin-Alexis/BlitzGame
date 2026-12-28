@@ -129,13 +129,13 @@ Les mains sont **validées** : ne plus y toucher (`brigade_mains.py`, `peau.py`,
 | Place | Élément |
 |---|---|
 | Haut gauche | mini-carte qui tourne avec le joueur ; un adversaire n'y paraît qu'après avoir tiré |
-| Haut centre | chrono entre les scores des deux équipes |
+| Haut centre | chrono entre les scores des deux équipes ; le toucher met en pause |
 | Haut droite | arme en main, munitions ; dessous, l'objet trouvé, le pouvoir et le coup de crosse |
 | Bas | vie et points de la manche ; entre les deux, la consigne du mode |
 | Centre | cercle de visée, touche, dégâts, anneau de recharge, bandeaux (« EN PLEINE TÊTE ! », « DOUBLÉ ! »…) |
 | Plein écran | lunette à la couleur de l'arme, réglette de grossissement |
 | Dans le décor | noms et vies des alliés, zones, drapeaux et caisses, avec leur distance |
-| Menus | arrivée, hangar, ta partie, classes, armurerie du stand, boutique, défis, profil, réglages, pause (M), fin de manche, scores (Tab) |
+| Menus | arrivée, hangar, ta partie, boutique (armes, pouvoirs, packs, or), armurerie du stand, défis, profil, options, pause (M), fin de manche, scores (Tab) |
 | Téléphone | boutons de combat autour du bouton de saut de Roblox |
 
 Cadres, boutons, icônes et emblèmes sont dessinés par `blender/affichage*.py`, rangés sur onze planches et refabriqués en jeu : aucune image à envoyer sur Roblox. Le code est dans `jeu/client/Interface`, un fichier par élément, et un par écran dans `Ecrans`.

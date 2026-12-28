@@ -13,9 +13,9 @@ local Theme = require(script.Parent.Theme)
 export type Gain = { dessin: string, titre: string, texte: string, lot: Recompenses.Lot? }
 
 local DUREE, SORTIE = 4, 0.35 -- secondes
-local TAILLE = Vector2.new(720, 116)
-local LOT = 210 -- largeur de ce que ça rapporte, à droite
-local PENDANT = UDim2.fromOffset(24, 610)
+local TAILLE = Vector2.new(620, 100)
+local LOT = 200 -- largeur de ce que ça rapporte, à droite
+local PENDANT = UDim2.fromOffset(0, 610)
 local AUX_MENUS, A_LA_FIN = UDim2.new(0.5, -TAILLE.X / 2, 0, 112), UDim2.new(0.5, -TAILLE.X / 2, 0.5, 166)
 
 local Gain = {}
@@ -36,13 +36,13 @@ local function construireMontant(monnaie: string, dessin: string, rang: number, 
 		Parent = parent,
 	}, { Theme.liste(6) })
 	Dessin.neuf(dessin, { Size = UDim2.fromOffset(38, 38), LayoutOrder = 1, Parent = objet })
-	local mot = Theme.titre({
+	local mot = Theme.texte({
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
 		TextSize = 30,
 		LayoutOrder = 2,
 		Parent = objet,
-	}, 3)
+	})
 	montants[monnaie] = { objet = objet, mot = mot }
 end
 
@@ -55,29 +55,29 @@ function Gain.construire(parent: Instance)
 		ZIndex = 60,
 		Parent = parent,
 	})
-	Dessin.neuf("FicheSombre", { Size = UDim2.fromScale(1, 1), Parent = cadre })
+	Dessin.neuf("Toile", { Size = UDim2.fromScale(1, 1), Parent = cadre })
 	icone = Dessin.neuf("Medaille", {
 		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0, 66, 0.5, -2),
-		Size = UDim2.fromOffset(88, 88),
+		Position = UDim2.new(0, 60, 0.5, 0),
+		Size = UDim2.fromOffset(78, 78),
 		ZIndex = 2,
 		Parent = cadre,
 	})
 	local function ligne(y: number, hauteur: number): { [string]: any }
 		return {
-			Position = UDim2.fromOffset(124, y),
-			Size = UDim2.new(1, -148 - LOT, 0, hauteur),
+			Position = UDim2.fromOffset(114, y),
+			Size = UDim2.new(1, -136 - LOT, 0, hauteur),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 2,
 			Parent = cadre,
 		}
 	end
-	titre, texte = Theme.titre(ligne(16, 40), 3), Theme.texte(ligne(60, 30), 2)
-	titre.TextSize, titre.TextColor3 = 34, Theme.JAUNE
-	texte.TextSize = 23
+	titre, texte = Theme.texte(ligne(12, 40)), Theme.texte(ligne(52, 32))
+	titre.TextSize, titre.TextColor3 = 32, Theme.JAUNE
+	texte.TextSize = 24
 	local rangee = Theme.groupe({
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -26, 0.5, -2),
+		Position = UDim2.new(1, -26, 0.5, 0),
 		Size = UDim2.fromOffset(LOT, 40),
 		ZIndex = 2,
 		Parent = cadre,
@@ -93,8 +93,9 @@ end
 local function remplir(gain: Gain)
 	Dessin.changer(icone, gain.dessin)
 	titre.Text, texte.Text = gain.titre, gain.texte
-	local place = UDim2.new(1, -148 - (if gain.lot then LOT else 0), 0, 0)
-	titre.Size, texte.Size = place + UDim2.fromOffset(0, 40), place + UDim2.fromOffset(0, 30)
+	local place = UDim2.new(1, -136 - (if gain.lot then LOT else 0), 0, 0)
+	titre.Size, texte.Size = place + UDim2.fromOffset(0, 40), place + UDim2.fromOffset(0, 32)
+	titre.Position = UDim2.fromOffset(114, if gain.texte == "" then 30 else 12) -- seul, au milieu
 	for monnaie, montant in montants do
 		local combien = if gain.lot then (gain.lot :: any)[monnaie] else 0
 		montant.objet.Visible = combien > 0

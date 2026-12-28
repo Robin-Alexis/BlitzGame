@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Dessins = require(ReplicatedStorage.Partage.Donnees.Dessins)
+local Reserve = require(script.Parent.Parent.Vue.Reserve)
 local Theme = require(script.Parent.Theme)
 
 type Place = { planche: number, x: number, y: number, l: number, h: number, coupe: Rect? } -- en pixels de la planche
@@ -86,7 +87,7 @@ local function groupeDe(id: string): string
 	return if (Dessins.Armes :: any)[id] then "Armes" else "Affichage"
 end
 
--- Une arme de profil, au pochoir, le canon à droite. Elle tient dans un cadre de 340 sur 144.
+-- Une arme de profil, au pochoir, le canon à gauche. Elle tient dans un cadre de 340 sur 144.
 function Dessin.arme(id: string, proprietes: { [string]: any }): ImageLabel
 	local image = fabriquer("ImageLabel", groupeDe(id), id, proprietes)
 	image.ScaleType = Enum.ScaleType.Fit
@@ -117,8 +118,17 @@ end
 
 task.spawn(function()
 	local dossier = ReplicatedStorage:WaitForChild(PLANCHES, math.huge)
-	dossier.ChildAdded:Connect(reessayer)
-	reessayer()
+	-- On va la chercher dès qu'elle existe : ses dessins ne se font pas attendre la première fois qu'on les montre.
+	local function recevoir(planche: Instance)
+		if planche:IsA("Decal") then
+			Reserve.demander(planche.TextureContent)
+		end
+		reessayer()
+	end
+	dossier.ChildAdded:Connect(recevoir)
+	for _, planche in dossier:GetChildren() do
+		recevoir(planche)
+	end
 end)
 
 return Dessin

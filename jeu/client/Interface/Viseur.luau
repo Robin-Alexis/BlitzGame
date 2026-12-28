@@ -14,10 +14,10 @@ local Theme = require(script.Parent.Theme)
 local Visee = require(script.Parent.Parent.Visee)
 
 local CENTRE, MILIEU = UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5)
-local DIAMETRE, LONGUEUR = 62, 13
+local DIAMETRE, LONGUEUR = 44, 9
 local ECART_MAX = 60 -- des quatre traits, quand l'arme est très imprécise
 local FANTOME = 0.2 -- secondes que met à s'ouvrir l'anneau laissé par chaque tir
-local DIAMETRE_RECHARGE = 170
+local DIAMETRE_RECHARGE = 120
 local DUREE_TOUCHE = 0.22
 local SENS = { Vector2.new(1, 0), Vector2.new(-1, 0), Vector2.new(0, 1), Vector2.new(0, -1) }
 local DIAGONALES = { Vector2.new(1, 1), Vector2.new(-1, 1), Vector2.new(1, -1), Vector2.new(-1, -1) }
@@ -61,13 +61,13 @@ end
 local function construireReticule(parent: Instance)
 	reticule = centre(parent, 1, 1)
 	reticule.Name = "Reticule"
-	centre(reticule, DIAMETRE - 2, DIAMETRE - 2, { Theme.rond(), ombre(5, 0.6) })
-	local bord = partie(Theme.trait(2.5, Theme.BLANC), "Transparency", 0, "Color")
+	centre(reticule, DIAMETRE - 2, DIAMETRE - 2, { Theme.rond(), ombre(4, 0.65) })
+	local bord = partie(Theme.trait(2, Theme.BLANC), "Transparency", 0, "Color")
 	partie(centre(reticule, DIAMETRE, DIAMETRE, { Theme.rond(), bord }), "BackgroundTransparency", 0.93)
 	for i, sens in SENS do
 		local couche = sens.X ~= 0
 		local trait =
-			centre(reticule, if couche then LONGUEUR else 3, if couche then 3 else LONGUEUR, { ombre(1.2, 0.55) })
+			centre(reticule, if couche then LONGUEUR else 2.5, if couche then 2.5 else LONGUEUR, { ombre(1.2, 0.55) })
 		traits[i] = partie(trait, "BackgroundTransparency", 0, "BackgroundColor3")
 	end
 	traitFantome = Theme.trait(2, Theme.BLANC) :: UIStroke
@@ -78,9 +78,9 @@ end
 function Viseur.construire(parent: Instance)
 	construireReticule(parent)
 	cadreRecharge = centre(parent, DIAMETRE_RECHARGE, DIAMETRE_RECHARGE)
-	recharge = Anneau.neuf(cadreRecharge, DIAMETRE_RECHARGE, 9, Theme.BLANC)
+	recharge = Anneau.neuf(cadreRecharge, DIAMETRE_RECHARGE, 7, Theme.BLANC)
 	for i, sens in DIAGONALES do
-		local trait = centre(parent, 18, 5, { Theme.coin(2), Theme.trait(1.5) })
+		local trait = centre(parent, 18, 5, { Theme.trait(1.5) :: Instance })
 		trait.Rotation = math.deg(math.atan2(sens.Y, sens.X))
 		trait.BackgroundTransparency = 0
 		trait.Visible = false

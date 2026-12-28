@@ -13,7 +13,7 @@ local Jauge = require(script.Parent.Jauge)
 local Mouvement = require(script.Parent.Mouvement)
 local Theme = require(script.Parent.Theme)
 
-local HAUTEUR = 80
+local HAUTEUR = 68
 local SOUS_LE_VISEUR, EN_BAS = UDim2.fromScale(0.5, 0.64), UDim2.new(0.5, 0, 1, -140)
 local ARRIVEE = 0.2 -- secondes
 
@@ -23,7 +23,6 @@ local pastille: ImageButton
 local taille: UIScale
 local rempli: Jauge.Jauge -- avance tant que la touche est tenue
 local touche: Capuchon.Capuchon
-local lieu: TextLabel
 local action: TextLabel
 local presente: ProximityPrompt? = nil
 local age = 0
@@ -69,18 +68,6 @@ local function ecouter()
 	end)
 end
 
-local function ligne(parent: Instance, y: number, hauteur: number, taillePolice: number, couleur: Color3): TextLabel
-	return Theme.texte({
-		AutomaticSize = Enum.AutomaticSize.X,
-		Position = UDim2.fromOffset(0, y),
-		Size = UDim2.fromOffset(0, hauteur),
-		TextColor3 = couleur,
-		TextSize = taillePolice,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = parent,
-	}, 2.5)
-end
-
 function Invite.construire(parent: Instance)
 	pastille = Dessin.bouton("Bouton_Sombre", {
 		Name = "Invite",
@@ -95,7 +82,7 @@ function Invite.construire(parent: Instance)
 	rempli = Jauge.sur(Dessin.neuf("Bouton_Or", { Size = UDim2.fromScale(1, 1), Parent = pastille }), 0)
 	local contenu = Theme.groupe({
 		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.new(0, 0, 1, -8),
+		Size = UDim2.fromScale(0, 1),
 		ZIndex = 3,
 		Parent = pastille,
 	}, {
@@ -103,14 +90,13 @@ function Invite.construire(parent: Instance)
 		Theme.liste(14),
 	})
 	touche = Capuchon.neuf(contenu)
-	local mots = Theme.groupe({
+	action = Theme.texte({
 		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromScale(0, 1),
 		LayoutOrder = 2,
+		Size = UDim2.fromScale(0, 1),
+		TextSize = 29,
 		Parent = contenu,
-	})
-	action = ligne(mots, 12, 32, 28, Theme.CREME)
-	lieu = ligne(mots, 42, 20, 19, Theme.SABLE)
+	}, Theme.ENCRE)
 	ecouter()
 end
 
@@ -121,7 +107,7 @@ function Invite.avancer(auPoste: boolean, dt: number)
 		return
 	end
 	pastille.Position = if auPoste then EN_BAS else SOUS_LE_VISEUR
-	lieu.Text, action.Text = presente.ObjectText, presente.ActionText -- « Prendre » devient « Lâcher »
+	action.Text = presente.ActionText -- « Prendre » devient « Lâcher »
 	tenue = if tenue then tenue + dt else nil
 	Jauge.remplir(rempli, if tenue then tenue / math.max(0.05, presente.HoldDuration) else 0)
 	taille.Scale = Mouvement.arrivee(age, ARRIVEE)

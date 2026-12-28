@@ -31,13 +31,13 @@ function Ecusson.neuf(parent: Instance, cote: number, plan: number): Ecusson
 		Parent = parent,
 	})
 	local plein = Dessin.neuf("Zone_Bleus", { Size = UDim2.fromScale(1, 1), Parent = objet })
-	local lettre = Theme.titre({
-		Position = UDim2.fromScale(0, 0.03),
+	local lettre = Theme.texte({
+		Position = UDim2.fromScale(0, -0.02),
 		Size = UDim2.fromScale(1, 1),
 		TextSize = cote * 0.52,
 		ZIndex = 3,
 		Parent = objet,
-	}, cote * 0.05)
+	})
 	local icone = Dessin.neuf("Colis", {
 		AnchorPoint = Theme.MILIEU,
 		Position = Theme.CENTRE,
@@ -85,10 +85,6 @@ function Ecusson.voiler(ecusson: Ecusson, voile: number)
 	ecusson.objet.ImageTransparency, ecusson.icone.ImageTransparency = voile, voile;
 	(ecusson.plein.objet :: ImageLabel).ImageTransparency = voile
 	ecusson.lettre.TextTransparency = voile
-	local contour = ecusson.lettre:FindFirstChildOfClass("UIStroke")
-	if contour then
-		contour.Transparency = voile
-	end
 end
 
 return Ecusson

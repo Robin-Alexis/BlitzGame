@@ -36,8 +36,8 @@ function Curseur.neuf(proprietes: { [string]: any }, pas: number, quandBouge: (p
 		BackgroundColor3 = Theme.ENCRE,
 		BackgroundTransparency = 0.25,
 		Parent = objet,
-	}, { Theme.coin(RAIL / 2), Theme.trait(3) })
-	local plein = Theme.creer("Frame", { BackgroundColor3 = Theme.JAUNE, Parent = rail }, { Theme.coin(RAIL / 2) }) :: Frame
+	}, { Theme.trait(3) })
+	local plein = Theme.creer("Frame", { BackgroundColor3 = Theme.JAUNE, Parent = rail }) :: Frame
 	local poignee = Dessin.neuf("Poignee", { AnchorPoint = Theme.MILIEU, ZIndex = 2, Parent = objet })
 	local curseur: Curseur = { objet = objet, plein = plein, poignee = poignee, part = 0 }
 	Curseur.placer(curseur, 0)

@@ -1,9 +1,10 @@
 --!strict
--- Au bord droit, sous l'arme : ce que le joueur peut faire en plus de tirer. Le pouvoir de sa classe, son coup de crosse
+-- Au bord droit, trois petites cases bien séparées : ce que le joueur peut faire en plus de tirer. Le pouvoir de sa classe, son coup de crosse
 -- et l'objet qu'il porte, chacun avec sa touche. Une case pâle se recharge ; une case dorée est prête à servir, ou agit.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Atouts = require(ReplicatedStorage.Simulation.Atouts)
 local Bouton = require(script.Parent.Bouton)
@@ -17,8 +18,10 @@ local Pouvoirs = require(ReplicatedStorage.Partage.Configuration.Pouvoirs)
 local Suivi = require(script.Parent.Parent.Suivi)
 local Theme = require(script.Parent.Theme)
 
-local HAUT, PAS = 192, 98 -- de la première case, et d'une case à la suivante
-local ICONE = 62
+local TAILLE = UDim2.fromOffset(104, 76)
+local HAUT, PAS = 420, 118 -- de la première case, et d'une case à la suivante
+local HAUT_AU_DOIGT, PAS_AU_DOIGT = 158, 88 -- au-dessus des boutons de combat
+local ICONE = 50
 local SUR_L_OR = Color3.fromHex("3A2408")
 
 -- Ce que montre une case ; « part » : de 0 à 1, ce qui est déjà rechargé, ou ce qui reste. « vive » : dorée.
@@ -55,11 +58,18 @@ local function construire(
 	local cadre = Dessin.bouton("Case", {
 		Name = action,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, HAUT + (rang - 1) * PAS),
+		Size = TAILLE,
 		Visible = false,
 		Parent = parent,
 	})
 	taille.Parent = cadre
+	local function placer()
+		local auDoigt = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		local haut, pas = if auDoigt then HAUT_AU_DOIGT else HAUT, if auDoigt then PAS_AU_DOIGT else PAS
+		cadre.Position = UDim2.new(1, -6, 0, haut + (rang - 1) * pas)
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(placer)
+	placer()
 	local function icone(couleur: Color3, force: number, plan: number): ImageLabel
 		return Dessin.neuf("Frapper", {
 			AnchorPoint = Theme.MILIEU,
@@ -72,16 +82,16 @@ local function construire(
 		})
 	end
 	local ombre, pleine = icone(Theme.ENCRE, 0.45, 2), icone(Theme.CREME, 1, 3)
-	local compte = Theme.titre({
+	local compte = Theme.texte({
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -16, 1, -6),
-		Size = UDim2.fromOffset(60, 34),
-		TextSize = 28,
+		Position = UDim2.new(1, -12, 1, -5),
+		Size = UDim2.fromOffset(60, 28),
+		TextSize = 23,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 4,
 		Parent = cadre,
-	}, 3)
-	Capuchon.rappel(cadre, UDim2.fromOffset(6, 12), clavier, manette)
+	}, Theme.ENCRE)
+	Capuchon.rappel(cadre, UDim2.fromOffset(4, 8), clavier, manette)
 	cadre.InputBegan:Connect(function(entree: InputObject)
 		if Bouton.doigtPose(entree) then
 			presser(action, true)

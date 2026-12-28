@@ -4,20 +4,19 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Boutique = require(script.Parent.Boutique)
 local Bouton = require(script.Parent.Parent.Bouton)
 local CartesDeMode = require(script.Parent.CartesDeMode)
 local Choix = require(script.Parent.Parent.Parent.Choix)
-local Dessin = require(script.Parent.Parent.Dessin)
 local ListeDeTouches = require(script.Parent.ListeDeTouches)
 local Page = require(script.Parent.Page)
 local Stand = require(ReplicatedStorage.Partage.Stand)
 local Suivi = require(script.Parent.Parent.Parent.Suivi)
-local Theme = require(script.Parent.Parent.Theme)
 
-local HAUT = -400 -- du milieu de l'écran au haut des deux panneaux
-local MENU, TOUCHES = Vector2.new(470, 600), ListeDeTouches.TAILLE
-local ECART = 20
-local BOUTON = 72
+local HAUT = -430 -- du milieu de l'écran au haut des deux panneaux
+local MENU, TOUCHES = Vector2.new(480, 640), ListeDeTouches.TAILLE
+local ECART = 56
+local BOUTON = 80
 
 local Pause = {}
 
@@ -27,25 +26,13 @@ local auStand = false
 local touches: ListeDeTouches.Liste
 
 local function construireMenu(page: Instance, aller: Page.Aller)
-	local cadre = Dessin.neuf("Toile", {
-		Name = "Menu",
-		Position = UDim2.new(0.5, -(MENU.X + ECART + TOUCHES.X) / 2, 0.5, HAUT),
-		Size = UDim2.fromOffset(MENU.X, MENU.Y),
-		Parent = page,
-	})
-	Theme.titre({
-		Position = UDim2.fromOffset(0, 22),
-		Size = UDim2.new(1, 0, 0, 72),
-		Text = "Pause",
-		TextSize = 60,
-		ZIndex = 2,
-		Parent = cadre,
-	}, 5)
+	local place = UDim2.new(0.5, -(MENU.X + ECART + TOUCHES.X) / 2, 0.5, HAUT)
+	local cadre = Page.panneau("Pause", MENU, place, page)
 	local rang = 0
 	local function bouton(couleur: string, texte: string, quandClic: () -> ()): Bouton.Bouton
 		rang += 1
 		return Bouton.neuf(couleur, texte, {
-			Position = UDim2.fromOffset(28, 96 + (rang - 1) * (BOUTON + 8)),
+			Position = UDim2.fromOffset(28, Page.TITRE + (rang - 1) * (BOUTON + 8)),
 			Size = UDim2.new(1, -56, 0, BOUTON),
 			ZIndex = 2,
 			Parent = cadre,
@@ -54,8 +41,9 @@ local function construireMenu(page: Instance, aller: Page.Aller)
 	bouton("Vert", "Reprendre", function()
 		aller(nil)
 	end)
-	bouton("Or", "Classe et armes", function()
-		aller("Classes")
+	bouton("Papier", "Classe et armes", function()
+		Boutique.montrerArmes()
+		aller("Boutique")
 	end)
 	bouton("Kaki", "Changer de camp", function()
 		ReplicatedStorage.Reseau.Camp:FireServer()
@@ -70,7 +58,7 @@ local function construireMenu(page: Instance, aller: Page.Aller)
 		end
 		aller(nil)
 	end)
-	bouton("Ardoise", "Réglages", function()
+	bouton("Kaki", "Options", function()
 		aller("Reglages")
 	end)
 	bouton("Rouge", "Quitter la partie", function()
@@ -82,24 +70,12 @@ end
 function Pause.construire(parent: Instance, aller: Page.Aller): GuiObject
 	local page = Page.neuve("Pause", parent, 0.35)
 	construireMenu(page, aller)
-	touches = ListeDeTouches.neuve({
-		Name = "Touches",
-		Position = UDim2.new(0.5, (MENU.X + ECART - TOUCHES.X) / 2, 0.5, HAUT),
-		Parent = page,
-	})
+	touches = ListeDeTouches.neuve(UDim2.new(0.5, (MENU.X + ECART - TOUCHES.X) / 2, 0.5, HAUT), page)
 	cartes = CartesDeMode.neuves({
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.5, HAUT + MENU.Y + 72),
+		Position = UDim2.new(0.5, 0, 0.5, HAUT + MENU.Y + 48),
 		Parent = page,
 	})
-	Theme.titre({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.5, HAUT + MENU.Y + 18),
-		Size = UDim2.fromOffset(800, 46),
-		Text = "Mode de jeu",
-		TextSize = 38,
-		Parent = page,
-	}, 4)
 	Page.croix(page, function()
 		aller(nil)
 	end)

@@ -1,6 +1,6 @@
 --!strict
--- Les boutons, découpés de travers dans la même toile que les panneaux : ils grossissent sous la souris et s'enfoncent
--- quand on appuie. Vert : jouer ; or : choisir ; rouge : fermer ; kaki ou sombre : le reste.
+-- Les boutons, des aplats découpés de travers : ils grossissent sous la souris et s'enfoncent quand on appuie. Vert : jouer
+-- ou payer ; or : choisi ; rouge : reculer ; papier : aller ailleurs ; kaki ou sombre : le reste.
 
 local TweenService = game:GetService("TweenService")
 
@@ -11,7 +11,6 @@ export type Bouton = { objet: ImageButton, mot: TextLabel, couleur: string }
 
 local VIF = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local SURVOL, APPUI = 1.04, 0.95
-local TRANCHE = 7 -- épaisseur du bas du bouton, sous sa face : le mot se centre au-dessus
 
 local Bouton = {}
 
@@ -41,18 +40,23 @@ function Bouton.animer(bouton: GuiButton)
 	end)
 end
 
--- « couleur » : Vert, Or, Rouge, Kaki, Sombre ou Bleu.
+local function lettres(couleur: string): Color3
+	return if couleur == "Papier" or couleur == "Or" then Theme.FONCE else Theme.CREME
+end
+
+-- « couleur » : Vert, Prix, Or, Rouge, Kaki, Sombre, Bleu, Ardoise, Orange ou Papier.
 function Bouton.neuf(couleur: string, texte: string, proprietes: { [string]: any }, quandClic: () -> ()): Bouton
 	local objet = Dessin.bouton(`Bouton_{couleur}`, proprietes)
-	local mot = Theme.titre({
+	local mot = Theme.texte({
 		Name = "Mot",
-		Position = UDim2.fromOffset(16, 6),
-		Size = UDim2.new(1, -32, 1, -8 - TRANCHE),
+		Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.new(1, -24, 1, 0),
 		Text = texte,
-		TextSize = 36,
+		TextColor3 = lettres(couleur),
+		TextSize = 34,
 		ZIndex = 3,
 		Parent = objet,
-	}, 3)
+	})
 	Bouton.animer(objet)
 	objet.Activated:Connect(quandClic)
 	return { objet = objet, mot = mot, couleur = couleur }
@@ -62,11 +66,10 @@ end
 function Bouton.fleche(pas: number, proprietes: { [string]: any }, quandClic: () -> ()): ImageButton
 	local objet = Dessin.bouton("Carre", proprietes)
 	objet.Name = if pas < 0 then "Precedente" else "Suivante"
-	Dessin.neuf("Fleche", {
+	Dessin.neuf("FlecheLongue", {
 		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0.5, 0, 0.5, -5),
-		Size = UDim2.fromScale(0.55, 0.51),
-		ImageColor3 = Theme.ENCRE,
+		Position = Theme.CENTRE,
+		Size = UDim2.fromScale(0.58, 0.33),
 		Miroir = pas < 0,
 		Parent = objet,
 	})
@@ -78,6 +81,7 @@ end
 function Bouton.teindre(bouton: Bouton, couleur: string)
 	if couleur ~= bouton.couleur then
 		bouton.couleur = couleur
+		bouton.mot.TextColor3 = lettres(couleur)
 		Dessin.changer(bouton.objet, `Bouton_{couleur}`)
 	end
 end

@@ -1,5 +1,5 @@
 --!strict
--- Qui a éliminé qui, et avec quoi : une ligne par élimination, sous la mini-carte. Celles du joueur ont un trait doré.
+-- Qui a éliminé qui, et avec quoi : une ligne par élimination, sous la mini-carte. Celles du joueur sont plus sombres.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,9 +11,9 @@ local Mouvement = require(script.Parent.Mouvement)
 local Theme = require(script.Parent.Theme)
 
 local DUREE, SORTIE = 5, 0.3
-local MAXIMUM = 5 -- lignes
-local HAUTEUR = 38
-local ARME, CRANE = UDim2.fromOffset(78, 33), UDim2.fromOffset(24, 24)
+local MAXIMUM = 4 -- lignes
+local HAUTEUR = 34
+local ARME, CRANE = UDim2.fromOffset(71, 30), UDim2.fromOffset(22, 22)
 
 type Ligne = { cadre: CanvasGroup, age: number }
 
@@ -34,7 +34,7 @@ end
 
 -- « haut » : juste sous la mini-carte.
 function Journal.placer(haut: number)
-	support.Position = UDim2.fromOffset(20, haut)
+	support.Position = UDim2.fromOffset(0, haut)
 end
 
 local function mot(parent: Instance, rang: number, texte: string, couleur: Color3)
@@ -44,24 +44,19 @@ local function mot(parent: Instance, rang: number, texte: string, couleur: Color
 		Size = UDim2.fromScale(0, 1),
 		Text = texte,
 		TextColor3 = couleur,
-		TextSize = 23,
+		TextSize = 22,
 		Parent = parent,
-	}, 2.5)
+	}, Theme.ENCRE)
 end
 
 function Journal.ajouter(avis: Manche.Elimination)
 	local moi, tueur = Players.LocalPlayer, avis.tueur
+	local force = if tueur == moi or avis.victime == moi then 0.25 else 0.6 -- transparence
 	local cadre: CanvasGroup = Theme.creer("CanvasGroup", {
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, HAUTEUR),
 		BackgroundColor3 = Theme.ENCRE,
-	}, { Theme.degrade(0, nil, { { 0, 0.45 }, { 0.6, 0.6 }, { 1, 1 } }) })
-	Theme.creer("Frame", {
-		Size = UDim2.new(0, 5, 1, 0),
-		BackgroundColor3 = Theme.JAUNE,
-		Visible = tueur == moi or avis.victime == moi,
-		Parent = cadre,
-	})
+	}, { Theme.degrade(0, nil, { { 0, force }, { 0.6, force + 0.1 }, { 1, 1 } }) })
 	local contenu = Theme.groupe({
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
@@ -71,7 +66,7 @@ function Journal.ajouter(avis: Manche.Elimination)
 		Theme.liste(10),
 	})
 	if tueur then
-		mot(contenu, 1, if tueur == moi then "Toi" else tueur.DisplayName, Camp.de(tueur).clair)
+		mot(contenu, 1, tueur.DisplayName, Camp.de(tueur).clair)
 	end
 	local id = avis.arme
 	if id then
@@ -80,7 +75,7 @@ function Journal.ajouter(avis: Manche.Elimination)
 	if avis.critique or tueur == nil then -- à la tête, ou tombé tout seul
 		Dessin.neuf("Crane", { LayoutOrder = 3, Size = CRANE, ImageColor3 = Theme.CREME, Parent = contenu })
 	end
-	mot(contenu, 4, if avis.victime == moi then "Toi" else avis.nom, Camp.de(avis.victime).clair)
+	mot(contenu, 4, avis.nom, Camp.de(avis.victime).clair)
 	cadre.Parent = support
 	table.insert(lignes, { cadre = cadre, age = 0 })
 	if #lignes > MAXIMUM then

@@ -1,5 +1,5 @@
-# Les images de l'affichage en jeu : cartes de toile kaki découpées de travers, médaillons des équipes, chrono, cœur, et icônes au
-# pochoir ; celles des menus sont dans affichage_menus.py. Tout est dessiné forme par forme, avec encre.py.
+# Les images de l'affichage en jeu : cases de travers à moitié transparentes, médaillons des équipes, chrono, cœur, et icônes ;
+# celles des menus sont dans affichage_menus.py. Tout est dessiné forme par forme, avec encre.py.
 #
 #   python affichage.py <dossier>            planches et aperçus dans <dossier>
 #   python affichage.py <dossier> ranger     et en plus, les données du jeu
@@ -13,28 +13,25 @@ from affichage_outils import *
 import affichage_menus, affichage_lobby  # leurs dessins s'inscrivent avec ceux d'ici
 
 
-@dessin(344, 166)
+@dessin(286, 138)
 def PanneauArme(f):
-    carte(f, [(25, 7), (337, 13), (332, 151), (7, 158)], *KAKI, coupes=[(16, 118), (286, 16)], points=(330, 150, 190))
+    case(f, [(10, 9), (280, 4), (276, 128), (4, 133)], *KAKI, .56)
 
 
-@dessin(136, 90)
+@dessin(126, 92)
 def Case(f):
-    carte(f, [(9, 7), (129, 11), (124, 80), (6, 83)], *KAKI, rayon=4, coupes=[(104, 14)], points=(6, 84, 90))
+    case(f, [(8, 7), (121, 4), (117, 85), (4, 88)], *KAKI, .56)
 
 
-@dessin(136, 90)
+@dessin(126, 92)
 def CaseVive(f):
-    carte(f, [(9, 7), (129, 11), (124, 80), (6, 83)], 'FFD65C', 'E39A22', .95, rayon=4, coupes=[(104, 14)], points=(6, 84, 90))
+    case(f, [(8, 7), (121, 4), (117, 85), (4, 88)], 'FFC845', 'EE9E1C', .82)
 
 
 @dessin(40, 40)
 def Touche(f):
     """Une touche de clavier, pour rappeler laquelle presser."""
-    d = f.boite(20, 19, 30, 29, 7)
-    f.encrer(f.boite(20, 21, 34, 33, 9), ENCRE)
-    f.encrer(f.boite(20, 22, 30, 29, 7), 'A79F86')
-    f.encrer(d, f.degrade('FFFDF4', 'E4DBC2', 5, 34))
+    aplat(f, f.boite(20, 20, 31, 31, 4), '3A361E', '2A2712', None, 2.4)
 
 
 COUPES['Touche'] = 15, 15, 25, 25
@@ -43,16 +40,8 @@ COUPES['Touche'] = 15, 15, 25, 25
 # ---- panneaux et boutons de toutes tailles ---------------------------------------------------------------------------------
 @dessin(168, 148)
 def Toile(f):
-    """Le grand panneau des menus et des tableaux."""
-    d = biais(f, 46, 7, 9, 6, 7, 10, 8, 6, 6, 9)
-    f.halo(d - 3, ENCRE, 6, .4)
-    f.encrer(d - 3.4, ENCRE)
-    f.encrer(d, f.degrade('8D8748', '6E6936'), .97)
-    f.rvb = f.rvb * (1 - .17 * (trame(f, 166, 146, 50) * (d < -1))[..., None])
-    bord = np.abs(d + 7) - 1.4
-    for x, y in ((38, 14), (130, 135)):
-        bord = moins(bord, f.boite(x, y, 15, 15))
-    f.encrer(bord, CREME, .92)
+    """Le panneau brun des menus et des tableaux."""
+    aplat(f, biais(f, 46, 1, 6, 8, 8, 6, 7, 6, 6, 8), '5C5012', '463C08')
 
 
 COUPES['Toile'] = 46, 46, 122, 102
@@ -60,15 +49,7 @@ COUPES['Toile'] = 46, 46, 122, 102
 
 @dessin(132, 84, *(f'Bouton_{n}' for n in TEINTES))
 def _(f, nom):
-    clair, vif, tranche = TEINTES[nom[7:]]
-    d = biais(f, 34, 6, 7, 5, 11, 13, 10, 5, 5, 10, False)
-    socle = biais(f, 34, 6, 7, 5, 4, 6, 10, 5, 5, 10, False)
-    f.halo(socle - 3, ENCRE, 5, .35)
-    f.encrer(socle - 3.2, ENCRE)
-    f.encrer(socle, tranche)
-    f.encrer(d, f.degrade(clair, vif, 6, 66))
-    f.encrer(commun(d + 1, f.y - 31), BLANC, .16)
-    f.encrer(np.abs(d + 2) - 1.3, CREME, .95)
+    aplat(f, biais(f, 34, 1, 7, 5, 5, 7, 8, 6, 6, 8, False), *TEINTES[nom[7:]])
 
 
 for n in TEINTES:
@@ -77,184 +58,119 @@ for n in TEINTES:
 
 @dessin(132, 132, 'Rond', 'RondVif')
 def _(f, nom):
-    d = f.rond(66, 66, 59)
-    haut, bas = ('FFD65C', 'E39A22') if nom == 'RondVif' else KAKI
-    f.halo(d - 3, ENCRE, 5, .3)
-    f.a *= np.clip(.5 + (d - 1) * K, 0, 1)
-    f.encrer(moins(d - 3, d + .4), ENCRE)
-    f.encrer(d, f.degrade(haut, bas), .95 if nom == 'RondVif' else .82)
-    f.rvb = f.rvb * (1 - .16 * (trame(f, 108, 112, 78) * (d < -1))[..., None])
-    bord = np.abs(d + 6) - 1.5
-    for tour in (35, 215):
-        X, Y = tourner(0, -53, tour)
-        bord = moins(bord, f.boite(66 + X, 66 + Y, 13, 14, 0, tour))
-    f.encrer(bord, CREME, .95)
+    haut, bas, force = ('FFC845', 'EE9E1C', .82) if nom == 'RondVif' else (*KAKI, .52)
+    d = aplat(f, f.rond(66, 66, 60), haut, bas, None, 3.4, force)
+    f.encrer(np.abs(d + 6.5) - 1.2, CREME, .5)
+
+
+@dessin(132, 132)
+def RondBleu(f):
+    """Le compte à rebours avant de revenir en jeu."""
+    d = f.rond(66, 66, 58)
+    aplat(f, d, '4397FF', '1F62C8', None, 4)
+    f.encrer(np.abs(d + 7) - 2, BLANC, .9)
 
 
 @dessin(148, 132)
 def Cliche(f):
-    """Le bord d'une photo : du papier crème ; la fenêtre du milieu est vide."""
-    d = biais(f, 40, 3, 7, 9, 9, 7, 8, 6, 6, 8)
-    dedans = f.boite(74, 60, 116, 88, 3)
-    f.halo(d - 2, ENCRE, 6, .4)
-    f.encrer(d - 2.6, ENCRE)
-    f.encrer(d, f.degrade('FFFCF0', 'EADFBF'))
-    f.encrer(dedans - 2.2, ENCRE)
-    f.percer(dedans)
+    """Le bord d'une photo : un filet blanc cerné de noir ; la fenêtre du milieu est vide."""
+    d = biais(f, 40, 1, 5, 7, 7, 5, 7, 6, 6, 7)
+    f.encrer(d - TRAIT, ENCRE)
+    f.encrer(d, CREME)
+    f.encrer(d + 5, ENCRE)
+    f.percer(d + 7.5)
 
 
 COUPES['Cliche'] = 40, 40, 108, 84
 
 
 # ---- bandes de vie et de points ----------------------------------------------------------------------------------------
-BANDE = [(14, 13), (262, 7), (252, 55), (14, 50)]
-
-
-def bande(f):
-    c = np.array(BANDE, float)
-    return f.poly(c + np.sign(c.mean(0) - c) * 3, 3)
-
-
-@dessin(270, 64)
+@dessin(236, 60)
 def Bande(f):
-    d = bande(f)
-    f.halo(d - 2.5, ENCRE, 5, .3)
-    f.a *= np.clip(.5 + (d - 1) * K, 0, 1)
-    f.encrer(moins(d - 3, d + .4), ENCRE)
-    f.encrer(d, f.degrade('3B372C', '221F18'), .66)
-    f.encrer(np.abs(d + 1.6) - .9, CREME, .8)
+    """Le biseau gris où s'écrivent la vie et les points."""
+    case(f, [(8, 9), (230, 5), (212, 53), (8, 55)], '8C8A83', '5F5D57', .56, 3)
 
 
-@dessin(270, 64)
-def BandePleine(f):
-    """Ce qui remplit la bande ; en gris, pour être teinté."""
-    d = bande(f) + 3.6
-    f.encrer(d, f.degrade('FFFFFF', 'B9B9B9', 8, 54))
-    f.encrer(commun(d + 1, f.poly([(0, 6), (270, 0), (270, 19), (0, 25)])), BLANC, .55)
+@dessin(236, 60)
+def BandeAlerte(f):
+    """Le même, quand la vie est basse."""
+    d = f.poly([(8, 9), (230, 5), (212, 53), (8, 55)], .6)
+    f.halo(d, 'FF2A12', 6, .7)
+    f.a *= np.clip(.5 + d * K, 0, 1)
+    case(f, [(8, 9), (230, 5), (212, 53), (8, 55)], 'C8402A', '8E1E12', .62, 3)
 
 
 # ---- score ----------------------------------------------------------------------------------------------------------
-def ruban(f):
-    """Du médaillon, à gauche, au chrono, à droite."""
-    return f.chemin('M4 9 C80 4 150 13 252 11 L252 50 C160 52 80 62 4 57 Z', 1)
-
-
 @dessin(256, 66, 'Ruban_Bleus', 'Ruban_Rouges')
 def _(f, nom):
-    d = ruban(f)
-    f.encrer(moins(d - 3, d + .4), ENCRE)
-    f.encrer(d, f.degrade(EQUIPES[nom[6:]][2], ENCRE, 0, 100), .74)
+    """Du médaillon, à gauche, au chrono, à droite."""
+    clair, vif, _ = EQUIPES[nom[6:]]
+    d = f.poly([(4, 10), (252, 7), (252, 57), (4, 54)], .6)
+    aplat(f, d, vif, vif, None, 3, .62)
+    f.encrer(commun(d, f.y - 17), clair, .22)
 
 
-@dessin(256, 66, 'RubanPlein_Bleus', 'RubanPlein_Rouges')
-def _(f, nom):
-    clair, vif, sombre = EQUIPES[nom[11:]]
-    d = ruban(f)
-    f.encrer(d + .3, f.degrade(clair, vif, 2, 40))
-    f.encrer(commun(d + 1.5, f.y - 21), BLANC, .13)
-    f.encrer(np.abs(d + 1.8) - .9, CREME, .55)
-
-
-@dessin(136, 150)
+@dessin(136, 136)
 def Chrono(f):
-    x, y, r = 68, 84, 60
-    bouton = union(f.boite(x, 13, 30, 13, 4), f.boite(x, 22, 13, 14, 2))
-    cotes = union(*[f.boite(x + s * 45, y - 48, 13, 15, 3.5, s * 43) for s in (-1, 1)])
-    corps = f.rond(x, y, r)
-    tout = union(bouton, cotes, corps)
-    f.halo(tout - 3, ENCRE, 6, .35)
-    f.encrer(tout - 3, ENCRE)
-    f.encrer(union(bouton, cotes), f.degrade('FFE9A8', OCRE, 6, 50))
-    f.encrer(corps, f.degrade('FFFDF2', 'A9A48F', 20, 150))
-    f.encrer(np.abs(f.rond(x, y, r - 1.6)) - .8, BLANC, .8)
-    f.encrer(f.rond(x, y, r - 9.5), ENCRE)
-    f.encrer(f.rond(x, y, r - 11.5), f.degrade('2B3142', '10131C', 36, 132))
-    for i in range(12):
-        gros = i % 3 == 0
-        X, Y = tourner(0, -(r - 17), i * 30)
-        f.encrer(f.boite(x + X, y + Y, 3.4 if gros else 2, 8 if gros else 4.5, .8, i * 30), CREME, .9 if gros else .5)
-    f.encrer(moins(f.rond(x, y, r - 13), f.rond(x + 6, y + 13, r - 9)), BLANC, .10)
+    """Le cadran gris du temps qui reste ; deux barres rappellent qu'on peut s'arrêter."""
+    d = f.rond(68, 68, 60)
+    f.encrer(d - 4, ENCRE)
+    f.encrer(d, f.degrade('6B6963', '3A3833', 8, 128))
+    f.encrer(np.abs(d + 5) - 1.4, 'B9B6AB', .8)
+    for x in (61, 75):
+        f.encrer(f.boite(x, 97, 7, 19, 1), 'E9E6D8', .85)
+
+
+@dessin(74, 58, 'Fanion_Bleus', 'Fanion_Rouges')
+def _(f, nom):
+    """Le petit drapeau où s'écrit le nombre de zones tenues."""
+    clair, vif, _ = EQUIPES[nom[7:]]
+    mat = f.boite(9, 29, 5, 52, 1)
+    drap = f.chemin('M12 6 C28 1 42 13 68 6 L64 24 L69 42 C46 49 30 36 12 42 Z')
+    f.encrer(union(mat, drap) - 3, ENCRE)
+    f.encrer(mat, 'E9E6D8')
+    f.encrer(drap, f.degrade(clair, vif, 0, 44))
 
 
 # ---- emblèmes des équipes --------------------------------------------------------------------------------------------------
-# Un écu à deux faces, comme taillé, et de chaque côté ce qui dépasse : des ailes pour les Bleus, des lames pour les Rouges.
-def facettes(f, d, clair, sombre, x):
-    """Remplit la forme de deux tons, de part et d'autre de la verticale « x »."""
-    f.encrer(d, clair)
-    f.encrer(commun(d, x - f.x), sombre)
-
-
-def ornement(f, g, formes, clair, sombre):
-    """Plumes ou lames, de la plus basse à la plus haute ; chacune a son dessous à l'ombre."""
-    for s in (-1, 1):
-        h = f.repere(0, 0)
-        h.x, h.y = g.x * s, g.y
-        for haut, bas in formes:
-            forme = h.chemin(haut)
-            f.encrer(forme - 3.4, ENCRE)
-            f.encrer(forme, clair)
-            f.encrer(commun(forme, h.chemin(bas)), sombre)
-
-
-def ecu(f, d, bord, vif, fonce, x):
-    """Le corps de l'emblème : trait d'encre, bord de métal à deux faces, puis le champ."""
-    f.halo(d - 4, ENCRE, 5, .35)
+# Un médaillon plein, un anneau blanc, et le signe de l'équipe en blanc : l'ancre des Bleus, la roue dentée des Rouges.
+def medaillon(f, equipe):
+    clair, vif, sombre = EQUIPES[equipe]
+    d = f.rond(76, 64, 56)
     f.encrer(d - 4, ENCRE)
-    facettes(f, d, bord[0], bord[1], x)
-    f.encrer(commun(np.abs(d + .9) - .9, f.y - 60), BLANC, .75)
-    f.encrer(d + 5.6, ENCRE)
-    facettes(f, d + 7.4, vif, fonce, x)
-    return d + 7.4
+    f.encrer(d, f.degrade(clair, vif, 0, 92))
+    f.encrer(commun(np.abs(d + 5.5) - 1.8, d), BLANC, .95)
+    return d + 9
 
 
 @dessin(152, 128)
 def Embleme_Bleus(f):
-    g = f.repere(76, 66)
-    ornement(f, g, [
-        ('M30 6 C43 9 55 5 63 -5 C61 12 50 24 32 25 Z', 'M30 16 C44 18 55 10 63 -5 L70 30 L30 30 Z'),
-        ('M30 -14 C46 -10 60 -17 68 -29 C67 -9 55 6 32 8 Z', 'M30 -2 C47 1 60 -9 68 -29 L76 14 L30 14 Z'),
-        ('M28 -34 C46 -30 62 -39 71 -56 C72 -31 59 -12 32 -11 Z', 'M28 -21 C48 -18 63 -30 71 -56 L80 -4 L28 -4 Z'),
-    ], 'FFFFFF', 'B9D2F2')
-    d = g.chemin('M0 -57 C9 -50 23 -47 39 -48 L42 -10 C42 20 25 40 0 55 C-25 40 -42 20 -42 -10 L-39 -48 C-23 -47 -9 -50 0 -57 Z', .5)
-    champ = ecu(f, d, ('FFE08A', 'D9902A'), '3B8CFF', '1C57CC', 76)
-    f.encrer(commun(champ, g.poly([(-60, -60), (10, -60), (-60, 22)])), BLANC, .16)
-    signe = ancre(f.repere(76, 62, 0, .9)) * .9
-    f.encrer(commun(signe - 2.8, champ), '0E2A6B')
-    facettes(f, signe, 'FFFFFF', 'BFD6F6', 76)
+    dedans = medaillon(f, 'Bleus')
+    f.encrer(commun(f.poly([(76, 64), (150, 20), (150, 128), (76, 128)]), dedans), EQUIPES['Bleus'][2], .28)
+    signe = ancre(f.repere(76, 64, 0, 1.12)) * 1.12
+    f.encrer(signe - 2.6, EQUIPES['Bleus'][2])
+    f.encrer(signe, BLANC)
 
 
 @dessin(152, 128)
 def Embleme_Rouges(f):
-    g = f.repere(76, 66)
-    ornement(f, g, [
-        ('M28 4 L62 0 L52 10 L57 12 L32 27 Z', 'M28 17 L62 0 L70 34 L28 34 Z'),
-        ('M28 -16 L69 -25 L58 -12 L64 -10 L32 7 Z', 'M28 -4 L69 -25 L76 12 L28 12 Z'),
-        ('M28 -37 L72 -54 L62 -37 L69 -36 L32 -13 Z', 'M28 -24 L72 -54 L82 -8 L28 -8 Z'),
-    ], 'F4F2EE', 'A9A7AE')
-    d = g.poly([(-26, -54), (26, -54), (43, -36), (40, 16), (0, 55), (-40, 16), (-43, -36)], .8)
-    champ = ecu(f, d, ('FFE08A', 'D9902A'), 'F2433C', 'B3172A', 76)
-    f.encrer(commun(champ, g.poly([(-60, -60), (10, -60), (-60, 22)])), BLANC, .16)
-    roue = engrenage(g, 0, -5, 23, 8, .66, .27, .42)
-    foudre = eclair(f.repere(77, 61, 0, .74)) * .74
-    f.encrer(commun(union(roue, foudre) - 2.8, champ), '5E0A17')
-    facettes(f, roue, 'FFFFFF', 'F3C3BE', 76)
-    f.encrer(commun(foudre - 2.8, champ), '5E0A17')
-    f.encrer(foudre, 'FFD23F')
-    f.encrer(commun(foudre, f.repere(77, 61, 0, .74).poly([(9, -37), (-13, 3), (-1.5, 3), (-9, 37), (-1, 12), (4, -2), (-6, -2), (12, -37)])), 'FFF0A8')
+    dedans = medaillon(f, 'Rouges')
+    f.encrer(commun(f.poly([(76, 64), (150, 20), (150, 128), (76, 128)]), dedans), EQUIPES['Rouges'][2], .28)
+    roue = engrenage(f, 76, 64, 27, 8, .60, .27, .42)
+    foudre = eclair(f.repere(77, 64, 0, .80)) * .80
+    f.encrer(union(roue, foudre) - 2.6, EQUIPES['Rouges'][2])
+    f.encrer(roue, BLANC)
+    f.encrer(foudre - 2.6, EQUIPES['Rouges'][2])
+    f.encrer(foudre, BLANC)
 
 
 # ---- mini-carte ---------------------------------------------------------------------------------------------------------
-@dessin(236, 236)
+@dessin(192, 192)
 def CadreCarte(f):
-    """Le bord de la mini-carte ; la fenêtre du milieu est vide. Il déborde assez pour cacher les coins d'un carré de 214."""
-    dehors = f.poly([(6, 9), (231, 5), (228, 230), (9, 227)], 3)
-    dedans = f.poly([(19, 21), (218, 17), (214, 217), (22, 213)], 2)
-    f.halo(dehors, ENCRE, 6, .3)
+    """Le bord de la mini-carte ; la fenêtre du milieu est vide. Il déborde assez pour cacher les coins d'un carré de 176."""
+    dehors = f.poly([(3, 6), (189, 2), (186, 188), (6, 185)], 1)
+    dedans = f.poly([(11, 13), (181, 10), (178, 179), (13, 177)], 1)
     f.encrer(dehors, ENCRE)
-    f.encrer(np.abs(dedans - 5.5) - 1.3, CREME)
-    f.encrer(moins(np.abs(dedans - 5.5) - 2.4, np.full(f.x.shape, -1.)), ENCRE)
-    for x, y in ((118, 14), (118, 222)):  # le pochoir : deux ponts dans le liseré
-        f.encrer(f.boite(x, y, 20, 14), ENCRE)
     f.percer(dedans)
 
 
@@ -280,14 +196,9 @@ def Cone(f):
 @dessin(64, 64, 'Zone_Neutre', 'Zone_Bleus', 'Zone_Rouges')
 def _(f, nom):
     """L'écusson d'une zone à tenir ; sa lettre est écrite dans le jeu."""
-    clair, vif, sombre = EQUIPES.get(nom[5:], ('D9D2B4', '9C9573', '5F5A40'))
-    d = f.poly([(32, 7), (54, 20), (54, 44), (32, 57), (10, 44), (10, 20)], 1.5)
-    f.halo(d - 3, ENCRE, 4, .35)
-    f.encrer(d - 3.2, ENCRE)
-    f.encrer(d, CREME)
-    f.encrer(d + 3.4, ENCRE)
-    facettes(f, d + 4.8, vif, sombre, 32)
-    f.encrer(commun(d + 4.8, f.poly([(0, 0), (40, 0), (0, 44)])), clair, .45)
+    clair, vif, _ = EQUIPES.get(nom[5:], ('BDB9A8', '8A8678', ''))
+    d = f.poly([(9, 8), (55, 6), (53, 55), (11, 57)], 1)
+    aplat(f, d, clair, vif, CREME, 3.2)
 
 
 # ---- cœur et étoile -------------------------------------------------------------------------------------------------------
@@ -298,19 +209,17 @@ def coeur(f):
 @dessin(92, 92)
 def CoeurBord(f):
     d = coeur(f)
-    f.halo(d - 7, ENCRE, 5, .3)
-    f.encrer(d - 7.6, ENCRE)
-    f.encrer(d - 4.4, 'FFFDF4')
-    f.encrer(d - .8, ENCRE)
-    f.encrer(d + 1, f.degrade('3A3527', '1C1912'))
+    f.encrer(d - 6.6, ENCRE)
+    f.encrer(d - 3.8, BLANC)
+    f.encrer(d, '4A463A')
 
 
 @dessin(92, 92)
 def Coeur(f):
     """Le plein du cœur, en gris, pour être teinté et se vider par le haut."""
-    d = coeur(f) + 1
-    f.encrer(d, f.degrade('FFFFFF', '9C9C9C', 8, 80))
-    f.encrer(moins(d + 3.5, f.chemin('M45 79 C20 60 12 47 13 33 C14 20 24 18 32 19 C40 21 44 27 47 34 C51 25 58 20 65 21 C75 22 80 28 80 37 C77 52 64 65 45 79 Z')), BLANC, .75)
+    d = coeur(f)
+    f.encrer(d, f.degrade('FFFFFF', 'C4C4C4', 8, 80))
+    f.encrer(f.repere(29, 29, -35).boite(0, 0, 20, 9, 4.5), BLANC, .8)
 
 
 def etoile(f, x, y, r, creux=.52, rond=2.):
@@ -323,17 +232,12 @@ def etoile(f, x, y, r, creux=.52, rond=2.):
 
 @dessin(92, 92)
 def Etoile(f):
-    d = etoile(f, 46, 49, 33, .56, 3.5)
-    f.halo(d - 7, ENCRE, 5, .3)
-    f.encrer(d - 7.6, ENCRE)
-    f.encrer(d - 4.4, 'FFFDF4')
-    f.encrer(d - .8, ENCRE)
-    f.encrer(d + .8, f.degrade('FFE07A', 'E8921E', 14, 82))
-    for i in range(5):  # chaque branche a son côté à l'ombre
-        X, Y = tourner(0, -40, i * 72)
-        X2, Y2 = tourner(0, -23, i * 72 + 36)
-        f.encrer(commun(d + 1.4, f.poly([(46, 49), (46 + X, 49 + Y), (46 + X2 * 1.2, 49 + Y2 * 1.2)])), 'B9620F', .22)
-
+    """L'insigne des points : une étoile sur un galon orange."""
+    d = f.poly([(14, 12), (74, 8), (82, 44), (48, 84), (10, 48)], 1)
+    f.encrer(d - 5.4, ENCRE)
+    f.encrer(d - 2.4, BLANC)
+    f.encrer(d, f.degrade('FFA53A', 'E0640E', 8, 80))
+    f.encrer(etoile(f, 46, 40, 22, .46, 1), BLANC)
 
 
 # ---- icônes au pochoir : blanches, teintées dans le jeu -----------------------------------------------------------------

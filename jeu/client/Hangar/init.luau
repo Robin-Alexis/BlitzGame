@@ -24,9 +24,8 @@ local CHAMP = 40
 local DE_FACE: Plan = { tour = 0, recul = 9.8, hauteur = 2.8 }
 -- Même les écrans qui le cachent y ont leur place : en les quittant, on le retrouve tout de suite.
 local PLANS: { [string]: Plan } = {
-	Accueil = DE_FACE,
-	Boutique = DE_FACE,
-	Classes = { tour = math.rad(-30), recul = 9.4, hauteur = 2.8 },
+	Accueil = { tour = 0, recul = 11.5, hauteur = 2.9 },
+	Boutique = { tour = math.rad(-30), recul = 9.4, hauteur = 2.8 },
 	Defis = DE_FACE,
 	Entree = DE_FACE,
 	Partie = DE_FACE,

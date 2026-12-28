@@ -2,7 +2,7 @@
 -- Toutes les touches du jeu, dans un panneau : celles du clavier, ou celles de la manette si c'est elle que le joueur tient.
 
 local Capuchon = require(script.Parent.Parent.Capuchon)
-local Dessin = require(script.Parent.Parent.Dessin)
+local Page = require(script.Parent.Page)
 local Theme = require(script.Parent.Parent.Theme)
 
 type Touche = { mot: string, clavier: Enum.KeyCode | string, manette: Enum.KeyCode }
@@ -28,24 +28,15 @@ local RANGEES = 7 -- par colonne
 
 local ListeDeTouches = {}
 
-ListeDeTouches.TAILLE = Vector2.new(850, 600)
+ListeDeTouches.TAILLE = Vector2.new(850, 640)
 
-function ListeDeTouches.neuve(proprietes: { [string]: any }): Liste
-	local cadre = Dessin.neuf("Toile", proprietes)
-	cadre.Size = UDim2.fromOffset(ListeDeTouches.TAILLE.X, ListeDeTouches.TAILLE.Y)
-	Theme.titre({
-		Position = UDim2.fromOffset(0, 22),
-		Size = UDim2.new(1, 0, 0, 72),
-		Text = "Touches",
-		TextSize = 60,
-		ZIndex = 2,
-		Parent = cadre,
-	}, 5)
+function ListeDeTouches.neuve(place: UDim2, parent: Instance): Liste
+	local cadre = Page.panneau("Touches", ListeDeTouches.TAILLE, place, parent)
 	local liste: Liste = {}
 	for i, touche in TOUCHES do
 		local colonne, rangee = (i - 1) // RANGEES, (i - 1) % RANGEES
 		local ligne = Theme.groupe({
-			Position = UDim2.fromOffset(34 + colonne * 400, 104 + rangee * 66),
+			Position = UDim2.fromOffset(34 + colonne * 400, Page.TITRE + 14 + rangee * 72),
 			Size = UDim2.fromOffset(392, 54),
 			ZIndex = 2,
 			Parent = cadre,
@@ -58,7 +49,7 @@ function ListeDeTouches.neuve(proprietes: { [string]: any }): Liste
 			TextSize = 25,
 			LayoutOrder = 2,
 			Parent = ligne,
-		}, 2.5)
+		})
 		liste[i] = { capuchon = capuchon, touche = touche }
 	end
 	return liste

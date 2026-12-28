@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Boutique = require(script.Parent.Boutique)
 local Bouton = require(script.Parent.Parent.Bouton)
 local Butin = require(script.Parent.Butin)
 local Cartes = require(ReplicatedStorage.Partage.Configuration.Cartes)
@@ -11,10 +12,10 @@ local CartesDeMode = require(script.Parent.CartesDeMode)
 local Choix = require(script.Parent.Parent.Parent.Choix)
 local Page = require(script.Parent.Page)
 local Suivi = require(script.Parent.Parent.Parent.Suivi)
-local Theme = require(script.Parent.Parent.Theme)
 
-local COTE, ECART = 250, 14 -- largeur des deux boutons, à droite des modes
-local BAS = 40
+local ECART = 16
+local BAS = 40 -- sous les modes
+local HAUT, HAUTEUR = BAS + CartesDeMode.TAILLE.Y + ECART, 84 -- sous les deux boutons, et la leur
 
 local Fin = {}
 
@@ -24,43 +25,28 @@ local map: Bouton.Bouton
 function Fin.construire(parent: Instance, aller: Page.Aller): GuiObject
 	local page = Page.neuve("Fin", parent, 1)
 	page.ZIndex = 30 -- devant le tableau
-	local gauche = -(CartesDeMode.LARGEUR + ECART + COTE) / 2
-	local droite = gauche + CartesDeMode.LARGEUR + ECART
-	local hauteur = (CartesDeMode.TAILLE.Y - ECART) / 2
-	local function question(texte: string, x: number)
-		Theme.titre({
+	-- Deux boutons au-dessus des quatre modes, sur la même largeur
+	local taille = Vector2.new((CartesDeMode.LARGEUR - ECART) / 2, HAUTEUR)
+	local function bouton(couleur: string, texte: string, rang: number, quandClic: () -> ()): Bouton.Bouton
+		return Bouton.neuf(couleur, texte, {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0.5, x, 1, -BAS - CartesDeMode.TAILLE.Y - 8),
-			Size = UDim2.fromOffset(500, 46),
-			Text = texte,
-			TextSize = 38,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = page,
-		}, 4)
-	end
-	local function bouton(couleur: string, texte: string, bas: number, quandClic: () -> ()): Bouton.Bouton
-		local neuf = Bouton.neuf(couleur, texte, {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0.5, droite, 1, -bas),
-			Size = UDim2.fromOffset(COTE, hauteur),
+			Position = UDim2.new(0.5, (rang - 1) * (taille.X + ECART) + ECART / 2, 1, -HAUT),
+			Size = UDim2.fromOffset(taille.X, taille.Y),
 			Parent = page,
 		}, quandClic)
-		neuf.mot.TextSize = 24
-		return neuf
 	end
 	Butin.construire(page)
-	question("On joue à quoi ?", gauche)
-	question("Et où ?", droite)
 	cartes = CartesDeMode.neuves({
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0.5, gauche, 1, -BAS),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -BAS),
 		Parent = page,
 	})
-	map = bouton("Or", "", BAS + hauteur + ECART, function()
+	map = bouton("Or", "", 0, function()
 		Choix.changerMap(1)
 	end)
-	bouton("Kaki", "Changer de classe", BAS, function()
-		aller("Classes")
+	bouton("Papier", "Changer de classe", 1, function()
+		Boutique.montrerArmes()
+		aller("Boutique")
 	end)
 	return page
 end

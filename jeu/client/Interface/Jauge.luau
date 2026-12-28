@@ -19,8 +19,8 @@ function Jauge.sur(objet: GuiObject, angle: number, debut: number?, fin: number?
 end
 
 -- Une barre toute simple, qui remplit son parent.
-function Jauge.neuve(proprietes: { [string]: any }, rayon: number): Jauge
-	local barre: Frame = Theme.creer("Frame", { Size = UDim2.fromScale(1, 1) }, { Theme.coin(rayon) })
+function Jauge.neuve(proprietes: { [string]: any }): Jauge
+	local barre: Frame = Theme.creer("Frame", { Size = UDim2.fromScale(1, 1) })
 	for nom, valeur in proprietes do
 		(barre :: any)[nom] = valeur
 	end

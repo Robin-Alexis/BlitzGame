@@ -1,6 +1,6 @@
 --!strict
--- Le joueur est à terre : les bords de l'écran s'assombrissent, on lui dit qui l'a eu et avec quoi, et le compte à
--- rebours avant son retour. Il peut en profiter pour changer de classe. C'est aussi d'ici que part la demande d'entrer
+-- Le joueur est à terre : les bords de l'écran s'assombrissent, un bandeau lui dit qui l'a eu et avec quoi, et un rond bleu
+-- compte les secondes avant son retour. Il peut en profiter pour changer de classe. C'est aussi d'ici que part la demande d'entrer
 -- sur la map, à l'arrivée comme après une chute.
 
 local Players = game:GetService("Players")
@@ -18,7 +18,8 @@ local Theme = require(script.Parent.Theme)
 
 local ARRIVEE = 0.25 -- secondes
 local RAPPEL = 1 -- secondes entre deux demandes, si la première s'est perdue
-local SANG = Color3.fromHex("5C0D12")
+local SANG, ROUILLE = Color3.fromHex("5C0D12"), Color3.fromHex("7A3410")
+local BANDEAU = Vector2.new(720, 112)
 
 local Attente = {}
 
@@ -28,7 +29,8 @@ local taille: UIScale
 local titre: TextLabel
 local auteur: TextLabel
 local arme: ImageLabel
-local retour: Bouton.Bouton
+local compte: TextLabel
+local tailleCompte: UIScale
 local depuis: number? = nil -- secondes à terre ; nil tant qu'on est debout
 local dejaVenu = false
 local prochaine = 0 -- secondes avant de redemander à entrer
@@ -51,42 +53,64 @@ end
 function Attente.construire(parent: Instance, changer: () -> ())
 	cadre = Theme.groupe({ Name = "Attente", Size = UDim2.fromScale(1, 1), Visible = false, Parent = parent })
 	taille = Theme.creer("UIScale", {})
-	local milieu = Theme.groupe({
+	local bandeau = Theme.groupe({
 		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.fromScale(0.5, 0.36),
-		Size = UDim2.fromOffset(900, 230),
+		Position = UDim2.fromScale(0.5, 0.33),
+		Size = UDim2.fromOffset(BANDEAU.X, BANDEAU.Y),
 		ZIndex = 2,
 		Parent = cadre,
 	}, { taille })
-	titre = Theme.titre({ Size = UDim2.new(1, 0, 0, 90), TextSize = 82, Parent = milieu }, 5)
-	auteur = Theme.texte({
-		Position = UDim2.fromOffset(0, 92),
-		Size = UDim2.new(1, 0, 0, 44),
-		RichText = true,
-		TextSize = 32,
-		Parent = milieu,
-	}, 3)
-	arme = Dessin.arme("Plombier", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 142),
-		Size = UDim2.fromOffset(200, 85),
+	Theme.bandeau({ Size = UDim2.fromScale(1, 1), Parent = bandeau }, ROUILLE, 0.9)
+	Dessin.neuf("Crane", {
+		AnchorPoint = Theme.MILIEU,
+		Position = UDim2.new(0, 110, 0.5, 0),
+		Size = UDim2.fromOffset(76, 76),
 		ImageColor3 = Theme.CREME,
-		Parent = milieu,
-	})
-	retour = Bouton.neuf("Vert", "", {
-		Name = "Retour",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(0.5, -8, 1, -120),
-		Size = UDim2.fromOffset(400, 88),
 		ZIndex = 2,
-		Active = false,
+		Parent = bandeau,
+	})
+	local function ligne(y: number, hauteur: number, taillePolice: number, couleur: Color3): TextLabel
+		return Theme.texte({
+			Position = UDim2.fromOffset(0, y),
+			Size = UDim2.new(1, 0, 0, hauteur),
+			TextColor3 = couleur,
+			TextSize = taillePolice,
+			ZIndex = 2,
+			Parent = bandeau,
+		}, Theme.ENCRE)
+	end
+	titre, auteur = ligne(10, 40, 30, Theme.CREME), ligne(48, 54, 46, Theme.JAUNE)
+	arme = Dessin.arme("Plombier", {
+		AnchorPoint = Theme.MILIEU,
+		Position = UDim2.new(1, -110, 0.5, 0),
+		Size = UDim2.fromOffset(150, 64),
+		ImageColor3 = Theme.CREME,
+		ZIndex = 2,
+		Parent = bandeau,
+	})
+	local rond = Dessin.neuf("RondBleu", {
+		Name = "Retour",
+		AnchorPoint = Theme.MILIEU,
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(124, 124),
+		ZIndex = 2,
 		Parent = cadre,
-	}, function() end)
-	Bouton.neuf("Or", "Changer de classe", {
+	})
+	tailleCompte = Theme.creer("UIScale", {})
+	compte = Theme.texte({
+		AnchorPoint = Theme.MILIEU,
+		Position = Theme.CENTRE,
+		Size = UDim2.fromScale(1, 1),
+		TextSize = 62,
+		ZIndex = 2,
+		Parent = rond,
+	}, Theme.ENCRE)
+	tailleCompte.Parent = compte
+	Bouton.neuf("Papier", "Changer de classe", {
 		Name = "Classe",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0.5, 8, 1, -120),
-		Size = UDim2.fromOffset(400, 88),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -24, 0, 170),
+		Size = UDim2.fromOffset(350, 84),
 		ZIndex = 2,
 		Parent = cadre,
 	}, changer)
@@ -98,9 +122,7 @@ function Attente.eliminer(avis: Manche.Elimination)
 		return
 	end
 	local tueur, id = avis.tueur, avis.arme
-	auteur.Text = if tueur
-		then `Éliminé par <font color="#{Camp.de(tueur).clair:ToHex()}">{tueur.DisplayName}</font>`
-		else "Tombé tout seul"
+	auteur.Text = if tueur then tueur.DisplayName else ""
 	arme.Visible = id ~= nil
 	if arme.Visible then
 		Dessin.changerArme(arme, id :: string)
@@ -145,10 +167,17 @@ function Attente.avancer(debout: boolean, libre: boolean, dt: number)
 	depuis = age
 	cadre.Visible, voile.Visible = true, true
 	-- Sans corps du tout, il n'est pas tombé : il change de camp.
-	titre.Text = if Players.LocalPlayer.Character then "À terre" else `Chez les {Camp.mien().nom}`
+	local seul = auteur.Text == ""
+	titre.Text = if not Players.LocalPlayer.Character
+		then `Chez les {Camp.mien().nom}`
+		elseif seul then "Tombé tout seul"
+		else "Éliminé par"
+	titre.TextSize, titre.Position = if seul then 44 else 30, UDim2.fromOffset(0, if seul then 36 else 10)
 	taille.Scale = 0.8 + 0.2 * Mouvement.arrivee(age, ARRIVEE)
-	local reste = math.ceil(math.max(0, Regles.DELAI_RETOUR - age))
-	retour.mot.Text = if reste > 0 then `Retour dans {reste}` else "C'est reparti"
+	local attendu = math.max(0, Regles.DELAI_RETOUR - age)
+	local reste = math.ceil(attendu)
+	compte.Text = tostring(reste)
+	tailleCompte.Scale = Mouvement.rebond(reste - attendu, 0.15)
 	if reste <= 0 and libre then
 		revenir(dt)
 	end

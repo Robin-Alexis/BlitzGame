@@ -1,12 +1,11 @@
-# Les dessins des menus : les deux barres, les tuiles de travers, le papier des armes et ses fiches, le gros bouton et le logo.
-# Ils rejoignent ceux d'affichage.py, qui les range sur les planches. Même papier, même encre, tailles en points d'un écran de
+# Les dessins des menus : les deux barres, les cartes blanches, les onglets carrés, les rangées vertes des prix, le gros bouton
+# et le logo. Ils rejoignent ceux d'affichage.py, qui les range sur les planches. Même trait noir, tailles en points d'un écran de
 # 1080 de haut ; ceux notés « demi » sont dessinés deux fois trop petits, et agrandis dans le jeu.
 import os
 from PIL import Image, ImageOps
 from affichage_outils import *
 
 CARTES_POSTALES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sortie', 'cartes_postales')
-PAPIER = ('F6EBCB', 'DFCB9A')
 
 
 def rentrer(coins, r):
@@ -37,55 +36,36 @@ def _(f, nom):
 
 
 # ---- barres et champs ---------------------------------------------------------------------------------------------------
-@dessin(72, 118, 'BarreHaut', 'BarreBas')
+@dessin(72, 104)
+def BarreHaut(f):
+    f.encrer(f.y - 104, ENCRE)
+    f.encrer(f.y - 97, f.degrade('A89440', '756818', 0, 97))
+
+
+@dessin(72, 160)
+def BarreBas(f):
+    f.encrer(-f.y, ENCRE)
+    f.encrer(7 - f.y, f.degrade('544A06', '3D3800', 7, 160))
+
+
+COUPES['BarreHaut'], COUPES['BarreBas'] = (30, 40, 42, 60), (30, 70, 42, 100)
+
+
+@dessin(120, 74, 'Compteur', 'CompteurBleu')
 def _(f, nom):
-    """La toile sombre du haut ou du bas de l'écran : elle s'étire d'un bord à l'autre et fait un peu d'ombre."""
-    haut = nom == 'BarreHaut'
-    d = (f.y if haut else f.h - f.y) - 98
-    f.a = np.exp(-(np.maximum(d, 0) / 8) ** 2) * .42
-    f.rvb[:] = teinte(ENCRE)
-    f.encrer(d, ENCRE)
-    f.encrer(d + 4.5, f.degrade('5E5A35', '37341D', 0 if haut else 22, 98 if haut else 118))
-    liseret = np.abs(d + 11.5) - 1.3
-    for x in (16, 56):  # deux ponts, comme sur un pochoir, tout au bout
-        liseret = moins(liseret, f.boite(x, f.h / 2, 9, 200))
-    f.encrer(liseret, CREME, .85)
+    """Le champ sombre où s'écrit un nombre ; bleu pour le niveau."""
+    d = biais(f, 40, 1, 7, 5, 5, 7, 6, 6, 6, 6, False)
+    aplat(f, d, *(('4A9BFF', '2C7FEE') if nom == 'CompteurBleu' else ('35471F', '26351A')))
 
 
-for n in ('BarreHaut', 'BarreBas'):
-    COUPES[n] = 30, 50, 42, 66
-
-
-@dessin(120, 64)
-def Compteur(f):
-    """Le champ creux où s'écrit un nombre."""
-    d = biais(f, 40, 5, 5, 6, 8, 7, 13, 5, 5, 13, False)
-    f.encrer(d - 2.6, ENCRE)
-    f.encrer(d, f.degrade('14120B', '3A3622'))
-    f.encrer(np.abs(d + 1.2) - .8, '9A945A', .75)
-
-
-COUPES['Compteur'] = 40, 28, 80, 36
+COUPES['Compteur'] = COUPES['CompteurBleu'] = 40, 30, 80, 44
 
 
 # ---- gros bouton ----------------------------------------------------------------------------------------------------------
-@dessin(332, 112)
+@dessin(332, 100)
 def GrosBouton(f):
-    """« Jouer », en demi : une face verte, sa tranche, et trois chevrons qui filent vers la droite."""
-    clair, vif, tranche = TEINTES['Vert']
-    face = np.array([(14, 13), (321, 6), (326, 86), (8, 92)], float)
-    d = f.poly(rentrer(face, 6), 6)
-    socle = f.poly(rentrer(face + np.array([(0, 0), (0, 0), (0, 13), (0, 13)]), 6), 6)
-    f.halo(socle - 3, ENCRE, 6, .42)
-    f.encrer(socle - 3.4, ENCRE)
-    f.encrer(socle, tranche)
-    f.encrer(d, f.degrade('B5F06A', '37A23C', 4, 92))
-    f.rvb = f.rvb * (1 - .13 * (trame(f, 320, 90, 170, 7) * (d < -1))[..., None])
-    f.encrer(commun(d + 2, f.y - 40 + .02 * f.x), BLANC, .17)
-    for i in range(3):
-        x = 250 + 22 * i
-        f.encrer(commun(d + 4, f.poly([(x, 24), (x + 11, 24), (x + 27, 47), (x + 11, 71), (x, 71), (x + 15, 47)], .6)), 'E9FFC4', (.22, .42, .70)[i])
-    f.encrer(np.abs(d + 3.4) - 1.1, CREME, .95)
+    """« Jouer », en demi."""
+    aplat(f, f.poly([(8, 9), (326, 5), (322, 95), (5, 92)], .6), '66BC0A', '438A00', 'B2E66C', 2.6)
 
 
 @dessin(200, 200)
@@ -99,102 +79,103 @@ def Points(f):
     f.a = np.clip((grosseur - np.hypot(gx, gy)) * pas * K, 0, 1)
 
 
-# ---- papier, onglets, fiches ----------------------------------------------------------------------------------------------
-@dessin(260, 260)
+# ---- étal : le fond beige, ses onglets, ses cartes ------------------------------------------------------------------------
+@dessin(120, 120)
 def Papier(f):
-    """La grande feuille où sont épinglées les armes : du papier jauni, bruni sur les bords."""
-    d = biais(f, 100, 4, 8, 12, 11, 8, 9, 7, 8, 12)
-    f.halo(d - 3, ENCRE, 8, .45)
-    f.encrer(d - 4, ENCRE)
-    f.encrer(d, f.degrade(*PAPIER))
-    f.encrer(d, '9C6F2E', np.exp(np.minimum(d, 0) / 13) * .42)
-    f.encrer(np.abs(d + 10) - .9, '9C7B42', .5)
+    """Le fond beige où sont posées les cartes."""
+    aplat(f, biais(f, 40, 1, 6, 6, 6, 6, 6, 6, 6, 6), 'E9D9BB', 'E3D1AF')
 
 
-COUPES['Papier'] = 100, 100, 160, 160
+COUPES['Papier'] = 40, 40, 80, 80
 
 
-@dessin(200, 118, 'Onglet', 'OngletVif')
+@dessin(120, 116, 'Onglet', 'OngletVif')
 def _(f, nom):
-    """Un onglet posé sur le papier : ouvert en bas ; celui qu'on lit est de la même feuille."""
-    vif = nom == 'OngletVif'
-    y = 8 if vif else 20
-    d = f.poly(rentrer([(20, y), (181, y - 2), (194, 150), (7, 150)], 6), 6)
-    f.encrer(d - 4, ENCRE)
-    f.encrer(d, f.degrade(BLANC, PAPIER[0], y, 60) if vif else f.degrade('9B9554', '625D31', y, 118))
-    if vif:
-        f.encrer(d, '9C6F2E', np.exp(np.minimum(d, 0) / 10) * .30 * np.clip((104 - f.y) / 60, 0, 1))
-    else:
-        f.encrer(np.abs(d + 5.6) - 1.2, CREME, .8)
-        f.encrer(d, ENCRE, .34 * np.clip((f.y - 84) / 34, 0, 1))
-
-
-for n in ('Onglet', 'OngletVif'):
-    COUPES[n] = 80, 50, 120, 60
+    """Un onglet carré ; celui qu'on lit est clair, un peu de travers, et fait de l'ombre."""
+    if nom == 'Onglet':
+        aplat(f, f.poly([(8, 8), (112, 8), (112, 108), (8, 108)], .6), '6B6019', '5C5112', None, 3)
+        return
+    d = f.poly([(4, 6), (115, 3), (117, 106), (7, 110)], .6)
+    f.halo(f.poly([(10, 14), (112, 14), (112, 114), (10, 112)], .6), ENCRE, 4, .6)
+    aplat(f, d, 'DEDBC4', 'D6D3B8', None, 3)
 
 
 @dessin(180, 200, 'Fiche', 'FicheVive', 'FicheSombre')
 def _(f, nom):
-    """La fiche d'une arme : du bristol blanc ; bordée d'or si c'est celle qu'on porte ; à l'ombre si on ne peut pas la prendre."""
-    d = biais(f, 70, 6, 8, 6, 6, 9, 6, 8, 8, 6)
-    f.halo(d - 3, ENCRE, 5, .35)
-    f.encrer(d - 3.8, ENCRE)
-    if nom == 'FicheVive':
-        f.encrer(d, f.degrade('FFE58A', 'EE9F22'))
-        f.encrer(d + 8, ENCRE)
-        d = d + 10.2
-    f.encrer(d, f.degrade('6A6548', '423F2B') if nom == 'FicheSombre' else f.degrade('FFFEF8', 'EDE2C6'))
-    f.encrer(np.abs(d + 6) - .8, 'C9B27A' if nom != 'FicheSombre' else '8F8A5E', .8)
+    """Une carte ; jaune si c'est celle qu'on regarde ou qu'on porte ; grise si on ne peut pas la prendre."""
+    haut, bas = {'Fiche': ('FBF8F4', 'F3EFE8'), 'FicheVive': ('FBE08A', 'F6D674'), 'FicheSombre': ('A3A0A4', '8F8C90')}[nom]
+    d = biais(f, 70, 1, 5, 6, 6, 5, 6, 5, 5, 6)
+    aplat(f, d, haut, bas, BLANC if nom != 'FicheSombre' else None, 3.4)
 
 
 for n in ('Fiche', 'FicheVive', 'FicheSombre'):
     COUPES[n] = 70, 80, 110, 120
 
 
-@dessin(200, 98)
+@dessin(120, 66, 'Bandeau_Papier', 'Bandeau_Bleu', 'Bandeau_Gris')
+def _(f, nom):
+    """La bande en travers d'une carte : « Équipée », « Équiper », ou pourquoi on ne peut pas."""
+    haut, bas = {'Papier': ('DDDAC4', 'D0CDB3'), 'Bleu': ('4397FF', '2A7AE6'), 'Gris': ('C9C7CB', 'B4B2B6')}[nom[8:]]
+    aplat(f, biais(f, 40, 1, 7, 5, 5, 7, 5, 5, 5, 5, False), haut, bas, None, 3.4)
+
+
+for n in ('Bandeau_Papier', 'Bandeau_Bleu', 'Bandeau_Gris'):
+    COUPES[n] = 40, 26, 80, 40
+
+
+@dessin(112, 68)
+def Pastille(f):
+    """L'étiquette verte au coin d'une carte."""
+    aplat(f, f.poly([(4, 6), (108, 3), (105, 63), (14, 58)], .6), 'B4D6B4', 'A4C8A4', None, 3)
+
+
+@dessin(200, 92)
 def Plaque(f):
-    """La plaque claire où s'écrit la classe choisie : quatre rivets, une tranche."""
-    d = biais(f, 60, 6, 6, 7, 12, 11, 10, 6, 6, 10, False)
-    socle = biais(f, 60, 6, 6, 7, 5, 4, 10, 6, 6, 10, False)
-    f.halo(socle - 3, ENCRE, 5, .35)
-    f.encrer(socle - 3.4, ENCRE)
-    f.encrer(socle, '9F8E5E')
-    f.encrer(d, f.degrade('FFFDF3', 'E3D5AE', 6, 88))
-    f.encrer(np.abs(d + 5) - .8, 'B7A268', .8)
-    for x, y in ((24, 21), (176, 21), (22, 73), (178, 73)):
-        f.encrer(f.rond(x, y, 4.4), '7D7045')
-        f.encrer(f.rond(x - .8, y - .9, 2.6), 'E9DDB6')
+    """La plaque claire où s'écrit la classe choisie ; les flèches mordent sur ses bouts."""
+    aplat(f, biais(f, 60, 1, 5, 6, 6, 5, 6, 6, 6, 6, False), 'DFDCC5', 'D3D0B5', None)
 
 
-COUPES['Plaque'] = 60, 44, 140, 52
+COUPES['Plaque'] = 60, 40, 140, 52
 
 
-@dessin(92, 98)
+@dessin(92, 86)
 def Carre(f):
     """Un petit bouton clair, pour une flèche."""
-    face = np.array([(9, 8), (84, 6), (82, 80), (7, 82)], float)
-    d = f.poly(rentrer(face, 6), 6)
-    socle = f.poly(rentrer(face + np.array([(0, 0), (0, 0), (0, 9), (0, 9)]), 6), 6)
-    f.halo(socle - 3, ENCRE, 5, .35)
-    f.encrer(socle - 3.4, ENCRE)
-    f.encrer(socle, '9F8E5E')
-    f.encrer(d, f.degrade('FFFDF3', 'E3D5AE', 6, 82))
-    f.encrer(np.abs(d + 5) - .8, 'B7A268', .8)
+    aplat(f, f.poly([(6, 9), (86, 5), (84, 78), (8, 81)], .6), 'CFCDB2', 'BFBCA0', 'E8E6D2')
 
 
-@dessin(44, 48)
-def Punaise(f):
-    """Elle tient une feuille au mur."""
-    f.halo(f.rond(24, 28, 12), ENCRE, 5, .5)
-    f.encrer(f.rond(21, 20, 16.5), ENCRE)
-    f.encrer(f.rond(21, 20, 14), f.degrade('FF8B72', 'B3172A', 6, 34))
-    f.encrer(f.rond(21, 18, 8.6), '7A1019', .55)
-    f.encrer(f.rond(21, 16.5, 8.2), f.degrade('FFA48C', 'E23B36', 8, 25))
-    f.encrer(f.rond(17.6, 13.4, 2.6), BLANC, .85)
+@dessin(64, 34)
+def FlecheLongue(f):
+    """Encore des cartes, ou une autre classe, de ce côté ; en blanc, pour être teintée."""
+    d = f.poly([(4, 11), (38, 9), (38, 3), (61, 17), (38, 31), (38, 25), (4, 25)], .6)
+    f.encrer(d, BLANC)
+
+
+@dessin(160, 96)
+def Halo(f):
+    """La lumière derrière l'objet qu'on regarde, en demi et en blanc, pour être teintée."""
+    loin = np.clip(1 - np.hypot((f.x - 80) / 78, (f.y - 48) / 46), 0, 1)
+    f.rvb[:] = 1
+    f.a = loin * loin * (3 - 2 * loin)
+
+
+@dessin(74, 82)
+def Bourse(f):
+    """Le sac à côté de chaque prix."""
+    panse = f.chemin('M28 28 C10 40 5 56 10 68 C14 78 60 78 64 68 C69 56 64 40 46 28 Z', 1)
+    col = f.chemin('M27 25 C22 18 20 12 18 7 C25 11 29 5 37 7 C45 5 49 11 56 7 C54 12 52 18 47 25 Z', 1)
+    lien = f.boite(37, 26, 24, 6, 2)
+    f.encrer(union(panse, col, lien) - 3, ENCRE)
+    f.encrer(panse, f.degrade('A9D8C2', '78B299', 28, 76))
+    f.encrer(commun(panse, f.x - 24), BLANC, .22)
+    f.encrer(col, '93C8B0')
+    f.encrer(lien, 'E8A93A')
+    branches = [(37 + (15 if i % 2 == 0 else 6.6) * np.sin(i * np.pi / 5), 53 - (15 if i % 2 == 0 else 6.6) * np.cos(i * np.pi / 5)) for i in range(10)]
+    f.encrer(f.poly(branches, .8), '2F6A55')
 
 
 # ---- logo -----------------------------------------------------------------------------------------------------------------
-# Les lettres sont celles de Luckiest Guy (Astigmatic, licence Apache 2.0), les mêmes que les titres du jeu : contour puis trou,
+# Les lettres sont celles de Luckiest Guy (Astigmatic, licence Apache 2.0) : contour puis trou,
 # 2048 unités pour un cadratin, la ligne de base à zéro, y vers le haut.
 LETTRES = {
     'P': (1220, ['M1216 962 Q1216 865 1187 790 Q1158 715 1107.5 659 Q1057 603 989 564 Q921 525 843.5 500.5 Q766 476 683 464.5 Q600 453 520 452 L520 -14 '

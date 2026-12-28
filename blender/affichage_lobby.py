@@ -2,7 +2,7 @@
 # et les diamants. Ils rejoignent ceux d'affichage.py, qui les range sur les planches ; mêmes règles, mêmes outils.
 from scipy.ndimage import distance_transform_edt
 import silhouettes
-from affichage_menus import CARTES_POSTALES, imprimer, rentrer
+from affichage_menus import CARTES_POSTALES, imprimer
 from affichage_outils import *
 from PIL import Image
 import os
@@ -45,16 +45,13 @@ def contour(alpha, fin=4):
 
 @dessin(140, 140, *(f'Portrait_{c}' for c in CLASSES))
 def _(f, nom):
-    """Un soldat en autocollant : détouré, un bord crème, un trait d'encre (blender/portraits.py fait l'image)."""
+    """Un soldat détouré, son trait d'encre autour (blender/portraits.py fait l'image)."""
     cote = f.x.shape[0]
     image = np.asarray(Image.open(os.path.join(CARTES_POSTALES, nom + '.png')).resize((cote - 24, cote - 24), Image.LANCZOS), float) / 255
     toile = np.zeros((cote, cote, 4))
     toile[24:, 12:-12] = image
     d = contour(toile[..., 3])
-    f.halo(d - 6, ENCRE, 5, .35)
-    f.encrer(d - 5.6, ENCRE)
-    f.encrer(d - 3.8, CREME)
-    f.encrer(d - 1.2, ENCRE)
+    f.encrer(d - 2.6, ENCRE)
     c = np.clip((toile[..., :3] - .5) * 1.12 + .54, 0, 1)
     a = toile[..., 3]
     f.rvb = f.rvb * (1 - a[..., None]) + c * a[..., None]
@@ -64,12 +61,10 @@ def _(f, nom):
 @dessin(100, 100)
 def Cadre(f):
     """Le bord fin d'une carte illustrée ; la fenêtre du milieu est vide, la photo passe dessous."""
-    d = biais(f, 32, 4, 5, 8, 6, 7, 5, 7, 6, 8)
-    f.halo(d - 3, ENCRE, 6, .45)
-    f.encrer(d - 3, ENCRE)
-    f.encrer(d, f.degrade('FFFCF0', 'EADFBF'))
-    f.encrer(d + 4.6, ENCRE)
-    f.percer(d + 6.6)
+    d = biais(f, 32, 1, 5, 7, 7, 5, 6, 6, 6, 6)
+    f.encrer(d - 3.6, ENCRE)
+    f.encrer(d, CREME)
+    f.percer(d + 3)
 
 
 COUPES['Cadre'] = 32, 32, 68, 68
@@ -79,74 +74,26 @@ TUILES = ('Ardoise', 'Or', 'Orange')
 
 @dessin(250, 158, *(f'Tuile_{n}' for n in TUILES))
 def _(f, nom):
-    """Une tuile de travers, un peu translucide : l'icône s'y découpe en sombre, le mot est écrit au bas. Elle s'étire tout
-    entière, à cause de ses points."""
-    clair, vif, tranche = TEINTES[nom[6:]]
-    d = biais(f, 70, 6, 12, 6, 8, 14, 16, 7, 6, 14, False)
-    f.halo(d - 2.6, ENCRE, 6, .34)
-    f.a *= np.clip(.5 + (d - 1) * K, 0, 1)
-    f.encrer(moins(d - 2.8, d + .4), ENCRE)
-    f.encrer(d, f.degrade(clair, vif, 0, 122), .94)
-    f.encrer(commun(d, 104 - f.y), tranche, .40 * np.clip((f.y - 96) / 46, 0, 1))
-    f.rvb = f.rvb * (1 - .12 * (trame(f, 240, 20, 130, 6.4) * (d < -1))[..., None])
-    f.encrer(np.abs(d + 3.4) - 1.5, 'FFFFFF', .62)
+    """Une tuile un peu de travers : l'icône en haut, le mot au bas."""
+    aplat(f, biais(f, 70, 1, 7, 9, 9, 7, 8, 7, 7, 8), *TEINTES[nom[6:]])
 
 
-@dessin(72, 118)
-def BarreLobby(f):
-    """La bande bleu pétrole du bas du lobby : on devine le hangar derrière."""
-    d = (f.h - f.y) - 98
-    f.a = np.exp(-(np.maximum(d, 0) / 8) ** 2) * .34 * (d > 0)
-    f.rvb[:] = teinte(ENCRE)
-    f.encrer(moins(d, d + 3.4), ENCRE)
-    f.encrer(d + 3.4, f.degrade('235A6E', '0F2D3A', 20, 118), .88)
-    f.encrer(np.abs(d + 6.4) - 1.2, '9AD0DD', .75)
+for n in TUILES:
+    COUPES[f'Tuile_{n}'] = 70, 60, 180, 98
 
 
-COUPES['BarreLobby'] = 30, 50, 42, 66
-
-
-@dessin(66, 68, 'Petit_Vert', 'Petit_Bleu')
-def _(f, nom):
-    """Le petit carré au bout d'un compteur : « + » pour en avoir plus, « i » pour en savoir plus."""
-    clair, vif, tranche = TEINTES[nom[6:]]
-    face = np.array([(7, 6), (60, 5), (57, 56), (6, 58)], float)
-    d = f.poly(rentrer(face, 5), 5)
-    socle = f.poly(rentrer(face + np.array([(0, 0), (0, 0), (0, 5), (0, 5)]), 5), 5)
-    f.encrer(socle - 2.6, ENCRE)
-    f.encrer(socle, tranche)
-    f.encrer(d, f.degrade(clair, vif, 5, 58))
-    f.encrer(np.abs(d + 2.2) - 1.1, CREME, .9)
-
-
-@dessin(78, 84)
-def BoutonPoints(f):
-    """Le bout gauche du gros bouton « Jouer », en demi : trois points, pour choisir la partie."""
-    clair, vif, tranche = TEINTES['Vert']
-    face = np.array([(6, 7), (73, 5), (73, 68), (4, 70)], float)
-    d = f.poly(rentrer(face, 4), 4)
-    socle = f.poly(rentrer(face + np.array([(0, 0), (0, 0), (0, 9), (0, 9)]), 4), 4)
-    f.halo(socle - 2, ENCRE, 4, .42)
-    f.encrer(socle - 2.4, ENCRE)
-    f.encrer(socle, tranche)
-    f.encrer(d, f.degrade('9FDF5C', '2C9038', 4, 70))
-    f.encrer(np.abs(d + 2.4) - .8, CREME, .95)
-    for y in (22, 37.5, 53):
-        f.encrer(f.rond(38, y, 5.6), ENCRE)
-        f.encrer(f.rond(38, y, 4), CREME)
+@dessin(74, 72)
+def Plus(f):
+    """Le petit carré au bout d'un compteur, pour en avoir plus."""
+    aplat(f, f.poly([(7, 7), (67, 6), (66, 65), (8, 66)], .6), *TEINTES['Vert'])
+    f.encrer(union(f.poly([(33, 15), (42, 14.4), (41.4, 57), (32.6, 57.4)], .6), f.poly([(16, 32), (58, 31), (58.4, 40), (16.4, 41)], .6)), BLANC)
 
 
 @dessin(52, 58)
 def Alerte(f):
     """Il y a quelque chose à voir ici."""
-    d = f.poly(rentrer([(8, 9), (45, 5), (42, 49), (7, 52)], 4), 4)
-    f.halo(d - 2, ENCRE, 4, .4)
-    f.encrer(d - 2.6, ENCRE)
-    f.encrer(d, f.degrade('FF7A62', 'C3222D', 6, 52))
-    f.encrer(np.abs(d + 2.4) - .9, CREME, .9)
-    point = union(f.poly([(21.6, 14), (30, 13.4), (27.8, 32.5), (23.2, 32.7)], 1), f.rond(25.4, 39.8, 3.6))
-    f.encrer(point - 1.4, ENCRE)
-    f.encrer(point, BLANC)
+    aplat(f, f.poly([(7, 7), (46, 5), (43, 50), (9, 52)], .6), *TEINTES['Rouge'], 3)
+    f.encrer(union(f.poly([(22, 13), (30.4, 12.4), (28.2, 32), (23.6, 32.2)], 1), f.rond(25.8, 40, 3.6)), BLANC)
 
 
 @dessin(210, 74)
@@ -165,12 +112,7 @@ def Tampon(f):
 @dessin(48, 48)
 def Poignee(f):
     """Ce qu'on tire le long d'un réglage."""
-    d = f.rond(24, 23, 17)
-    f.halo(f.rond(24, 25, 18), ENCRE, 4, .4)
-    f.encrer(f.rond(24, 25, 19.4), ENCRE)
-    f.encrer(f.rond(24, 25, 17), '9F8E5E')
-    f.encrer(d, f.degrade('FFFDF3', 'E3D5AE', 6, 40))
-    f.encrer(f.rond(24, 23, 6), 'D98A1B')
+    aplat(f, f.poly([(12, 5), (37, 4), (35, 43), (11, 44)], .6), *TEINTES['Papier'], 3)
 
 
 # ---- pièces, diamants et le reste, en couleurs --------------------------------------------------------------------------------

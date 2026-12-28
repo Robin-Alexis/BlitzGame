@@ -1,5 +1,5 @@
 --!strict
--- Au début de chaque manche, quand le joueur arrive sur la map : à quoi on joue, et ce qu'il faut faire pour gagner.
+-- Au début de chaque manche, quand le joueur arrive sur la map : à quoi on joue.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,7 +9,7 @@ local Modes = require(ReplicatedStorage.Partage.Configuration.Modes)
 local Mouvement = require(script.Parent.Mouvement)
 local Theme = require(script.Parent.Theme)
 
-local DUREE, SORTIE = 5.5, 0.4 -- secondes
+local DUREE, SORTIE = 3.6, 0.4 -- secondes
 
 local Presentation = {}
 
@@ -17,7 +17,6 @@ local cadre: CanvasGroup
 local taille: UIScale
 local icone: ImageLabel
 local nom: TextLabel
-local but: TextLabel
 local presentee = -1 -- numéro de la dernière manche présentée
 local age = math.huge
 
@@ -26,36 +25,30 @@ function Presentation.construire(parent: Instance)
 	cadre = Theme.creer("CanvasGroup", {
 		Name = "Presentation",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 262),
-		Size = UDim2.fromOffset(1000, 176),
+		Position = UDim2.new(0.5, 0, 0, 290),
+		Size = UDim2.fromOffset(860, 96),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = parent,
 	}, { taille })
-	Theme.bandeau({ Position = UDim2.fromOffset(0, 74), Size = UDim2.new(1, 0, 0, 100), Parent = cadre }, nil, 0.6)
-	icone = Dessin.neuf("Crane", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(74, 74),
-		ImageColor3 = Theme.CREME,
-		ZIndex = 2,
-		Parent = cadre,
+	Theme.annonce(cadre)
+	local rangee = Theme.groupe({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = cadre }, {
+		Theme.liste(18, { HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 	})
-	nom = Theme.titre({
-		Position = UDim2.fromOffset(0, 78),
-		Size = UDim2.new(1, 0, 0, 56),
+	icone = Dessin.neuf("Crane", {
+		LayoutOrder = 1,
+		Size = UDim2.fromOffset(60, 60),
+		ImageColor3 = Theme.CREME,
+		Parent = rangee,
+	})
+	nom = Theme.texte({
+		AutomaticSize = Enum.AutomaticSize.X,
+		LayoutOrder = 2,
+		Size = UDim2.fromScale(0, 1),
 		TextColor3 = Theme.JAUNE,
 		TextSize = 52,
-		ZIndex = 2,
-		Parent = cadre,
-	}, 4.5)
-	but = Theme.texte({
-		Position = UDim2.fromOffset(0, 134),
-		Size = UDim2.new(1, 0, 0, 32),
-		TextSize = 26,
-		ZIndex = 2,
-		Parent = cadre,
-	}, 2.5)
+		Parent = rangee,
+	}, Theme.ENCRE)
 end
 
 -- « present » : le joueur est debout sur la map, ailleurs qu'au stand de tir.
@@ -63,7 +56,7 @@ function Presentation.avancer(etat: Manche.Etat, present: boolean, dt: number)
 	if present and etat.numero ~= presentee and etat.phase == Manche.JEU then
 		presentee, age = etat.numero, 0
 		local mode = Modes.parId[etat.mode]
-		nom.Text, but.Text = mode.nom, mode.but
+		nom.Text = mode.nom
 		Dessin.changer(icone, mode.icone)
 	end
 	age += dt

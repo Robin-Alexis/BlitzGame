@@ -1,6 +1,6 @@
 --!strict
 -- Ce qu'il y a à prendre ou à défendre en ce moment : les zones, les drapeaux, le colis. La même liste sert aux repères
--- posés dans le monde (Reperes), à la rangée sous le chrono (Rangee) et à la mini-carte (Carte).
+-- posés dans le monde (Reperes), à la mini-carte (Carte) et à la consigne (Consigne).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,13 +20,10 @@ export type But = {
 	lettre: string, -- une zone a sa lettre, le reste son icône
 	icone: string?,
 	teinte: Color3, -- de l'icône
-	mot: string, -- sous l'écusson, dans la rangée
 	alerte: boolean, -- on est en train de le perdre : il bat
-	enTete: boolean, -- se montre aussi sous le chrono
 }
 
 local AU_DESSUS = { zone = Vector3.new(0, 11, 0), drapeau = Vector3.new(0, 7.5, 0), colis = Vector3.new(0, 4.5, 0) }
-local ETATS = { Base = "", Porte = "Volé", Sol = "Au sol" } -- d'un drapeau
 
 local Buts = {}
 
@@ -40,9 +37,7 @@ local function zone(rang: number): But
 		lettre = une.lettre,
 		icone = nil,
 		teinte = Theme.BLANC,
-		mot = "",
 		alerte = une.presse ~= "" and une.presse ~= Camp.mien().nom,
-		enTete = true,
 	}
 end
 
@@ -67,9 +62,7 @@ local function drapeau(equipe: string): (But, boolean)
 		lettre = "",
 		icone = "Drapeau",
 		teinte = Theme.CREME,
-		mot = ETATS[un.etat] or "",
 		alerte = un.etat ~= "Base" and equipe == Camp.mien().nom,
-		enTete = true,
 	},
 		place ~= nil
 end
@@ -84,9 +77,7 @@ local function retour(equipe: string): But
 		lettre = "",
 		icone = "Coche",
 		teinte = Theme.PAILLE,
-		mot = "",
 		alerte = true,
-		enTete = false,
 	}
 end
 
@@ -128,9 +119,7 @@ function Buts.lire(etat: Manche.Etat): ({ But }, { But })
 			lettre = "",
 			icone = "Colis",
 			teinte = Theme.PAILLE,
-			mot = "",
 			alerte = false,
-			enTete = false,
 		}, true)
 	end
 	return tous, poses

@@ -26,10 +26,9 @@ local function nom(joueur: Player?): string
 	return if joueur then joueur.DisplayName else "Quelqu'un"
 end
 
--- « bonne » : c'est à l'avantage du joueur ; l'annonce prend la couleur de l'équipe qui s'en réjouit.
+-- « bonne » : c'est à l'avantage du joueur.
 local function dire(texte: string, bonne: boolean)
-	local mienne = Camp.mien()
-	Annonce.dire(texte, if bonne then mienne.clair else Camp.de(nil).clair)
+	Annonce.dire(texte)
 	Bruitages.nouvelle(bonne)
 end
 
@@ -60,7 +59,7 @@ local GENRES: { [string]: (nouvelle: Nouvelle, aNous: boolean) -> () } = {
 		dire(if aNous then `Les {Camp.mien().adverse} marquent` else "Un drapeau de plus pour nous", not aNous)
 	end,
 	Colis = function()
-		Annonce.dire("Un colis tombe du ciel")
+		Annonce.dire("Colis largué !")
 		Bruitages.nouvelle(true)
 	end,
 	Trouve = function(nouvelle)
@@ -78,14 +77,14 @@ local GENRES: { [string]: (nouvelle: Nouvelle, aNous: boolean) -> () } = {
 		gagner("Trophee", "Défi réussi", nouvelle.detail or "", Recompenses.DEFI)
 	end,
 	Niveau = function(nouvelle)
-		gagner("Medaille", `Niveau {nouvelle.detail}`, "Tu montes en grade", Recompenses.NIVEAU)
+		gagner("Medaille", `Niveau {nouvelle.detail}`, "", Recompenses.NIVEAU)
 	end,
 	Cadeau = function()
-		gagner("Cadeau", "Cadeau du jour", "Reviens demain pour le suivant", Recompenses.CADEAU)
+		gagner("Cadeau", "Cadeau du jour", "", Recompenses.CADEAU)
 	end,
 	Achat = function(nouvelle)
 		local pack = Boutique.parId[nouvelle.detail or ""]
-		gagner("CaisseArmes", pack.nom, "C'est à toi")
+		gagner("CaisseArmes", pack.nom, "")
 		if #pack.dorures > 0 then
 			Vue.montrerOr()
 		end

@@ -1,6 +1,6 @@
 --!strict
--- Ce que le joueur vient de trouver dans un colis : son nom et à quoi ça sert, à côté de la case où l'objet est rangé, ou
--- du panneau de l'arme.
+-- Ce que le joueur vient de trouver dans un colis : son nom, à côté de la case où l'objet est rangé, ou du panneau de
+-- l'arme.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,15 +9,14 @@ local Mouvement = require(script.Parent.Mouvement)
 local Objets = require(ReplicatedStorage.Partage.Configuration.Objets)
 local Theme = require(script.Parent.Theme)
 
-local DUREE, SORTIE = 5, 0.4 -- secondes
-local LARGEUR, HAUTEUR = 520, 84
-local OBJET, ARME = UDim2.new(1, -162, 0, 434), UDim2.new(1, -376, 0, 92) -- milieu du bord droit
+local DUREE, SORTIE = 3, 0.4 -- secondes
+local LARGEUR, HAUTEUR = 420, 56
+local OBJET, ARME = UDim2.new(1, -122, 0, 694), UDim2.new(1, -300, 0, 56) -- milieu du bord droit
 
 local Trouvaille = {}
 
 local cadre: CanvasGroup
 local nom: TextLabel
-local texte: TextLabel
 local place = OBJET
 local age = math.huge
 
@@ -32,31 +31,26 @@ function Trouvaille.construire(parent: Instance)
 	})
 	Theme.creer("Frame", {
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.OMBRE,
+		BackgroundColor3 = Theme.SARCELLE,
 		Parent = cadre,
-	}, { Theme.degrade(0, nil, { { 0, 1 }, { 0.5, 0.35 }, { 1, 0.2 } }) })
-	local function ligne(y: number, hauteur: number, titre: boolean): TextLabel
-		local proprietes = {
-			Position = UDim2.fromOffset(0, y),
-			Size = UDim2.new(1, -18, 0, hauteur),
-			TextSize = if titre then 33 else 22,
-			TextColor3 = if titre then Theme.JAUNE else Theme.CREME,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			ZIndex = 2,
-			Parent = cadre,
-		}
-		return if titre then Theme.titre(proprietes, 3) else Theme.texte(proprietes, 2.5)
-	end
-	nom, texte = ligne(10, 38, true), ligne(48, 26, false)
+	}, { Theme.degrade(0, nil, { { 0, 1 }, { 0.5, 0.4 }, { 1, 0.15 } }) })
+	nom = Theme.texte({
+		Size = UDim2.new(1, -18, 1, 0),
+		TextColor3 = Theme.JAUNE,
+		TextSize = 32,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 2,
+		Parent = cadre,
+	}, Theme.ENCRE)
 end
 
 -- « id » : un objet ou une arme.
 function Trouvaille.montrer(id: string)
 	local objet, arme = Objets.parId[id], Armes.parId[id]
 	if objet then
-		nom.Text, texte.Text, place = objet.nom, objet.texte, OBJET
+		nom.Text, place = objet.nom, OBJET
 	elseif arme then
-		nom.Text, texte.Text, place = arme.nom, "À toi jusqu'à ta prochaine chute", ARME
+		nom.Text, place = arme.nom, ARME
 	else
 		return
 	end

@@ -31,7 +31,7 @@ local age = 0
 
 local function carte(x: number, page: Instance): ImageLabel
 	local place = UDim2.new(0.5, x, 0.5, HAUT)
-	local objet = Dessin.neuf("FicheSombre", {
+	local objet = Dessin.neuf("Toile", {
 		Position = place,
 		Size = UDim2.fromOffset(TAILLE.X, TAILLE.Y),
 		Parent = page,
@@ -43,7 +43,7 @@ end
 local function construireNiveau(parent: Instance)
 	Dessin.neuf("Medaille", {
 		AnchorPoint = Theme.MILIEU,
-		Position = UDim2.new(0, 64, 0.5, -2),
+		Position = UDim2.new(0, 64, 0.5, 0),
 		Size = UDim2.fromOffset(92, 92),
 		ZIndex = 2,
 		Parent = parent,
@@ -57,7 +57,7 @@ local function construireNiveau(parent: Instance)
 			Parent = parent,
 		}
 	end
-	niveau, points = Theme.titre(ligne(12, 38), 3), Theme.texte(ligne(72, 28), 2)
+	niveau, points = Theme.texte(ligne(12, 38)), Theme.texte(ligne(70, 32))
 	niveau.TextSize, points.TextSize = 32, 23
 	local fond = Theme.creer("Frame", {
 		Position = UDim2.fromOffset(120, 53),
@@ -65,8 +65,8 @@ local function construireNiveau(parent: Instance)
 		BackgroundColor3 = Theme.ENCRE,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Theme.coin(5), Theme.trait(2) })
-	chemin = Jauge.neuve({ BackgroundColor3 = Theme.JAUNE, Parent = fond }, 5)
+	}, { Theme.trait(2) })
+	chemin = Jauge.neuve({ BackgroundColor3 = Theme.JAUNE, Parent = fond })
 end
 
 local function construireMontant(monnaie: string, dessin: string, rang: number, parent: Instance)
@@ -77,20 +77,20 @@ local function construireMontant(monnaie: string, dessin: string, rang: number, 
 		Parent = parent,
 	}, { Theme.liste(8) })
 	Dessin.neuf(dessin, { Size = UDim2.fromOffset(64, 64), LayoutOrder = 1, Parent = objet })
-	local mot = Theme.titre({
+	local mot = Theme.texte({
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
 		TextSize = 44,
 		LayoutOrder = 2,
 		Parent = objet,
-	}, 4)
+	})
 	montants[monnaie] = { objet = objet, mot = mot }
 end
 
 function Butin.construire(page: Instance)
 	construireNiveau(carte(-BORD, page))
 	local rangee = Theme.groupe({
-		Size = UDim2.new(1, 0, 1, -4),
+		Size = UDim2.fromScale(1, 1),
 		ZIndex = 2,
 		Parent = carte(BORD - TAILLE.X, page),
 	}, { Theme.liste(28, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
