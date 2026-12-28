@@ -37,13 +37,13 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 | V | Coup de crosse |
 | Maj | Courir |
 | Espace | Sauter ; à garder appuyé avec un jetpack |
-| Molette, ou 1 à 8 | Changer d'arme, ou aller droit à une classe |
+| Molette, ou 1 à 3 | Changer d'arme ; au stand de tir, 1 à 8 vont droit à une classe |
 | A (Q en QWERTY) | Reprendre l'arme d'avant |
 | C | Pouvoir de ta classe |
 | F | Se servir de l'objet trouvé dans une caisse |
 | B | Changer d'équipement ; au stand de tir, toutes les armes |
 | M | Pause : classe, camp, map, mode, réglages, quitter |
-| T | Style doré |
+| T | Style doré, pour les classes dont tu as acheté l'or ; toutes au stand de tir |
 | Tab | Scores |
 | E | Entrer au stand de tir, ou en sortir : la porte au panneau rouge, au bout de la cour. À Fort-Fracas, prendre ou lâcher une mitrailleuse |
 
@@ -63,8 +63,11 @@ require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 60)
 | `simulation` | marche, tir, recharge : calculés par le serveur, devancés chez le joueur |
 | `serveur` | dégâts, points, bases, trousses, mannequins : le serveur décide de tout |
 | `client` | vue de l'arme, affichage, effets, sons, décor animé |
+| `premier` | l'écran de chargement, avant tout le reste |
+| `reseau` | les messages entre les joueurs et le serveur |
 | `atelier` | la map et les modèles bruts, pour essayer sans rien envoyer sur Roblox |
 | `tests` | les tests automatiques |
+| `essais` | un essai à deux joueurs qui jouent tout seuls ; pas dans le jeu |
 
 ## Continuer sur un autre PC
 

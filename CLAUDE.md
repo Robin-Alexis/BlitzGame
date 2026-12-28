@@ -25,9 +25,10 @@ Un FPS cartoon à classes sur Roblox, dans l'esprit de Blitz Brigade, en plus mo
 ```sh
 sh jeu/verifier.sh                      # contrôles du code et construction des places, 5 secondes
 sh blender/refaire_arme.sh GrandCerf    # refait une arme, du modèle au jeu, 2 minutes
+sh blender/refaire_personnage.sh Sniper # refait un personnage, 2 minutes
 ```
 
-Une map : trois commandes, données dans `docs/CARTE.md`. Les tests tournent dans Studio, pendant une partie : voir `LISEZMOI.md`.
+Une map : trois commandes, données dans `docs/CARTE.md`. Les tests tournent dans Studio, pendant une partie : voir `LISEZMOI.md`. L'essai à deux joueurs : `jeu/essais/LISEZMOI.md`.
 
 ## Travailler sur deux PC
 

@@ -133,11 +133,7 @@ Les deux dernières lignes contrôlent : `TOTAL 0` veut dire que rien ne travers
 
 **Seul** : ouvrir la place, F5. Puis les tests (voir `LISEZMOI.md`) sur chacune des deux maps, une fois le joueur entré en partie.
 
-**À deux joueurs, sans personne au clavier.** C'est cet essai qui a montré les défauts invisibles en solo (armes toutes blanches, sol absent au changement de map) : le refaire après tout changement important.
-
-1. Fabriquer une place d'essai, hors du projet : le jeu, plus un script serveur et un `LocalScript` qui jouent un scénario. Un script posé dans la place partage les modules du jeu : `require(Client.Interface.Ecrans)`, `Client.Choix`, `Client.Commandes`.
-2. L'ouvrir, puis lancer [`StudioTestService:ExecuteMultiplayerTestAsync(2, {})`](https://create.roblox.com/docs/reference/engine/classes/StudioTestService) depuis la barre de commande. Studio ouvre un serveur et une fenêtre par joueur. Compter 3 Go de mémoire par fenêtre : avec 16 Go, fermer tout le reste.
-3. Chaque joueur se photographie lui-même avec [`CaptureService`](https://create.roblox.com/docs/reference/engine/classes/CaptureService) et écrit ce qu'il mesure dans la console. La fenêtre de derrière est limitée à 15 images par seconde : c'est normal.
+**À deux joueurs, sans personne au clavier** : `jeu/essais/`, mode d'emploi dans son `LISEZMOI.md`. Deux joueurs jouent tout seuls et se photographient. C'est cet essai qui a montré les défauts invisibles en solo (armes toutes blanches, sol absent au changement de map) : le refaire après tout changement important.
 
 Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, éliminations, scores, zones, fin de manche et changements de map marchent chez les deux ; aucune arme blanche sur 557 photos ; 60 images par seconde ; tous en jeu 16,5 secondes après la fin d'une manche, écran des scores compris.
 
@@ -150,10 +146,10 @@ Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, élimin
 - Une place écrite par Rojo perd sa lumière à l'ouverture sans l'attribut `RBX_LightingTechnologyUnifiedMigration` et `Technology` à 5 (`default.project.json`).
 - Un contenu fabriqué ne se précharge pas : `PreloadAsync` n'attend rien. `ImageLabel.IsLoaded` dit la vérité.
 - Écran du PC éteint ou session verrouillée : Studio ne dessine plus ; il s'est même fermé tout seul une fois. Photos noires et fondus figés ne sont pas des défauts du jeu ; un appel de Claude à Studio peut alors attendre un quart d'heure.
-- Studio gonfle d'une partie à l'autre : le relancer après quatre ou cinq essais.
+- Studio gonfle d'une partie à l'autre : le relancer après deux ou trois. Il s'est arrêté net une fois, à la troisième, en entrant au stand pendant que la map se montait.
 - `screen_capture` et `execute_luau` laissent la caméra en `Fixed`.
 - Le calcul de chemin de Roblox renonce sous un linteau à peine plus haut que la tête et dans les escaliers tournants.
-- Roblox annule l'élan d'un joueur qui marche : tester un tremplin avec un double qui marche (`tests/Double.luau`).
+- Roblox annule l'élan d'un joueur qui marche : tester un tremplin avec un double qui marche (`jeu/tests/Double.luau`).
 - Une invite « touche E » disparaît dès que son point d'ancrage sort de l'écran, même si on est à portée. Celle des mitrailleuses est accrochée à l'arme pour cette raison.
 - Un script serveur rangé dans `ServerStorage` s'exécute quand même (les nôtres sont en `RunContext`) : le protéger s'il ne doit pas partir tout seul.
 - Un test lancé à la main par Claude a sa propre copie des modules : il ne voit pas l'état de ceux du jeu. Passer par les attributs et les évènements.
