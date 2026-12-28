@@ -55,7 +55,18 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 60)
 ```
 
-**Jouer avec des amis** : ouvre `jeu/Pagaille.rbxl`, puis Fichier > **Publier sur Roblox**, et laisse le jeu en privé. Dans Studio, Réglages du jeu > Sécurité, coche « Allow Mesh / Image APIs » : sans ça, le jeu n'a pas le droit de fabriquer ses modèles. C'est à essayer : personne ne l'a encore fait. Autre voie, plus tard : envoyer une fois pour toutes les modèles sur Roblox, ce qui est définitif mais supprime l'attente du début.
+### Jouer en ligne avec des amis
+
+Personne ne l'a encore essayé. Voici ce que demande Roblox, lu le 28 décembre 2026 :
+
+1. **Ton compte.** Le jeu fabrique ses modèles au démarrage. En ligne, Roblox ne le permet que si le propriétaire du jeu a au moins 13 ans et a fait vérifier son identité, avec une pièce d'identité ([annonce de Roblox](https://devforum.roblox.com/t/client-beta-in-experience-mesh-image-apis-now-available-in-published-experiences/3267293), [toujours vrai en mai 2026](https://devforum.roblox.com/t/full-release-introducing-createdatamodelcontent-convert-editable-mesh-and-image-data-into-static-content/4541898)). Tes amis n'ont pas à le faire.
+2. **Publier.** Ouvre `jeu/Pagaille.rbxl`, puis File > Publish. [Au début, toi seul peux y entrer](https://create.roblox.com/docs/production/publishing/publish-games-and-places).
+3. **Autoriser les modèles.** File > Experience Settings > Security, coche « Allow Mesh / Image APIs ».
+4. **Inviter.** Bouton Collaborate, en haut à droite, onglet Early testers ([annonce d'octobre 2026](https://devforum.roblox.com/t/a-simpler-path-to-publish-plus-invite-early-testers/4930524)). Dix personnes au plus. Elles doivent être dans tes amis Roblox, et avoir vérifié leur âge, comme toi.
+
+Sans pièce d'identité, il reste une autre voie : envoyer une fois pour toutes les modèles sur Roblox. Le jeu se chargerait aussi plus vite. Mais c'est définitif, et le script qui le ferait reste à écrire.
+
+### Les dossiers
 
 | Dossier de `jeu/` | Contenu |
 |---|---|

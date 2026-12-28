@@ -42,7 +42,10 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 ## Ce qu'il reste à faire
 
 1. **Son avis** sur tout ce qui est au-dessus, et sur les sons, les snipers, les logos des équipes, le logo « Pagaille », les maps en grand.
-2. **Mettre le jeu en ligne, en privé**, pour jouer avec ses potes. C'est lui qui clique : Fichier, Publier sur Roblox, accès privé, puis inviter ses amis. Il faut aussi autoriser la fabrication des modèles dans les réglages du jeu (« Allow Mesh / Image APIs »). Ensuite, vérifier en ligne : que la fabrication marche, le temps d'attente, et que la progression s'enregistre (dans Studio, rien n'est gardé). Autre voie, plus sûre et plus rapide à charger : envoyer une fois pour toutes les modèles sur Roblox ; c'est définitif, **avec son accord seulement**.
+2. **Mettre le jeu en ligne, en privé**, pour jouer avec ses potes. C'est lui qui clique ; les étapes sont dans `LISEZMOI.md`, « Jouer en ligne avec des amis ».
+   - **À lui demander d'abord : son compte Roblox est-il vérifié avec une pièce d'identité ?** Sans ça, Roblox interdit au jeu de fabriquer ses modèles en ligne.
+   - Si ce n'est pas possible : envoyer une fois pour toutes les modèles sur Roblox. C'est plus rapide à charger, mais définitif : **avec son accord seulement**. Le script reste à écrire.
+   - Une fois en ligne, vérifier que la fabrication marche, le temps d'attente, et que la progression s'enregistre. Dans Studio, rien n'est gardé.
 3. **Jamais essayé** : plus de deux joueurs, une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Les boutons tactiles et l'affichage sur petit écran n'ont pas été revus depuis le nouveau style.
 4. **À regarder à l'écran** : trois corrections du 28 au matin, faites pendant que l'écran du PC était éteint. Les deux premières sont mesurées et bonnes, mais personne ne les a encore vues.
    - À chaque arrivée, la vue est tournée vers la sortie de la base. Elle regardait toujours vers le nord : les Rouges démarraient dos à leur porte.
@@ -176,7 +179,7 @@ Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, élimin
 - Dans la simulation, ni son, ni effet visuel, ni `task.wait`, ni `math.random`, ni `Destroy`.
 
 **Jeu publié**
-- Fabriquer des modèles et des images y est interdit par défaut : l'autoriser dans les réglages du jeu (« Allow Mesh / Image APIs »), ou envoyer les modèles une fois pour toutes.
+- Fabriquer des modèles et des images y est interdit par défaut. Il faut un propriétaire de 13 ans ou plus, à l'identité vérifiée, et cocher « Allow Mesh / Image APIs » dans les réglages du jeu. Sinon, envoyer les modèles une fois pour toutes.
 
 **Blender et Python**
 - Toujours donner à Blender des chemins complets pour les images.
