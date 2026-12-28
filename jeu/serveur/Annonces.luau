@@ -34,7 +34,7 @@ function Annonces.atout(joueur: Player, id: string, origine: Vector3, direction:
 	end)
 end
 
--- À un joueur qu'une porte vient d'emmener ailleurs : vers où regarder en arrivant.
+-- À un joueur qui apparaît, ou qu'une porte vient d'emmener ailleurs : vers où regarder en arrivant.
 function Annonces.regard(joueur: Player, place: CFrame)
 	local _, cap = place:ToEulerAnglesYXZ()
 	reseau.Regard:FireClient(joueur, cap)

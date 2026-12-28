@@ -151,5 +151,5 @@ require(game.ServerStorage.Chantier).batir()
 # Vérifié, pas encore vérifié
 
 - Vérifié sans Studio, sur les deux grandes maps : `carte_controle.py` finit par `SOUCIS 0` ; on peut aller partout où il faut, escaliers et tremplins compris ; aucun départ ni trousse dans un mur ; distances et durées mesurées.
-- Vérifié dans Studio, sur les deux : 60 images par seconde sur ce PC ; tous les tests passent (120 à Fort-Fracas, 114 à Port-Boulon) ; quatre changements de map de suite à deux joueurs.
+- Vérifié dans Studio, sur les deux : 60 images par seconde sur ce PC ; tous les tests passent (121 à Fort-Fracas, 115 à Port-Boulon) ; quatre changements de map de suite à deux joueurs.
 - Pas encore vérifié : plus de deux joueurs, une mauvaise connexion, un vrai téléphone, une manette.

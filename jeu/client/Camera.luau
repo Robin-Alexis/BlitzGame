@@ -120,7 +120,8 @@ function Camera.avancer(suivi: Suivi.Suivi?, dt: number)
 	hauteur, cap = corriger(hauteur, cap)
 	hauteur = math.clamp(hauteur + math.rad(angle.X), -LIMITE, LIMITE)
 	cap += math.rad(angle.Y)
-	if voulu then
+	-- Pas avant d'avoir un corps : la caméra de Roblox se tourne vers le nord quand il arrive.
+	if voulu and suivi then
 		hauteur, cap, voulu = 0, voulu, nil
 	end
 	hauteur, cap = borner(if suivi then suivi.poste else nil, hauteur, cap, dt)

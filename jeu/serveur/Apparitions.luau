@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Annonces = require(script.Parent.Annonces)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Bases = require(script.Parent.Bases)
 local Equipements = require(script.Parent.Equipements)
@@ -36,7 +37,8 @@ function Apparitions.faire(joueur: Player)
 	local ici = passage
 	enRoute[joueur] = true
 	Equipements.endosser(joueur)
-	joueur.RespawnLocation = Bases.depart(joueur) :: any -- nil est permis, quoi qu'en disent les types
+	local depart = Bases.depart(joueur)
+	joueur.RespawnLocation = depart :: any -- nil est permis, quoi qu'en disent les types
 	local ok, erreur = pcall(joueur.LoadCharacterAsync, joueur)
 	enRoute[joueur], chutes[joueur] = nil, nil
 	if passage ~= ici then
@@ -44,6 +46,9 @@ function Apparitions.faire(joueur: Player)
 	elseif ok then
 		if joueur.Character then
 			Protection.donner(joueur.Character)
+		end
+		if depart then
+			Annonces.regard(joueur, depart.CFrame)
 		end
 		arrive(joueur)
 	elseif joueur.Parent then

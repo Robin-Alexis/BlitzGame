@@ -25,7 +25,7 @@ Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbx
 | Fort-Fracas et Port-Boulon | en grand : 35 secondes d'une base à l'autre en marchant, 25 en courant, au lieu de 13 |
 | Stand de tir | neuf mannequins, toutes les armes à essayer |
 | Sons | refaits après un premier rejet ; mesurés, jamais écoutés ; avis pas connu |
-| Tests | 120 sur 120 à Fort-Fracas, 114 sur 114 à Port-Boulon ; partie essayée avec deux joueurs |
+| Tests | 121 sur 121 à Fort-Fracas, 115 sur 115 à Port-Boulon ; partie essayée avec deux joueurs |
 
 ### Choisi sans lui, dans la nuit du 27 au 28 décembre
 
@@ -44,7 +44,7 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 1. **Son avis** sur tout ce qui est au-dessus, et sur les sons, les snipers, les logos des équipes, le logo « Pagaille », les maps en grand.
 2. **Mettre le jeu en ligne, en privé**, pour jouer avec ses potes. C'est lui qui clique : Fichier, Publier sur Roblox, accès privé, puis inviter ses amis. Il faut aussi autoriser la fabrication des modèles dans les réglages du jeu (« Allow Mesh / Image APIs »). Ensuite, vérifier en ligne : que la fabrication marche, le temps d'attente, et que la progression s'enregistre (dans Studio, rien n'est gardé). Autre voie, plus sûre et plus rapide à charger : envoyer une fois pour toutes les modèles sur Roblox ; c'est définitif, **avec son accord seulement**.
 3. **Jamais essayé** : plus de deux joueurs, une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Les boutons tactiles et l'affichage sur petit écran n'ont pas été revus depuis le nouveau style.
-4. **À rejouer** : les derniers changements du 28 au matin, faits après le dernier passage des tests. La tourelle voit maintenant par-dessus un comptoir ou un muret (un test de plus au stand : 121 et 115 attendus), et le bouton « Amis » explique qu'il faut que le jeu soit en ligne.
+4. **À regarder à l'écran** : trois corrections du 28 au matin, faites pendant que l'écran du PC était éteint. À chaque arrivée, la vue est tournée vers la sortie de la base (elle regardait toujours vers le nord : les Rouges démarraient dos à leur porte) ; la tourelle tire par-dessus un comptoir ou un muret (vérifié au stand, sans image) ; le bouton « Amis » explique qu'il faut que le jeu soit en ligne.
 5. **Quelle était sa deuxième map ?** Son lien menait à la page générale du wiki, qui ne montre que Malta Docks en plus.
 6. **Plus tard, s'il en a envie** : le vrai mode Solo, des armes de mêlée, l'outil de réparation de l'Ingénieur, des personnages féminins, de nouvelles photos des maps et des armes (celles de `sortie/carte/photos/` et les planches de `sortie/brigade/` sont anciennes), une icône pour le jeu.
 7. **Rendre le dépôt privé** : il y pense. C'est lui qui le fait, dans GitHub : Settings, Danger Zone, Change visibility.
@@ -155,6 +155,7 @@ Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, élimin
 - Un test lancé à la main par Claude a sa propre copie des modules : il ne voit pas l'état de ceux du jeu. Passer par les attributs et les évènements.
 - `Humanoid:MoveTo` s'arrête à un stud du but, un peu avant quand le jeu rame : ne jamais exiger mieux dans un test.
 - La couleur d'une pièce ne change rien à une maille qui a une image : pour la teindre, enlever d'abord l'image (`TextureContent = Content.none`). En plein soleil, un sol clair devient blanc ; `SOLEIL`, dans `carte_construire.py`, corrige matière par matière.
+- À chaque nouveau corps, la caméra de Roblox se remet face au nord s'il lui manque encore une pièce : c'est au serveur de dire vers où regarder (`Annonces.regard`).
 - Son clavier est en AZERTY.
 
 **Images fabriquées en jeu**
