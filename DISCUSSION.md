@@ -44,7 +44,10 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 1. **Son avis** sur tout ce qui est au-dessus, et sur les sons, les snipers, les logos des équipes, le logo « Pagaille », les maps en grand.
 2. **Mettre le jeu en ligne, en privé**, pour jouer avec ses potes. C'est lui qui clique : Fichier, Publier sur Roblox, accès privé, puis inviter ses amis. Il faut aussi autoriser la fabrication des modèles dans les réglages du jeu (« Allow Mesh / Image APIs »). Ensuite, vérifier en ligne : que la fabrication marche, le temps d'attente, et que la progression s'enregistre (dans Studio, rien n'est gardé). Autre voie, plus sûre et plus rapide à charger : envoyer une fois pour toutes les modèles sur Roblox ; c'est définitif, **avec son accord seulement**.
 3. **Jamais essayé** : plus de deux joueurs, une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Les boutons tactiles et l'affichage sur petit écran n'ont pas été revus depuis le nouveau style.
-4. **À regarder à l'écran** : trois corrections du 28 au matin, faites pendant que l'écran du PC était éteint. À chaque arrivée, la vue est tournée vers la sortie de la base (elle regardait toujours vers le nord : les Rouges démarraient dos à leur porte) ; la tourelle tire par-dessus un comptoir ou un muret (vérifié au stand, sans image) ; le bouton « Amis » explique qu'il faut que le jeu soit en ligne.
+4. **À regarder à l'écran** : trois corrections du 28 au matin, faites pendant que l'écran du PC était éteint. Les deux premières sont mesurées et bonnes, mais personne ne les a encore vues.
+   - À chaque arrivée, la vue est tournée vers la sortie de la base. Elle regardait toujours vers le nord : les Rouges démarraient dos à leur porte.
+   - La tourelle tire par-dessus un comptoir ou un muret.
+   - Hors ligne, le bouton « Amis » du hangar explique qu'il faut que le jeu soit en ligne. Rien n'a pu être vérifié pour celui-là.
 5. **Quelle était sa deuxième map ?** Son lien menait à la page générale du wiki, qui ne montre que Malta Docks en plus.
 6. **Plus tard, s'il en a envie** : le vrai mode Solo, des armes de mêlée, l'outil de réparation de l'Ingénieur, des personnages féminins, de nouvelles photos des maps et des armes (celles de `sortie/carte/photos/` et les planches de `sortie/brigade/` sont anciennes), une icône pour le jeu.
 7. **Rendre le dépôt privé** : il y pense. C'est lui qui le fait, dans GitHub : Settings, Danger Zone, Change visibility.
@@ -133,7 +136,7 @@ Les deux dernières lignes contrôlent : `TOTAL 0` veut dire que rien ne travers
 
 **Seul** : ouvrir la place, F5. Puis les tests (voir `LISEZMOI.md`) sur chacune des deux maps, une fois le joueur entré en partie.
 
-**À deux joueurs, sans personne au clavier** : `jeu/essais/`, mode d'emploi dans son `LISEZMOI.md`. Deux joueurs jouent tout seuls et se photographient. C'est cet essai qui a montré les défauts invisibles en solo (armes toutes blanches, sol absent au changement de map) : le refaire après tout changement important.
+**À deux joueurs, sans personne au clavier** : `jeu/essais/`, mode d'emploi dans son `LISEZMOI.md`. Deux joueurs jouent tout seuls et se photographient. Les scripts ont été rangés là le 28 décembre et pas relancés depuis. C'est cet essai qui a montré les défauts invisibles en solo (armes toutes blanches, sol absent au changement de map) : le refaire après tout changement important.
 
 Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, éliminations, scores, zones, fin de manche et changements de map marchent chez les deux ; aucune arme blanche sur 557 photos ; 60 images par seconde ; tous en jeu 16,5 secondes après la fin d'une manche, écran des scores compris.
 
