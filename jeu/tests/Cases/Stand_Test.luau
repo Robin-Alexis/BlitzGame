@@ -3,13 +3,16 @@
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
 local Cibles = require(ReplicatedStorage.Simulation.Cibles)
 local Corps = require(ReplicatedStorage.Partage.Corps)
 local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
+local Groupes = require(ServerScriptService.Serveur.Groupes)
 local Lanceur = require(script.Parent.Parent.RunUnitTest)
+local Manche = require(ReplicatedStorage.Partage.Manche)
 local Stand = require(ReplicatedStorage.Partage.Stand)
 local Tourelles = require(ReplicatedStorage.Partage.Tourelles)
 
@@ -73,5 +76,20 @@ return function(t: Lanceur.TestContext)
 			retour = retour or Stand.dedans(place)
 		end
 		assert(retour, "on ne peut pas revenir du stand")
+	end)
+
+	t.test("un corps rangé de nouveau change de groupe tout entier", function()
+		local corps = Instance.new("Model")
+		local ancien, venu = Instance.new("Part"), Instance.new("Part")
+		ancien.Parent = corps
+		Groupes.ranger({ Team = nil } :: any, corps)
+		t.expect.equal(ancien.CollisionGroup, "Solo")
+		Groupes.ranger({ Team = { Name = "Rouges" } } :: any, corps)
+		venu.Parent = corps
+		task.wait()
+		local voulu = if Manche.solo() then "Solo" else "Rouges"
+		t.expect.equal(ancien.CollisionGroup, voulu)
+		t.expect.equal(venu.CollisionGroup, voulu)
+		corps:Destroy()
 	end)
 end

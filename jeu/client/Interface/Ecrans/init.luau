@@ -95,6 +95,16 @@ function Ecrans.ouvrir(voulu: string?)
 	prevenir(nom)
 end
 
+-- Cet écran n'a plus lieu d'être : il se ferme, ou « Retour » n'y ramène plus.
+function Ecrans.oublier(nom: string)
+	local rang = table.find(chemin, nom)
+	if ouvert == nom then
+		Ecrans.ouvrir(nil)
+	elseif rang then
+		table.remove(chemin, rang)
+	end
+end
+
 -- Une touche ouvre cet écran, ou referme celui qui est déjà là. Tant qu'on n'est pas en partie, il n'y a rien derrière.
 function Ecrans.basculer(nom: string)
 	if Players.LocalPlayer:GetAttribute(Attributs.EN_JEU) then

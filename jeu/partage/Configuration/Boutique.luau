@@ -62,6 +62,13 @@ for id, pack in Boutique.parId do
 	end
 end
 
+-- Le pack qui dore cette arme pour cette classe ; nil pour une arme de fête, dont l'or ne se vend pas.
+function Boutique.dorure(classe: string, arme: string): string?
+	local id = `Or{classe}`
+	local pack = Boutique.parId[id]
+	return if pack and table.find(pack.dorures, arme) then id else nil
+end
+
 -- Et un pack doré par classe, sans ses armes de fête.
 for _, classe in { "Soldat", "Mitrailleur", "Medecin", "Sniper", "Furtif", "Demolisseur", "Ingenieur" } do
 	local fiche = Classes[classe]

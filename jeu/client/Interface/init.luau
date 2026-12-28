@@ -15,6 +15,7 @@ local Arrivee = require(script.Parent.Arrivee)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Attente = require(script.Attente)
 local Aura = require(script.Aura)
+local BoutonPause = require(script.BoutonPause)
 local Boutons = require(script.Boutons)
 local Bruitages = require(script.Parent.Effets.Bruitages)
 local Buts = require(script.Buts)
@@ -104,8 +105,8 @@ local function suivreManche(suivi: Suivi.Suivi?, manche: Manche.Etat)
 		if joue and Ecrans.ouvert() == nil then
 			Ecrans.ouvrir("Fin")
 		end
-	elseif avant and not finie and Ecrans.ouvert() == "Fin" then
-		Ecrans.ouvrir(nil)
+	elseif avant and not finie then
+		Ecrans.oublier("Fin") -- même s'il est derrière un autre
 	end
 end
 
@@ -160,6 +161,7 @@ local function construireIndicateurs()
 	indicateurs = couche("Indicateurs", Enum.ScreenInsets.DeviceSafeInsets, 2)
 	Carte.construire(indicateurs.jeu)
 	Score.construire(indicateurs.jeu, Tableau.basculer)
+	BoutonPause.construire(indicateurs.jeu, Interface.pause)
 	combat = Theme.groupe({ Name = "Combat", Size = UDim2.fromScale(1, 1), Parent = indicateurs.jeu })
 	Rangee.construire(combat)
 	Points.construire(combat)
@@ -239,6 +241,7 @@ function Interface.avancer(suivi: Suivi.Suivi?, dt: number)
 	local manche = Manche.lire()
 	local haut = GuiService.TopbarInset.Max.Y / echelle + 10
 	Carte.placer(haut)
+	BoutonPause.avancer(haut)
 	Journal.placer(haut + Carte.HAUTEUR + 10)
 	suivreManche(suivi, manche)
 	avancerOeil(suivi, echelle, dt)

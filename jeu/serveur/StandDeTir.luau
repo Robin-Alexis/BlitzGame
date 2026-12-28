@@ -14,6 +14,7 @@ local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
 local Corps = require(ReplicatedStorage.Partage.Corps)
 local Degats = require(script.Parent.Degats)
 local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
+local Groupes = require(script.Parent.Groupes)
 local Mannequins = require(script.Parent.Mannequins)
 local Stand = require(ReplicatedStorage.Partage.Stand)
 
@@ -115,6 +116,9 @@ local function portes(parent: Instance)
 	local sortie = lieu(0, 0, Carte.STAND_DE_TIR.DERRIERE - 1.6)
 	porte(sortie, "Sortie", "Retour à la base", function(joueur: Player)
 		StandDeTir.congedier(joueur)
+		if joueur.Character then
+			Groupes.ranger(joueur, joueur.Character) -- le mode a pu changer : sa base doit le laisser sortir
+		end
 		envoyer(joueur, Bases.place(joueur))
 	end, parent)
 end

@@ -201,6 +201,14 @@ function Commandes.demarrer(quand: Rappels)
 		end
 		nouvelle.Parent = contexte
 	end
+	-- Celles de l'arme en main : sans effet tant qu'un écran est ouvert, où elles servent à s'y déplacer.
+	local function toucheArme(nom: string, codes: { Enum.KeyCode }, agir: () -> ())
+		touche(nom, codes, function()
+			if not suspendu then
+				agir()
+			end
+		end)
+	end
 
 	touche("Equipement", { Enum.KeyCode.B }, quand.equipement)
 	touche("Pause", { Enum.KeyCode.M, Enum.KeyCode.ButtonSelect }, quand.pause)
@@ -209,22 +217,22 @@ function Commandes.demarrer(quand: Rappels)
 	end, function()
 		quand.scores(false)
 	end)
-	touche("Or", { Enum.KeyCode.T, Enum.KeyCode.DPadUp }, Commandes.basculerOr)
-	touche("Derniere", { Enum.KeyCode.Q, Enum.KeyCode.ButtonY }, function()
+	toucheArme("Or", { Enum.KeyCode.T, Enum.KeyCode.DPadUp }, Commandes.basculerOr)
+	toucheArme("Derniere", { Enum.KeyCode.Q, Enum.KeyCode.ButtonY }, function()
 		if derniere and not fixe and table.find(Commandes.armes(), derniere) then
 			Commandes.choisir(derniere)
 		else
 			Commandes.defiler(1)
 		end
 	end)
-	touche("Suivante", { Enum.KeyCode.DPadRight }, function()
+	toucheArme("Suivante", { Enum.KeyCode.DPadRight }, function()
 		Commandes.defiler(1)
 	end)
-	touche("Precedente", { Enum.KeyCode.DPadLeft }, function()
+	toucheArme("Precedente", { Enum.KeyCode.DPadLeft }, function()
 		Commandes.defiler(-1)
 	end)
 	for rang, code in CHIFFRES do
-		touche(`Chiffre{rang}`, { code }, function()
+		toucheArme(`Chiffre{rang}`, { code }, function()
 			chiffre(rang)
 		end)
 	end

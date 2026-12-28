@@ -1,6 +1,6 @@
 # La discussion, pour qui reprend le projet
 
-Tout ce qu'il faut savoir pour continuer sans avoir lu la conversation. Tenu à jour à chaque étape. Dernière mise à jour : 28 décembre 2026, 6 h du matin.
+Tout ce qu'il faut savoir pour continuer sans avoir lu la conversation. Tenu à jour à chaque étape. Dernière mise à jour : 28 décembre 2026, 10 h du matin.
 
 ## Ce qu'il veut
 
@@ -25,7 +25,21 @@ Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbx
 | Fort-Fracas et Port-Boulon | en grand : 35 secondes d'une base à l'autre en marchant, 25 en courant, au lieu de 13 |
 | Stand de tir | neuf mannequins, toutes les armes à essayer |
 | Sons | refaits après un premier rejet ; mesurés, jamais écoutés ; avis pas connu |
-| Tests | 121 sur 121 à Fort-Fracas, 113 sur 113 à Port-Boulon ; partie essayée avec deux joueurs |
+| Tests | 123 sur 123 à Fort-Fracas ; à Port-Boulon, 113 sur 113 avant les sept corrections, à repasser (115 attendus) ; partie essayée avec deux joueurs |
+
+### Sept défauts corrigés le 28 décembre au matin
+
+Trouvés en relisant tout le code, corrigés avec son accord.
+
+| Défaut | Maintenant | Vérifié |
+|---|---|---|
+| Viser un Furtif fondu dans le décor montrait son nom et sa vie | plus rien ne le trahit | avec un faux adversaire, pas encore à deux joueurs |
+| Entré au stand en « Chacun pour soi », on restait bloqué dans sa base si le mode changeait | la porte de sortie remet dans la bonne équipe | en jeu |
+| « Retour » pouvait ramener à l'écran de fin de la manche d'avant | il ramène à la partie | le vrai code, hors partie |
+| « Passer à l'or » proposait un pack qui ne dore pas les armes de fête | le bouton se cache pour elles | en jeu |
+| Les touches 1 à 8, A et T changeaient l'arme derrière un menu ouvert | sans effet tant qu'un menu est ouvert | en jeu, avec la touche 1 |
+| Pas de pause possible au doigt | un bouton à côté de la mini-carte | sur un iPhone simulé |
+| Si Roblox tardait à rendre la sauvegarde, la boutique restait fermée | on redemande jusqu'à la réponse | avec un faux Roblox en panne, jamais en ligne |
 
 ### Choisi sans lui, dans la nuit du 27 au 28 décembre
 
@@ -46,14 +60,15 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
    - **À lui demander d'abord : son compte Roblox est-il vérifié avec une pièce d'identité ?** Sans ça, Roblox interdit au jeu de fabriquer ses modèles en ligne.
    - Si ce n'est pas possible : envoyer une fois pour toutes les modèles sur Roblox. C'est plus rapide à charger, mais définitif : **avec son accord seulement**. Le script reste à écrire.
    - Une fois en ligne, vérifier que la fabrication marche, le temps d'attente, et que la progression s'enregistre. Dans Studio, rien n'est gardé.
-3. **Jamais essayé** : plus de deux joueurs, une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Les boutons tactiles et l'affichage sur petit écran n'ont pas été revus depuis le nouveau style.
+3. **Jamais essayé** : plus de deux joueurs, une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Sur un iPhone simulé, l'affichage en partie et la pause tiennent à l'écran ; les autres menus n'y ont pas été regardés.
 4. **À regarder à l'écran** : trois corrections du 28 au matin, faites pendant que l'écran du PC était éteint. Les deux premières sont mesurées et bonnes, mais personne ne les a encore vues.
    - À chaque arrivée, la vue est tournée vers la sortie de la base. Elle regardait toujours vers le nord : les Rouges démarraient dos à leur porte.
    - La tourelle tire par-dessus un comptoir ou un muret.
    - Hors ligne, le bouton « Amis » du hangar explique qu'il faut que le jeu soit en ligne. Rien n'a pu être vérifié pour celui-là.
-5. **Quelle était sa deuxième map ?** Son lien menait à la page générale du wiki, qui ne montre que Malta Docks en plus.
-6. **Plus tard, s'il en a envie** : le vrai mode Solo, des armes de mêlée, l'outil de réparation de l'Ingénieur, des personnages féminins, de nouvelles photos des maps et des armes (celles de `sortie/carte/photos/` et les planches de `sortie/brigade/` sont anciennes), une icône pour le jeu.
-7. **Rendre le dépôt privé** : il y pense. C'est lui qui le fait, dans GitHub : Settings, Danger Zone, Change visibility.
+5. **Vu en relisant le code, pas corrigé** : les pas des ennemis sont sans doute muets (`client/Effets/Pas.luau`) ; le résultat d'une manche ne s'affiche pas si un menu est ouvert ; « Changer de camp » peut être refusé sans rien dire ; Tab ouvre les scores par-dessus les menus ; l'or des projectiles des autres suit ton réglage, pas le leur (`client/Effets/Projectiles.luau`) ; `client/Arrivee.luau` attend toutes les pièces de la map, sans limite de temps.
+6. **Quelle était sa deuxième map ?** Son lien menait à la page générale du wiki, qui ne montre que Malta Docks en plus.
+7. **Plus tard, s'il en a envie** : le vrai mode Solo, des armes de mêlée, l'outil de réparation de l'Ingénieur, des personnages féminins, de nouvelles photos des maps et des armes (celles de `sortie/carte/photos/` et les planches de `sortie/brigade/` sont anciennes), une icône pour le jeu.
+8. **Rendre le dépôt privé** : il y pense. C'est lui qui le fait, dans GitHub : Settings, Danger Zone, Change visibility.
 
 ## Ses demandes, dans l'ordre
 
@@ -152,6 +167,8 @@ Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, élimin
 - Une place écrite par Rojo perd sa lumière à l'ouverture sans l'attribut `RBX_LightingTechnologyUnifiedMigration` et `Technology` à 5 (`default.project.json`).
 - Un contenu fabriqué ne se précharge pas : `PreloadAsync` n'attend rien. `ImageLabel.IsLoaded` dit la vérité.
 - Écran du PC éteint ou session verrouillée : Studio ne dessine plus ; il s'est même fermé tout seul une fois. Photos noires et fondus figés ne sont pas des défauts du jeu ; un appel de Claude à Studio peut alors attendre un quart d'heure.
+- Fenêtre de Studio cachée derrière une autre, sur Mac : les menus se dessinent encore, mais plus la 3D, pas même le ciel. La remettre devant suffit.
+- Sur un téléphone simulé, un clic envoyé par Claude tombe à côté : l'encoche décale tout. Comparer avec la position reçue par `UserInputService.InputBegan`.
 - Studio gonfle d'une partie à l'autre : le relancer après deux ou trois. Il s'est arrêté net une fois, à la troisième, en entrant au stand pendant que la map se montait.
 - `screen_capture` et `execute_luau` laissent la caméra en `Fixed`.
 - Le calcul de chemin de Roblox renonce sous un linteau à peine plus haut que la tête et dans les escaliers tournants.

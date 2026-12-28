@@ -42,14 +42,14 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 | C | Pouvoir de ta classe |
 | F | Se servir de l'objet trouvé dans une caisse |
 | B | Changer d'équipement ; au stand de tir, toutes les armes |
-| M | Pause : classe, camp, map, mode, réglages, quitter |
+| M (sur téléphone : l'engrenage, à côté de la mini-carte) | Pause : classe, camp, stand de tir, mode, réglages, quitter. La map se choisit dans le hangar |
 | T | Style doré, pour les classes dont tu as acheté l'or ; toutes au stand de tir |
 | Tab | Scores |
 | E | Entrer au stand de tir, ou en sortir : la porte au panneau rouge, au bout de la cour. À Fort-Fracas, prendre ou lâcher une mitrailleuse |
 
 **Après un changement dans `jeu/`** : dans Git Bash, `sh jeu/verifier.sh` contrôle le code et reconstruit le jeu, à ouvrir dans `jeu/construction/Pagaille.rbxl`.
 
-**Lancer les tests** (121 à Fort-Fracas, 113 à Port-Boulon) : une fois entré en partie, vue Serveur, dans la barre de commande. Une minute, puis le résultat s'affiche dans la fenêtre Sortie.
+**Lancer les tests** (123 à Fort-Fracas, 115 à Port-Boulon) : une fois entré en partie, vue Serveur, dans la barre de commande. Une minute, puis le résultat s'affiche dans la fenêtre Sortie.
 
 ```lua
 require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 60)

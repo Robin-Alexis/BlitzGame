@@ -164,6 +164,18 @@ return function(t: Lanceur.TestContext)
 		t.expect.truthy(ok)
 	end)
 
+	t.test("on ne vend l'or que des armes que le pack dore vraiment", function()
+		for _, classe in Equipement.CLASSES do
+			for _, liste in { Classes[classe].principales, Classes[classe].secondes } do
+				for _, arme in liste do
+					local id = Boutique.dorure(classe, arme)
+					t.expect.equal(id == nil, Boutique.ENFERMEES[arme] ~= nil)
+					t.expect.truthy(id == nil or table.find(Boutique.parId[id].dorures, arme))
+				end
+			end
+		end
+	end)
+
 	t.test("une arme d'une autre classe, ou pas encore achetée, est remplacée", function()
 		local function tout()
 			return true

@@ -1,11 +1,13 @@
 --!strict
 -- Ce que chaque joueur a fait, gagné et réglé depuis ses débuts, enregistré par Roblox à la fin de chaque manche, après un
 -- achat et à son départ. On n'y ajoute que ce qui vient de changer : une lecture ratée n'efface donc jamais rien.
--- Dans Studio, ou si Roblox ne répond pas, le compte ne vaut que pour la partie en cours.
+-- Si Roblox ne répond pas, on redemande jusqu'à ce qu'il réponde : la boutique ouvre à ce moment-là. Dans Studio, où il peut
+-- ne jamais répondre, le compte ne vaut alors que pour la partie en cours.
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Carriere = require(ReplicatedStorage.Partage.Carriere)
 local Reglages = require(ReplicatedStorage.Partage.Configuration.Reglages)
@@ -16,7 +18,8 @@ type Dossier = { gains: Compte, reglages: Compte?, occupe: boolean }
 
 local MAGASIN = "Carrieres"
 local FERMETURE = 25 -- secondes laissées aux derniers enregistrements quand le serveur s'arrête
-local ESSAIS, PATIENCE = 4, 3 -- pour lire une carrière : combien de fois, et secondes entre deux
+local PATIENCE, PATIENCE_MAX = 3, 30 -- secondes avant de relire une carrière : de plus en plus, jusqu'à ce maximum
+local ESSAIS_STUDIO = 3 -- lectures ratées avant de s'y passer d'enregistrement
 
 local Carrieres = {}
 
@@ -49,19 +52,25 @@ local function lireReglages(source: unknown): Compte
 	return valeurs
 end
 
--- Rend vrai, et ce qui était enregistré, si Roblox a répondu.
+-- Rend vrai, et ce qui était enregistré, dès que Roblox a répondu ; faux si le joueur est parti avant.
 local function chercher(joueur: Player): (boolean, unknown)
-	local ici = magasin
-	if ici == nil then
-		return true, nil
-	end
-	for essai = 1, ESSAIS do
-		local ok, ancien = pcall(ici.GetAsync, ici, cle(joueur))
-		if ok or joueur.Parent == nil then
-			return ok, ancien
+	local essai = 0
+	while joueur.Parent do
+		local ici = magasin
+		if ici == nil then
+			return true, nil
 		end
+		local ok, ancien = pcall(ici.GetAsync, ici, cle(joueur))
+		if ok then
+			return true, ancien
+		end
+		essai += 1
 		warn(`Carrière de {joueur.UserId} illisible, essai {essai} : {ancien}`)
-		task.wait(PATIENCE * essai)
+		if essai == ESSAIS_STUDIO and RunService:IsStudio() then
+			magasin = nil -- le jeu n'y a pas accès : rien ne sera gardé
+		else
+			task.wait(math.min(PATIENCE * essai, PATIENCE_MAX))
+		end
 	end
 	return false, nil
 end

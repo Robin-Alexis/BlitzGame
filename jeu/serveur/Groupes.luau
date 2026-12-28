@@ -6,12 +6,15 @@ local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
+local Manche = require(ReplicatedStorage.Partage.Manche)
 local Rayons = require(ReplicatedStorage.Partage.Rayons)
 
 local LIMITES = "Limites" -- posé par le chantier de la map
 local SOLO = "Solo" -- ceux qui n'ont pas d'équipe
 
 local Groupes = {}
+
+local ranges: { [Model]: string } = setmetatable({} :: any, { __mode = "k" }) -- le groupe de chaque corps
 
 function Groupes.porte(equipe: string): string
 	return "Porte" .. equipe
@@ -42,15 +45,20 @@ function Groupes.preparer()
 	end
 end
 
--- Range tout le corps d'un joueur, présent et à venir, dans le groupe de son équipe ; nil : il n'en a pas.
-function Groupes.ranger(personnage: Model, equipe: string?)
-	local groupe = equipe or SOLO
+-- Range tout le corps d'un joueur, présent et à venir, dans le groupe de son équipe, ou à part quand chacun joue pour soi.
+-- À refaire si le mode a changé sans lui donner un corps neuf : il était au stand de tir.
+function Groupes.ranger(joueur: Player, personnage: Model)
+	local groupe = if joueur.Team and not Manche.solo() then joueur.Team.Name else SOLO
+	local nouveau = ranges[personnage] == nil
+	ranges[personnage] = groupe
 	local function classer(objet: Instance)
 		if objet:IsA("BasePart") then
-			objet.CollisionGroup = groupe
+			objet.CollisionGroup = ranges[personnage]
 		end
 	end
-	personnage.DescendantAdded:Connect(classer)
+	if nouveau then
+		personnage.DescendantAdded:Connect(classer)
+	end
 	for _, objet in personnage:GetDescendants() do
 		classer(objet)
 	end

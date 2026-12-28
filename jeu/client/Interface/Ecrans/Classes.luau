@@ -182,10 +182,12 @@ local function construireVolet(aller: Page.Aller)
 		ZIndex = 4,
 		Parent = volet,
 	}, function()
-		if Carriere.doree(moi, Choix.montree()) then
-			Vue.basculerStyle(Choix.montree())
-		else
-			Boutique.montrerPack(`Or{Choix.de().classe}`)
+		local montree = Choix.montree()
+		local pack = Packs.dorure(Choix.de().classe, montree)
+		if Carriere.doree(moi, montree) then
+			Vue.basculerStyle(montree)
+		elseif pack then
+			Boutique.montrerPack(pack)
 			aller("Boutique")
 		end
 	end)
@@ -280,8 +282,9 @@ function Classes.avancer(suivi: Suivi.Suivi?, _: number, largeur: number)
 		disposer()
 	end
 	local montree = Choix.montree()
-	local dore = Vue.style(montree) == Vue.OR
-	dorure.mot.Text = if dore then "Or Royal" elseif Carriere.doree(moi, montree) then "Classique" else "Passer à l'or"
+	local dore, sienne = Vue.style(montree) == Vue.OR, Carriere.doree(moi, montree)
+	dorure.objet.Visible = sienne or Packs.dorure(choix.classe, montree) ~= nil
+	dorure.mot.Text = if dore then "Or Royal" elseif sienne then "Classique" else "Passer à l'or"
 	Bouton.teindre(dorure, if dore then "Or" else "Kaki")
 	local prise = if principales then choix.principale else choix.seconde
 	for rang, fiche in fiches do
