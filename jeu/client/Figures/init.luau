@@ -204,6 +204,12 @@ function Figures.bouche(racine: BasePart): CFrame?
 	return if figure then Acteur.bouche(figure.acteur) else nil
 end
 
+-- Le milieu du dos d'un autre joueur, dans le monde.
+function Figures.dos(racine: BasePart): CFrame?
+	local figure = figures[racine]
+	return if figure then Acteur.dos(figure.acteur) else nil
+end
+
 -- Tout ce qu'on voit de lui.
 function Figures.modele(racine: BasePart): Model?
 	local figure = figures[racine]

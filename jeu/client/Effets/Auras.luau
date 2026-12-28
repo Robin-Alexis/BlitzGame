@@ -1,6 +1,6 @@
 --!strict
 -- Ce qui reste visible sur un joueur tant qu'un objet ou un pouvoir agit : le contour doré du tonique, celui d'acier de la
--- cuirasse, la flamme du jetpack ; et, avec l'œil de lynx, les adversaires à travers les murs.
+-- cuirasse, le jetpack et sa flamme ; et, avec l'œil de lynx, les adversaires à travers les murs.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +10,7 @@ local Bruitages = require(script.Parent.Bruitages)
 local Camp = require(script.Parent.Parent.Camp)
 local Corps = require(ReplicatedStorage.Partage.Corps)
 local Couches = require(script.Parent.Couches)
+local Figurants = require(ReplicatedStorage.Partage.Figurants)
 local Figures = require(script.Parent.Parent.Figures)
 local Teintes = require(script.Parent.Parent.Teintes)
 
@@ -21,6 +22,7 @@ local TUYERES = Vector3.new(0, -0.9, 0.95) -- dans le dos, sous le réservoir
 type Aura = {
 	contour: Highlight,
 	flamme: ParticleEmitter,
+	jetpack: Model?, -- dans son dos, tant qu'il en a un
 	carburant: number, -- à l'image d'avant
 	eteint: number, -- secondes depuis que le jetpack a poussé
 	prochain: number, -- secondes avant de rallumer son bruit
@@ -66,7 +68,14 @@ local function de(racine: BasePart): Aura
 	contour.Enabled = false
 	contour.FillTransparency = PLEINE
 	contour.Parent = dossier
-	local neuve = { contour = contour, flamme = flamme(racine), carburant = 0, eteint = math.huge, prochain = 0 }
+	local neuve: Aura = {
+		contour = contour,
+		flamme = flamme(racine),
+		jetpack = nil,
+		carburant = 0,
+		eteint = math.huge,
+		prochain = 0,
+	}
 	auras[racine] = neuve
 	return neuve
 end
@@ -85,8 +94,25 @@ local function silhouette(joueur: Player, racine: BasePart, lynx: boolean): (Col
 	return nil, false
 end
 
+-- Le jetpack sur son dos ; on ne voit pas le sien.
+local function porter(aura: Aura, racine: BasePart, equipe: boolean)
+	local dos = if equipe then Figures.dos(racine) else nil
+	if dos then
+		local jetpack = aura.jetpack or Figurants.copier("Jetpack", dossier)
+		if jetpack then
+			jetpack:PivotTo(dos)
+		end
+		aura.jetpack = jetpack
+	elseif aura.jetpack then
+		aura.jetpack:Destroy()
+		aura.jetpack = nil
+	end
+end
+
 local function voler(aura: Aura, joueur: Player, racine: BasePart, dt: number)
-	local carburant = if Atouts.lire(racine).objet == "Jetpack" then Atouts.reste(racine) else 0
+	local equipe = Atouts.lire(racine).objet == "Jetpack"
+	porter(aura, racine, equipe)
+	local carburant = if equipe then Atouts.reste(racine) else 0
 	local pousse = carburant > 0 and carburant < aura.carburant
 	aura.carburant = carburant
 	aura.eteint = if pousse then 0 else aura.eteint + dt
@@ -123,6 +149,7 @@ function Auras.avancer(dt: number)
 		if not racine:IsDescendantOf(workspace) or not Corps.debout(racine) then
 			aura.contour:Destroy()
 			aura.flamme.Enabled = false
+			porter(aura, racine, false)
 			auras[racine] = nil
 		end
 	end

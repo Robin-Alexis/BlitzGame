@@ -3,7 +3,7 @@
 -- Repère d'un personnage : corps debout, bras pendants, origine au centre de la racine, -Z devant, Y vers le haut, X vers sa droite. 1 unité = 1 stud.
 -- Tout est à la taille finale (echelle comprise). main, arme : tailles du gant et des armes à côté de celles de la première personne ; prise : le milieu
 -- de ce que tient la main, depuis son poignet ; articulations et prise : côté droit, le gauche est en miroir ; zones : le corps sans les bras, le sac ni
--- le bord du casque.
+-- le bord du casque ; dos : le milieu de son dos, sac compris, là où se pose ce qu'il porte.
 
 export type Boite = { centre: Vector3, taille: Vector3 }
 export type Personnage = {
@@ -23,6 +23,7 @@ export type Personnage = {
 		cheville: Vector3,
 	},
 	zones: { Tete: Boite, Buste: Boite, Jambes: Boite },
+	dos: Vector3,
 }
 
 local Personnages: { [string]: Personnage } = {}
@@ -48,6 +49,7 @@ Personnages.Soldat = {
 		Buste = { centre = Vector3.new(0.006, 0.4897, -0.0092), taille = Vector3.new(1.1367, 2.155, 0.9346) },
 		Jambes = { centre = Vector3.new(0, -1.5961, -0.17), taille = Vector3.new(1.2865, 2.8067, 0.8849) },
 	},
+	dos = Vector3.new(0, 0.55, 0.6386),
 }
 
 Personnages.Mitrailleur = {
@@ -71,6 +73,7 @@ Personnages.Mitrailleur = {
 		Buste = { centre = Vector3.new(0.0004, 0.6624, -0.0631), taille = Vector3.new(1.1602, 2.1685, 0.9576) },
 		Jambes = { centre = Vector3.new(0, -1.4831, -0.1797), taille = Vector3.new(1.4018, 3.0286, 0.9414) },
 	},
+	dos = Vector3.new(0, 0.55, 0.4603),
 }
 
 Personnages.Medecin = {
@@ -94,6 +97,7 @@ Personnages.Medecin = {
 		Buste = { centre = Vector3.new(0.003, 0.4714, -0.0124), taille = Vector3.new(1.1387, 2.1061, 0.8998) },
 		Jambes = { centre = Vector3.new(0, -1.609, -0.1671), taille = Vector3.new(1.2763, 2.781, 0.8941) },
 	},
+	dos = Vector3.new(0, 0.55, 0.4375),
 }
 
 Personnages.Sniper = {
@@ -117,6 +121,7 @@ Personnages.Sniper = {
 		Buste = { centre = Vector3.new(-0.0005, 0.5521, -0.2245), taille = Vector3.new(1.2874, 2.1414, 1.3562) },
 		Jambes = { centre = Vector3.new(0, -1.5679, -0.0916), taille = Vector3.new(1.3163, 2.8589, 1.0146) },
 	},
+	dos = Vector3.new(0, 0.55, 0.4705),
 }
 
 Personnages.Furtif = {
@@ -140,6 +145,7 @@ Personnages.Furtif = {
 		Buste = { centre = Vector3.new(-0.0017, 0.3882, 0.0011), taille = Vector3.new(1.1402, 2.0702, 0.899) },
 		Jambes = { centre = Vector3.new(0, -1.6302, -0.1756), taille = Vector3.new(1.2589, 2.7383, 0.8832) },
 	},
+	dos = Vector3.new(0, 0.55, 0.4506),
 }
 
 Personnages.Demolisseur = {
@@ -163,6 +169,7 @@ Personnages.Demolisseur = {
 		Buste = { centre = Vector3.new(0.0086, 0.5135, -0.016), taille = Vector3.new(1.2462, 2.1004, 1.068) },
 		Jambes = { centre = Vector3.new(0, -1.567, -0.1748), taille = Vector3.new(1.3538, 2.8579, 0.919) },
 	},
+	dos = Vector3.new(0, 0.55, 0.6934),
 }
 
 Personnages.Ingenieur = {
@@ -186,6 +193,7 @@ Personnages.Ingenieur = {
 		Buste = { centre = Vector3.new(0.0034, 0.4006, -0.0136), taille = Vector3.new(1.1037, 2.0799, 0.8774) },
 		Jambes = { centre = Vector3.new(0, -1.6322, -0.1695), taille = Vector3.new(1.2567, 2.7288, 0.8968) },
 	},
+	dos = Vector3.new(0, 0.55, 0.4251),
 }
 
 return Personnages

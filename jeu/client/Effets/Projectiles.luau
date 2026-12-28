@@ -9,6 +9,7 @@ local Balistique = require(ReplicatedStorage.Partage.Balistique)
 local Bibliotheque = require(script.Parent.Parent.Vue.Bibliotheque)
 local Bruitages = require(script.Parent.Bruitages)
 local Explosions = require(script.Parent.Explosions)
+local Figurants = require(ReplicatedStorage.Partage.Figurants)
 local Formes = require(script.Parent.Formes)
 local Impacts = require(script.Parent.Impacts)
 local Nuages = require(script.Parent.Nuages)
@@ -47,6 +48,10 @@ local function fabriquer(arme: Armes.Arme, projectile: Armes.Projectile): BasePa
 	local part: BasePart? = nil
 	if projectile.piece then
 		part = Bibliotheque.exemplaire(arme.id, Vue.style(arme.id), projectile.piece)
+	else
+		local modele = Figurants.trouver(arme.id) -- la grenade a le sien, d'une seule pièce
+		local piece = modele and modele:FindFirstChildWhichIsA("BasePart")
+		part = if piece then piece:Clone() else nil
 	end
 	if part == nil then
 		local simple = Instance.new("Part")

@@ -55,11 +55,11 @@ local function simple(taille: Vector3, place: CFrame): Model
 	return modele
 end
 
--- Le voyant et la plaque prennent la couleur de son équipe.
+-- Le voyant et les plaques prennent la couleur de son équipe ; une texture la cacherait.
 local function teindre(modele: Model, couleur: Color3)
 	for _, piece in modele:GetDescendants() do
-		if piece:IsA("BasePart") and piece.Name == "Lisse" then
-			piece.Color = couleur
+		if piece:IsA("MeshPart") and piece.Name == "Lisse" then
+			piece.TextureContent, piece.Color = Content.none, couleur
 		end
 	end
 end

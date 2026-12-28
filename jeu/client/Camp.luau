@@ -25,6 +25,11 @@ function Camp.de(joueur: Player?): Equipes.Equipe
 	return if equipe and Equipes[equipe.Name] then Equipes[equipe.Name] else Equipes[Camp.mien().adverse]
 end
 
+-- Cette manche finie est-elle à mon équipe ? À moi, quand chacun joue pour soi.
+function Camp.gagnant(etat: Manche.Etat): boolean
+	return etat.gagnant == (if Manche.solo() then tostring(Players.LocalPlayer.UserId) else Camp.mien().nom)
+end
+
 -- Un joueur du même camp, que l'on ne doit pas viser.
 function Camp.allie(joueur: Player): boolean
 	return Camp.de(joueur) == Camp.mien()

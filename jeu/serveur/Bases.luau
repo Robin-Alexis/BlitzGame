@@ -24,9 +24,16 @@ local Bases = {}
 local departs: { [string]: { SpawnLocation } } = {} -- sur la map en place
 local hasard = Random.new()
 
--- Vers où regarde une équipe en sortant de sa base : les Bleus au nord, les Rouges au sud.
-function Bases.regard(equipe: string): CFrame
-	return if equipe == "Rouges" then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+-- On apparaît face à la porte la plus proche : dehors est droit devant soi.
+local function versLaPorte(equipe: string, point: Vector3): CFrame
+	local choisie, ecart = Vector3.zero, math.huge
+	for _, essai in Carte.PORTES[equipe] do
+		local distance = (essai - point).Magnitude
+		if distance < ecart then
+			choisie, ecart = essai, distance
+		end
+	end
+	return CFrame.lookAt(point, Vector3.new(choisie.X, point.Y, choisie.Z))
 end
 
 local function effacer(piece: BasePart)
@@ -118,7 +125,7 @@ function Bases.dresser()
 	dossier.Name = DOSSIER
 	for equipe in Equipes do
 		for _, point in Carte.DEPARTS[equipe] do
-			depart(equipe, CFrame.new(point) * Bases.regard(equipe), dossier)
+			depart(equipe, versLaPorte(equipe, point), dossier)
 		end
 		for _, point in Carte.PORTES[equipe] do
 			porte(equipe, point, dossier)

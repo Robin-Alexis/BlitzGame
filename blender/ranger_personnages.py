@@ -23,7 +23,7 @@ DEBUT = """--!strict
 -- Repère d'un personnage : corps debout, bras pendants, origine au centre de la racine, -Z devant, Y vers le haut, X vers sa droite. 1 unité = 1 stud.
 -- Tout est à la taille finale (echelle comprise). main, arme : tailles du gant et des armes à côté de celles de la première personne ; prise : le milieu
 -- de ce que tient la main, depuis son poignet ; articulations et prise : côté droit, le gauche est en miroir ; zones : le corps sans les bras, le sac ni
--- le bord du casque.
+-- le bord du casque ; dos : le milieu de son dos, sac compris, là où se pose ce qu'il porte.
 
 export type Boite = { centre: Vector3, taille: Vector3 }
 export type Personnage = {
@@ -43,6 +43,7 @@ export type Personnage = {
 		cheville: Vector3,
 	},
 	zones: { Tete: Boite, Buste: Boite, Jambes: Boite },
+	dos: Vector3,
 }
 
 local Personnages: { [string]: Personnage } = {}
@@ -75,12 +76,18 @@ def zones(dossier, classe):
     return r
 
 
+def dos(dossier, classe):
+    """Le milieu du dos, au plus loin de ce qui le couvre, sur le corps debout."""
+    d = np.load(f'{dossier}/{classe}.npz'); o = M.charger(classe).OSSATURE; W = d['W']; P = o.suivre(d['P'] / o.echelle, d['N'], W, o.poser())[0] * o.echelle; x, y, z = P[W.argmax(1) == M.OS.index('UpperTorso')].T / o.echelle
+    return np.array([0, .55, z[(abs(x) < .42) & (y > .1) & (y < 1)].max()]) * o.echelle
+
+
 def mesures(dossier, classe):
     """Le bloc d'une classe dans Personnages.luau."""
     o = M.charger(classe).OSSATURE; n = lambda x: f'{round(float(x), 4) + 0.:g}'; v = lambda x: f'Vector3.new({", ".join(map(n, x))})'
     l = [f'Personnages.{classe} = {{', f'\techelle = {n(o.echelle)},', f'\tmain = {n(o.main * o.echelle)},', f'\tarme = {n(o.arme * o.echelle)},', f'\tprise = {v(o.prise * o.echelle)},', '\tarticulations = {']
     l += [f'\t\t{k} = {v(p * o.echelle)},' for k, p in o.points.items()] + ['\t},', '\tzones = {'] + [f'\t\t{k} = {{ centre = {v(c)}, taille = {v(t)} }},' for k, (c, t) in zones(dossier, classe).items()]
-    return '\n'.join(l + ['\t},', '}\n'])
+    return '\n'.join(l + ['\t},', f'\tdos = {v(dos(dossier, classe))},', '}\n'])
 
 
 def ecrire_mesures(dossier, classes):

@@ -7,13 +7,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
 local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
 local Figurants = require(ReplicatedStorage.Partage.Figurants)
+local Figures = require(script.Parent.Parent.Figures)
 local Manche = require(ReplicatedStorage.Partage.Manche)
 local Objectifs = require(ReplicatedStorage.Partage.Objectifs)
 local Toile = require(script.Parent.Toile)
 
 local SOCLE = 0.6 -- hauteur où le mât se plante
 local HAUT = 8.2 -- du pied de la hampe au haut de la toile
-local DOS = CFrame.new(0.35, -1.6, 0.75) * CFrame.Angles(math.rad(14), math.rad(-90), 0) -- sur la racine du porteur
+local DOS = CFrame.new(0.35, -2.1, 0.3) * CFrame.Angles(math.rad(14), math.rad(-90), 0) -- du milieu du dos au pied de la hampe
 local PENCHE = CFrame.Angles(math.rad(11), 0, math.rad(-13))
 local AILLEURS = CFrame.new(0, 10000, 0)
 local HALO = 26 -- hauteur de la lueur au-dessus d'un drapeau tombé
@@ -65,15 +66,13 @@ local function construire()
 	end
 end
 
--- Le pied de la hampe ; nil quand on ne doit pas la voir : le joueur la porte lui-même.
+-- Le pied de la hampe ; nil quand on ne doit pas la voir : le joueur la porte lui-même, et n'a pas de figure.
 local function pied(etat: Objectifs.Drapeau): CFrame?
 	if etat.etat == "Porte" then
 		local porteur = Players:GetPlayerByUserId(etat.porteur)
 		local racine = porteur and porteur.Character and porteur.Character:FindFirstChild("HumanoidRootPart")
-		if porteur == Players.LocalPlayer or racine == nil then
-			return nil
-		end
-		return (racine :: BasePart).CFrame * DOS
+		local dos = racine and Figures.dos(racine :: BasePart)
+		return if dos then dos * DOS else nil
 	elseif etat.etat == "Sol" then
 		return CFrame.new(etat.place) * PENCHE
 	end

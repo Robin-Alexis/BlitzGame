@@ -54,7 +54,7 @@ end
 function Degats.cachee(point: Vector3, racine: BasePart, auteur: BasePart): boolean
 	local parametres = Degats.rayons(auteur)
 	parametres:AddToFilter(racine.Parent :: Instance)
-	local obstacle = workspace:Raycast(point, racine.Position - point, parametres)
+	local obstacle = workspace:Raycast(point, Corps.milieu(racine) - point, parametres)
 	return obstacle ~= nil and Corps.cible(obstacle.Instance) == nil
 end
 

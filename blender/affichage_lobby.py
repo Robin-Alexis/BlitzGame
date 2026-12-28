@@ -174,11 +174,6 @@ def Poignee(f):
 
 
 # ---- pièces, diamants et le reste, en couleurs --------------------------------------------------------------------------------
-def etoile5(f, x, y, r, creux=.5, rond=1.5):
-    return f.poly([(x + (r if i % 2 == 0 else r * creux) * np.sin(i * np.pi / 5), y - (r if i % 2 == 0 else r * creux) * np.cos(i * np.pi / 5))
-                   for i in range(10)], rond)
-
-
 @dessin(88, 88)
 def Piece(f):
     d = f.rond(44, 43, 36)

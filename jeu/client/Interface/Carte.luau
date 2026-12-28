@@ -35,6 +35,7 @@ Carte.HAUTEUR = CADRE
 
 local cadre: Frame
 local vue: ViewportFrame
+local appel: ImageLabel -- caché sous le plan ; dans une vue seule, le moteur ne va pas toujours chercher l'image de la feuille
 local camera: Camera
 local arrivees: RBXScriptConnection? = nil
 local curseur: ImageLabel
@@ -58,7 +59,9 @@ function Carte.dresser()
 	local function copier(trace: Instance)
 		local mur = trace:Clone() :: BasePart
 		mur.Parent = vue
-		if trace.Name ~= FEUILLE then
+		if trace.Name == FEUILLE then
+			appel.ImageContent = (trace:WaitForChild("Decal") :: Decal).TextureContent
+		else
 			local contour = trace:Clone() :: BasePart
 			contour.Size += Vector3.new(BORD, 0, BORD)
 			contour.CFrame -= Vector3.yAxis
@@ -79,11 +82,20 @@ function Carte.construire(parent: Instance)
 		Size = UDim2.fromOffset(CADRE, CADRE),
 		Parent = parent,
 	})
+	appel = Theme.creer("ImageLabel", {
+		Name = "Appel",
+		AnchorPoint = Theme.MILIEU,
+		BackgroundTransparency = 1,
+		Position = Theme.CENTRE,
+		Size = UDim2.fromOffset(COTE / 2, COTE / 2),
+		Parent = cadre,
+	})
 	vue = Theme.creer("ViewportFrame", {
 		Name = "Plan",
 		AnchorPoint = Theme.MILIEU,
 		Position = Theme.CENTRE,
 		Size = UDim2.fromOffset(COTE, COTE),
+		ZIndex = 2,
 		BackgroundColor3 = MER,
 		Ambient = Theme.BLANC,
 		LightColor = Color3.new(),
@@ -93,7 +105,7 @@ function Carte.construire(parent: Instance)
 	camera.FieldOfView = CHAMP
 	camera.Parent = vue
 	vue.CurrentCamera = camera
-	Dessin.neuf("Cone", { AnchorPoint = Vector2.new(0.5, 1), Position = Theme.CENTRE, ZIndex = 2, Parent = cadre })
+	Dessin.neuf("Cone", { AnchorPoint = Vector2.new(0.5, 1), Position = Theme.CENTRE, ZIndex = 3, Parent = cadre })
 	curseur = Dessin.neuf("Curseur_Bleus", {
 		AnchorPoint = Theme.MILIEU,
 		Position = Theme.CENTRE,

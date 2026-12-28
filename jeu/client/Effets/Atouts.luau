@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Botte = require(script.Parent.Botte)
 local Bruitages = require(script.Parent.Bruitages)
 local Camera = require(script.Parent.Parent.Camera)
 local Corps = require(ReplicatedStorage.Partage.Corps)
@@ -35,6 +36,7 @@ local PROPRES: { [string]: (geste: Geste) -> () } = {
 		local pied = geste.racine.Position - Vector3.yAxis * 0.8
 		Ondes.pousser(pied, geste.direction, Objets.BOTTE.portee, POUSSIERE)
 		if geste.moi then
+			Botte.lancer()
 			Camera.secouer(0.35)
 		end
 	end,

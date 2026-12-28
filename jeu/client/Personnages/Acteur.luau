@@ -34,6 +34,7 @@ export type Acteur = {
 	arme: EnMain.EnMain?,
 	parent: Instance,
 	corps: Squelette.Corps,
+	place: CFrame?, -- dans le monde, à la dernière pose
 	allure: Allure.Allure,
 	tronc: Tenues.Tronc, -- sa posture du moment, entre deux postures
 	posture: Tenues.Posture?,
@@ -71,6 +72,7 @@ function Acteur.neuf(classe: string, equipe: string, parent: Instance): Acteur?
 		arme = nil,
 		parent = parent,
 		corps = {},
+		place = nil,
 		allure = Allure.neuve(),
 		tronc = table.clone(Tenues.TRONCS.Prete),
 		posture = nil,
@@ -126,6 +128,12 @@ end
 -- Bout de son canon, dans le monde.
 function Acteur.bouche(acteur: Acteur): CFrame?
 	return if acteur.arme then EnMain.bouche(acteur.arme) else nil
+end
+
+-- Le milieu de son dos, dans le monde : ce qu'il y porte se penche et se tourne avec lui. nil avant sa première pose.
+function Acteur.dos(acteur: Acteur): CFrame?
+	local place = acteur.place
+	return if place then place * acteur.corps.UpperTorso * CFrame.new(acteur.squelette.dos) else nil
 end
 
 -- Il vient de tirer. « force » : 1 pour un fusil ordinaire.
@@ -285,6 +293,7 @@ function Acteur.avancer(acteur: Acteur, consigne: Consigne, dt: number)
 		Bras.libre(squelette.brasD, corps, 6, 9, 22, 20)
 		balancer(acteur)
 	end
+	acteur.place = racine
 	Peau.poser(acteur.peau, racine, corps)
 end
 
@@ -314,6 +323,7 @@ function Acteur.tomber(acteur: Acteur, racine: CFrame, part: number, dt: number)
 		corps[os[1]], corps[os[2]], corps[os[3]] =
 			a:Lerp(corps[os[1]], lache), b:Lerp(corps[os[2]], lache), c:Lerp(corps[os[3]], lache)
 	end
+	acteur.place = racine
 	Peau.poser(acteur.peau, racine, corps)
 end
 

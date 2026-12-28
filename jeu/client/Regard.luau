@@ -8,6 +8,7 @@ local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Corps = require(ReplicatedStorage.Partage.Corps)
 local Rayons = require(ReplicatedStorage.Partage.Rayons)
 local Suivi = require(script.Parent.Suivi)
+local Tourelles = require(ReplicatedStorage.Partage.Tourelles)
 
 export type Cible = {
 	racine: BasePart,
@@ -28,9 +29,10 @@ local function decrire(racine: BasePart, moi: BasePart): Cible
 	local modele = racine.Parent :: Model
 	local joueur = Players:GetPlayerFromCharacter(modele)
 	local tete = modele:FindFirstChild("Head") :: BasePart?
+	local canon = if racine:HasTag(Tourelles.ETIQUETTE) then Tourelles.CANON else Vector3.zero
 	return {
 		racine = racine,
-		tete = (tete or racine).Position,
+		tete = (tete or racine).Position + canon,
 		joueur = joueur,
 		allie = Corps.allies(moi, racine),
 		nom = if joueur then joueur.DisplayName else modele.Name,

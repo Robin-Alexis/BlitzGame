@@ -61,7 +61,7 @@ function Adversaire.avancer(echelle: number, dt: number)
 	if ecran.Z > 0 then
 		cadre.Visible = true
 		cadre.Position = UDim2.fromOffset(ecran.X / echelle, ecran.Y / echelle)
-		local equipe = Camp.de(derniere.joueur)
+		local equipe = if derniere.allie then Camp.mien() else Camp.de(derniere.joueur)
 		nom.Text, nom.TextColor3 = derniere.nom, equipe.vif:Lerp(equipe.clair, 0.5)
 		barre.BackgroundColor3 = equipe.vif
 		barre.Size = UDim2.fromScale(math.clamp(derniere.vie / derniere.vieMax, 0, 1), 1)

@@ -13,6 +13,7 @@ local NEUTRE = "" -- à personne
 local NOMBRE, LARGEUR, HAUTEUR = 8, 0.8, 3.9 -- les bandes, en studs ; comme dans blender/objets.py
 local RECOUVRE = 0.06 -- d'une bande sur la suivante, pour qu'aucun jour ne s'ouvre dans un pli
 local HOULE, RYTHME, PLI = 0.75, 5.2, 0.5 -- radians d'une bande à l'autre, par seconde, et angle le plus fort
+local POIDS = CFrame.Angles(0, 0, math.rad(-3)) -- son bout tombe un peu
 local CREME = Color3.fromHex("FFF4D6")
 
 local Toile = {}
@@ -86,12 +87,11 @@ function Toile.poser(toile: Toile, ou: CFrame)
 		return
 	end
 	local temps = os.clock() * RYTHME + ou.Position.X -- deux drapeaux n'ondulent pas ensemble
-	local point = ou * CFrame.new(0, -HAUTEUR / 2, 0)
+	local point = ou * CFrame.new(0, -HAUTEUR / 2, 0) * POIDS
 	for i, bande in bandes do
 		local tenue = math.min(1, i / 3) -- près du mât, elle est presque droite
 		local pli = CFrame.Angles(0, PLI * tenue * math.sin(temps - i * HOULE), 0)
-		local tombe = CFrame.new(0, -0.05 * (i - 1), 0)
-		bande.CFrame = point * tombe * pli * CFrame.new(LARGEUR / 2, 0, 0)
+		bande.CFrame = point * pli * CFrame.new(LARGEUR / 2, 0, 0)
 		point *= CFrame.new((pli * CFrame.new(LARGEUR, 0, 0)).Position)
 	end
 end

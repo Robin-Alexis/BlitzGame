@@ -1,10 +1,11 @@
 --!strict
 -- Entre deux manches : le tableau des scores donne le résultat (client/Interface/Tableau), et cet écran, posé par-dessus,
--- rend la souris pour choisir la map et le mode de la suivante, ou changer de classe.
+-- montre ce qu'elle rapporte et rend la souris pour choisir la map et le mode de la suivante, ou changer de classe.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Bouton = require(script.Parent.Parent.Bouton)
+local Butin = require(script.Parent.Butin)
 local Cartes = require(ReplicatedStorage.Partage.Configuration.Cartes)
 local CartesDeMode = require(script.Parent.CartesDeMode)
 local Choix = require(script.Parent.Parent.Parent.Choix)
@@ -47,6 +48,7 @@ function Fin.construire(parent: Instance, aller: Page.Aller): GuiObject
 		neuf.mot.TextSize = 24
 		return neuf
 	end
+	Butin.construire(page)
 	question("On joue à quoi ?", gauche)
 	question("Et où ?", droite)
 	cartes = CartesDeMode.neuves({
@@ -63,7 +65,12 @@ function Fin.construire(parent: Instance, aller: Page.Aller): GuiObject
 	return page
 end
 
-function Fin.avancer(_: Suivi.Suivi?, _: number)
+function Fin.ouvrir()
+	Butin.ouvrir()
+end
+
+function Fin.avancer(_: Suivi.Suivi?, dt: number)
+	Butin.avancer(dt)
 	CartesDeMode.avancer(cartes)
 	map.mot.Text = Cartes.parId[Choix.map()].nom
 end

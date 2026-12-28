@@ -1,6 +1,6 @@
 --!strict
 -- Ce que le joueur vient de gagner ou d'acheter : un défi réussi, un niveau, son cadeau du jour, un pack. Une bande par
--- nouvelle, l'une après l'autre : sur le côté pendant la partie, en haut dans les menus.
+-- nouvelle, l'une après l'autre : sur le côté pendant la partie, en haut dans les menus, sous les scores à la fin.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,9 +13,10 @@ local Theme = require(script.Parent.Theme)
 export type Gain = { dessin: string, titre: string, texte: string, lot: Recompenses.Lot? }
 
 local DUREE, SORTIE = 4, 0.35 -- secondes
-local TAILLE = Vector2.new(620, 116)
+local TAILLE = Vector2.new(720, 116)
 local LOT = 210 -- largeur de ce que ça rapporte, à droite
-local PENDANT, AUX_MENUS = UDim2.fromOffset(24, 610), UDim2.new(0.5, -TAILLE.X / 2, 0, 112)
+local PENDANT = UDim2.fromOffset(24, 610)
+local AUX_MENUS, A_LA_FIN = UDim2.new(0.5, -TAILLE.X / 2, 0, 112), UDim2.new(0.5, -TAILLE.X / 2, 0.5, 166)
 
 local Gain = {}
 
@@ -101,7 +102,8 @@ local function remplir(gain: Gain)
 	end
 end
 
-function Gain.avancer(auxMenus: boolean, dt: number)
+-- « ecran » : celui des menus qui est ouvert ; nil pendant la partie.
+function Gain.avancer(ecran: string?, dt: number)
 	age += dt
 	if age > DUREE and #file > 0 then
 		remplir(table.remove(file, 1) :: Gain)
@@ -110,8 +112,9 @@ function Gain.avancer(auxMenus: boolean, dt: number)
 	cadre.Visible = age < DUREE
 	if cadre.Visible then
 		local glisse = 1 - Mouvement.arrivee(age, 0.3)
-		local ecart = if auxMenus then UDim2.fromOffset(0, -90 * glisse) else UDim2.fromOffset(-TAILLE.X * glisse, 0)
-		cadre.Position = (if auxMenus then AUX_MENUS else PENDANT) + ecart
+		local place = if ecran == nil then PENDANT elseif ecran == "Fin" then A_LA_FIN else AUX_MENUS
+		cadre.Position = place
+			+ (if ecran then UDim2.fromOffset(0, -90 * glisse) else UDim2.fromOffset(-TAILLE.X * glisse, 0))
 		cadre.GroupTransparency = 1 - math.clamp((DUREE - age) / SORTIE, 0, 1)
 	end
 end

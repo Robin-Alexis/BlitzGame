@@ -16,6 +16,7 @@ export type Squelette = {
 	arme: number,
 	sol: number, -- sous ses pieds
 	devant: number, -- sa poitrine, vers −Z
+	dos: Vector3, -- le milieu de son dos
 	pivots: { [string]: Vector3 }, -- par os, l'articulation qui le porte
 	bassin: Vector3,
 	taille: Vector3,
@@ -50,6 +51,7 @@ local function monter(classe: string): Squelette
 		arme = fiche.arme,
 		sol = SOL * fiche.echelle,
 		devant = buste.centre.Z - buste.taille.Z / 2,
+		dos = fiche.dos,
 		pivots = pivots,
 		bassin = a.bassin,
 		taille = a.taille,

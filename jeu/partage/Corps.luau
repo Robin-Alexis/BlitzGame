@@ -7,6 +7,8 @@ local Players = game:GetService("Players")
 local Attributs = require(script.Parent.Attributs)
 local Manche = require(script.Parent.Manche)
 
+local AU_SOL = 2.4 -- studs, d'une racine posée au sol au milieu du corps
+
 local Corps = {}
 
 Corps.HAUTEUR = 3 -- studs, du sol au milieu du corps (la racine) d'un joueur debout
@@ -14,6 +16,11 @@ Corps.HAUTEUR = 3 -- studs, du sol au milieu du corps (la racine) d'un joueur de
 function Corps.debout(racine: BasePart): boolean
 	local vie = racine:GetAttribute(Attributs.VIE)
 	return type(vie) == "number" and vie > 0
+end
+
+-- Où viser ce corps : la racine d'un joueur est au milieu de lui, celle d'un mannequin ou d'une tourelle est posée au sol.
+function Corps.milieu(racine: BasePart): Vector3
+	return if racine.Name == "HumanoidRootPart" then racine.Position else racine.Position + Vector3.yAxis * AU_SOL
 end
 
 -- Racine du joueur ou du mannequin, debout ou non, à qui appartient « piece » ; nil pour le décor.

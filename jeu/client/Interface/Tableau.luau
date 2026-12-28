@@ -271,22 +271,21 @@ local function relire(etat: Manche.Etat, equipes: boolean)
 end
 
 -- Le résultat, vu du joueur : son titre, et la couleur qui va avec.
-local function verdict(etat: Manche.Etat, equipes: boolean): (string, Color3)
-	local gagnant = etat.gagnant
-	if gagnant == "" then
+local function verdict(etat: Manche.Etat): (string, Color3)
+	if etat.gagnant == "" then
 		return "Égalité", Theme.CREME
-	elseif gagnant == (if equipes then Camp.mien().nom else tostring(Players.LocalPlayer.UserId)) then
+	elseif Camp.gagnant(etat) then
 		return "Victoire", Theme.JAUNE
 	end
 	return "Défaite", PERDU
 end
 
-local function annoncer(etat: Manche.Etat, equipes: boolean, dt: number)
+local function annoncer(etat: Manche.Etat, dt: number)
 	local fini = etat.phase == Manche.RESULTAT
 	ageResultat = if fini then ageResultat + dt else 0
 	titre.Visible, suite.Visible = fini, fini
 	if fini then
-		titre.Text, titre.TextColor3 = verdict(etat, equipes)
+		titre.Text, titre.TextColor3 = verdict(etat)
 		tailleTitre.Scale = Mouvement.arrivee(ageResultat, 0.35)
 		suite.Text = `Prochaine manche dans {math.max(0, math.ceil(etat.fin - workspace:GetServerTimeNow()))}`
 	end
@@ -296,7 +295,7 @@ end
 function Tableau.avancer(etat: Manche.Etat, fin: boolean, dt: number)
 	voile.Visible = maintenu or fige or fin
 	local equipes = Modes.parId[etat.mode].equipes
-	annoncer(etat, equipes, dt)
+	annoncer(etat, dt)
 	attente -= dt
 	if voile.Visible and attente <= 0 then
 		attente = BATTEMENT

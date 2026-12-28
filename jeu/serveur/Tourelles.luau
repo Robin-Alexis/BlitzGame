@@ -105,7 +105,7 @@ end
 local function viser(racine: BasePart, canon: Vector3): (BasePart?, number)
 	local choisi: BasePart?, distance = nil, REGLAGES.portee
 	for _, cible in Degats.cibles(racine) do
-		local ecart = (cible.Position - canon).Magnitude
+		local ecart = (Corps.milieu(cible) - canon).Magnitude
 		local joueur = Players:GetPlayerFromCharacter(cible.Parent :: Model)
 		local cache = joueur ~= nil and Atouts.exerce(joueur, cible, "Fondu")
 		if ecart < distance and not cache and not Degats.cachee(canon, cible, racine) then
@@ -124,10 +124,11 @@ local function agir(joueur: Player, tourelle: Tourelle, maintenant: number)
 		return
 	end
 	tourelle.prochain = maintenant + REGLAGES.cadence
-	racine:SetAttribute(Attributs.VERS, (cible.Position - canon).Unit)
+	local milieu = Corps.milieu(cible)
+	racine:SetAttribute(Attributs.VERS, (milieu - canon).Unit)
 	racine:SetAttribute(Attributs.TIR_HEURE, maintenant)
 	if hasard:NextNumber() > RATE * distance / REGLAGES.portee then
-		Degats.infliger({ joueur = joueur, racine = racine, arme = ARME }, cible, ARME.degats, cible.Position, false)
+		Degats.infliger({ joueur = joueur, racine = racine, arme = ARME }, cible, ARME.degats, milieu, false)
 	end
 end
 

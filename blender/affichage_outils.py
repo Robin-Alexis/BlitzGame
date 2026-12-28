@@ -111,6 +111,11 @@ def eclair(g):
     return g.poly([(9, -37), (-13, 3), (-1.5, 3), (-9, 37), (14, -6), (2, -6), (15, -37)], .4)
 
 
+def etoile5(f, x, y, r, creux=.5, rond=1.5):
+    return f.poly([(x + (r if i % 2 == 0 else r * creux) * np.sin(i * np.pi / 5), y - (r if i % 2 == 0 else r * creux) * np.cos(i * np.pi / 5))
+                   for i in range(10)], rond)
+
+
 def colis(g):
     """Une caisse sous son parachute, dans un carré de 80 points."""
     toile = commun(g.rond(0, -4, 25), g.y + 5)
