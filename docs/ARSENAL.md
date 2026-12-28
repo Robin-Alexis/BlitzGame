@@ -170,7 +170,7 @@ Les fichiers `sortie/brigade/Brigade_*.glb` sont les mêmes armes, prêtes pour 
 
 ## Vérifié, pas encore vérifié
 
-- Vérifié : les 30 armes essayées une par une dans Studio ; aucun geste où la main traverse l'arme de façon visible ; tests automatiques (121 à Fort-Fracas, 115 à Port-Boulon) ; 60 images par seconde sur ce PC ; une partie à deux joueurs.
+- Vérifié : les 30 armes essayées une par une dans Studio ; aucun geste où la main traverse l'arme de façon visible ; tests automatiques (121 à Fort-Fracas, 113 à Port-Boulon) ; 60 images par seconde sur ce PC ; une partie à deux joueurs.
 - Mesuré, mais pas écouté : l'équilibre des sons. À juger à l'oreille.
 - Pas encore vérifié : plus de deux joueurs, une mauvaise connexion, un vrai téléphone, une manette.
 

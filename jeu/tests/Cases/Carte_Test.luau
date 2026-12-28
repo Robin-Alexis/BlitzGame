@@ -37,8 +37,6 @@ local COLIMACONS: { [string]: { Colimacon } } = {
 }
 local MARCHES, GALERIE, TOURELLE = 4.9, 12.8, 18 -- studs de l'axe : où l'on marche, et jusqu'où va la tour
 
-local colimacons: { Colimacon } = COLIMACONS[Preparation.carte()] or {}
-
 -- Ne regarde que les volumes de la map.
 local function volumes(): Instance
 	return (workspace:FindFirstChild("Carte") :: Instance):FindFirstChild("Collisions") :: Instance
@@ -178,6 +176,8 @@ local function sortie(equipe: string): Vector3
 end
 
 return function(t: Lanceur.TestContext)
+	local colimacons: { Colimacon } = COLIMACONS[Preparation.carte()] or {} -- ici, car la map change en cours de partie
+
 	t.test("chaque point de départ est au sol, et libre", function()
 		for equipe in Equipes do
 			for _, point in Carte.DEPARTS[equipe] do

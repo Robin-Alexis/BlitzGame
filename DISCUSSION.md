@@ -25,7 +25,7 @@ Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbx
 | Fort-Fracas et Port-Boulon | en grand : 35 secondes d'une base à l'autre en marchant, 25 en courant, au lieu de 13 |
 | Stand de tir | neuf mannequins, toutes les armes à essayer |
 | Sons | refaits après un premier rejet ; mesurés, jamais écoutés ; avis pas connu |
-| Tests | 121 sur 121 à Fort-Fracas, 115 sur 115 à Port-Boulon ; partie essayée avec deux joueurs |
+| Tests | 121 sur 121 à Fort-Fracas, 113 sur 113 à Port-Boulon ; partie essayée avec deux joueurs |
 
 ### Choisi sans lui, dans la nuit du 27 au 28 décembre
 
