@@ -12,7 +12,7 @@ Noms provisoires, à lui faire confirmer : le jeu « Pagaille », les maps « Po
 
 ## Où on en est
 
-Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbxl`. Il manque son avis et la mise en ligne.
+Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbxl`. Il manque son avis et la mise en ligne. Le jeu en images : `sortie/images_du_jeu/` (menus, parties, maps, soldats, essai à deux joueurs, objets).
 
 | Partie | État |
 |---|---|
