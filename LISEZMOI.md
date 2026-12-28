@@ -66,7 +66,7 @@ Avant :
 
 Ensuite, le propriétaire :
 
-1. ouvre `jeu/construction/Pagaille.rbxl`, puis File > Publish, et donne un nom. Le jeu part sur Roblox, mais reste privé ;
+1. ouvre `jeu/construction/Pagaille.rbxl`, puis File > Publish, donne un nom et clique sur Save. Le jeu part sur Roblox, mais reste privé. **S'arrêter là** : refaire File > Publish ensuite ouvre la fenêtre qui rend le jeu public (« Continue », puis des questions sur le contenu). La fermer si elle apparaît ;
 2. dans File > Experience Settings > Security, coche « Allow Mesh / Image APIs » ;
 3. clique sur Collaborate, en haut à droite, cherche son ami, choisit **Edit**, puis Save. Attention : son ami peut alors tout modifier ;
 4. dans le menu à côté du bouton Play, choisit **New Team Test**, puis Play.
