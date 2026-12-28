@@ -1,6 +1,6 @@
 # Les 30 armes, leurs gestes et l'affichage
 
-Statut au 27 décembre 2026 : **faites, animées et jouables** (voir « Tester le jeu » dans `LISEZMOI.md`).
+Statut au 28 décembre 2026 : **faites, animées et jouables** (voir « Tester le jeu » dans `LISEZMOI.md`).
 
 À regarder dans `sortie/brigade/` : `Film_des_armes.mp4` (toutes les armes en jeu) et les cinq planches.
 
@@ -17,17 +17,42 @@ Raison : les serveurs ont fermé en 2023, mais les noms, logos et dessins resten
 
 ## Les classes
 
-| Classe | Vie | Vitesse |
-|---|---|---|
-| Soldat | 120 | 1 |
-| Mitrailleur | 170 | 0,88 |
-| Médecin | 110 | 1,03 |
-| Sniper | 95 | 1 |
-| Furtif | 90 | 1,1 |
-| Démolisseur | 130 | 0,96 |
-| Ingénieur | 110 | 1 |
+Chacune a son personnage, une arme principale et une seconde au choix, un coup de crosse, et un pouvoir (touche C) qui se recharge.
 
-Pour l'instant on choisit une arme, pas un personnage : la vitesse suit déjà l'arme tenue, mais tout le monde a 100 points de vie. Les personnages et leurs pouvoirs restent à faire. « Hiver » range les armes de saison.
+| Classe | Vie | Vitesse | Armes principales | Secondes armes | Pouvoir |
+|---|---|---|---|---|---|
+| Soldat | 120 | 1 | Vipère 9 mm, Rafale 40, Le Parrain, Tempête 44, Cadeau Piégé | Le Baron, Le Messager | Second souffle : regagne sa vie peu à peu et court plus vite |
+| Mitrailleur | 170 | 0,88 | Goliath, Faucheuse 42 | Mamba .357, Marée Noire | Cuirasse : les coups lui font deux fois moins mal |
+| Médecin | 110 | 1,03 | Élixir, Griffe Maudite | Adrénaline, Le Messager | Tournée générale : soigne tous les alliés autour de lui |
+| Sniper | 95 | 1 | La Tsarine, Le Corsaire, Le Verdict, Colère de Thor, Zéro Absolu, Krampus | Le Messager, Caribou | Œil de lynx : voit les adversaires à travers les murs |
+| Furtif | 90 | 1,1 | Marée Noire, Renard 96 | Kunaï Fantôme, Shuriken Éclair | Fondu au noir : presque invisible, tant qu'il n'attaque pas |
+| Démolisseur | 130 | 0,96 | Apocalypse, Inferno, Casse-Noisette, L'Heure H | Mamba .357, Le Baron | Grand bond : s'envole sur sa propre explosion |
+| Ingénieur | 110 | 1 | 10 000 Volts, Douceur Fatale | Le Baron, Renard 96 | Tourelle : tire toute seule pendant 25 secondes |
+
+« Hiver » range les armes de fête : elles s'achètent en packs dans la boutique, avec les pièces gagnées en jouant. Toutes s'essaient au stand de tir.
+
+## Les caisses
+
+Elles tombent du ciel en parachute. On y trouve, au hasard, une arme d'une autre classe ou un objet (touche F) :
+
+| Objet | Effet |
+|---|---|
+| Kit de soins | toute sa vie d'un coup |
+| Jetpack | garder la touche de saut enfoncée pour voler |
+| Grand coup de pied | envoie valser ceux qui sont devant |
+| Ceinture de balles | tirer sans jamais recharger pendant 12 secondes |
+| Tonique | rien ne peut nous blesser pendant 5 secondes |
+| Café serré | courir bien plus vite pendant 10 secondes |
+| Grenades | deux, à lancer sur un groupe |
+
+## Les modes
+
+| Mode | Pour gagner | Durée |
+|---|---|---|
+| Mêlée | 30 éliminations pour l'équipe | 5 minutes |
+| Domination | 100 points, en tenant les zones A, B et C | 7 minutes |
+| Vol de drapeau | ramener trois fois leur drapeau là où est planté le nôtre | 7 minutes |
+| Chacun pour soi | 20 éliminations | 5 minutes |
 
 ## Les armes
 
@@ -105,14 +130,15 @@ Les mains sont **validées** : ne plus y toucher (`brigade_mains.py`, `peau.py`,
 |---|---|
 | Haut gauche | mini-carte qui tourne avec le joueur ; un adversaire n'y paraît qu'après avoir tiré |
 | Haut centre | chrono entre les scores des deux équipes |
-| Haut droite | arme en main, munitions |
-| Bas | vie et points de la manche |
+| Haut droite | arme en main, munitions ; dessous, l'objet trouvé, le pouvoir et le coup de crosse |
+| Bas | vie et points de la manche ; entre les deux, la consigne du mode |
 | Centre | cercle de visée, touche, dégâts, anneau de recharge, bandeaux (« EN PLEINE TÊTE ! », « DOUBLÉ ! »…) |
 | Plein écran | lunette à la couleur de l'arme, réglette de grossissement |
-| Menus | armurerie (B), scores (Tab) |
+| Dans le décor | noms et vies des alliés, zones, drapeaux et caisses, avec leur distance |
+| Menus | arrivée, hangar, ta partie, classes, armurerie du stand, boutique, défis, profil, réglages, pause (M), fin de manche, scores (Tab) |
 | Téléphone | boutons de combat autour du bouton de saut de Roblox |
 
-Tout est dessiné avec des formes simples : aucune image à envoyer sur Roblox. Le code est dans `jeu/client/Interface`, un fichier par élément.
+Cadres, boutons, icônes et emblèmes sont dessinés par `blender/affichage*.py`, rangés sur onze planches et refabriqués en jeu : aucune image à envoyer sur Roblox. Le code est dans `jeu/client/Interface`, un fichier par élément, et un par écran dans `Ecrans`.
 
 ## Les sons
 
@@ -123,7 +149,9 @@ De vrais enregistrements de « Pro Sound Effects », la bibliothèque que Roblox
 | Pour changer | Fichier |
 |---|---|
 | Dégâts, recul, portée, zoom, dispersion | `jeu/partage/Configuration/Armes.luau` |
-| Vie et vitesse des classes | `jeu/partage/Configuration/Classes.luau` |
+| Vie, vitesse et armes des classes | `jeu/partage/Configuration/Classes.luau` |
+| Pouvoirs, objets, modes | `Pouvoirs.luau`, `Objets.luau`, `Modes.luau`, au même endroit |
+| Prix, packs, défis, gains | `Boutique.luau`, `Defis.luau`, `Recompenses.luau`, au même endroit |
 | Marche, course, durée des manches, points, soins | `jeu/partage/Configuration/Regles.luau` |
 | Cadence et taille du chargeur | `blender/cadences.json` |
 | Forme et matières d'une arme | `blender/brigade_*.py` |
@@ -142,9 +170,9 @@ Les fichiers `sortie/brigade/Brigade_*.glb` sont les mêmes armes, prêtes pour 
 
 ## Vérifié, pas encore vérifié
 
-- Vérifié : les 30 armes essayées une par une dans Studio ; aucun geste où la main traverse l'arme de façon visible ; tests automatiques (84 à Fort-Fracas, 76 à Port-Boulon) ; 60 images par seconde sur ce PC.
+- Vérifié : les 30 armes essayées une par une dans Studio ; aucun geste où la main traverse l'arme de façon visible ; tests automatiques (120 à Fort-Fracas, 114 à Port-Boulon) ; 60 images par seconde sur ce PC ; une partie à deux joueurs.
 - Mesuré, mais pas écouté : l'équilibre des sons. À juger à l'oreille.
-- Pas encore vérifié : plusieurs joueurs à la fois, une mauvaise connexion, un vrai téléphone, une manette.
+- Pas encore vérifié : plus de deux joueurs, une mauvaise connexion, un vrai téléphone, une manette.
 
 ## Sources
 

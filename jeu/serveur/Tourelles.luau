@@ -102,13 +102,14 @@ function Tourelles.poser(joueur: Player, racine: BasePart, direction: Vector3, m
 end
 
 -- L'adversaire le plus proche qu'elle puisse voir. Celui qui s'est fondu dans le décor lui échappe.
-local function viser(racine: BasePart, canon: Vector3): (BasePart?, number)
+local function viser(racine: BasePart): (BasePart?, number)
+	local oeil = racine.Position + Partage.OEIL
 	local choisi: BasePart?, distance = nil, REGLAGES.portee
 	for _, cible in Degats.cibles(racine) do
-		local ecart = (Corps.milieu(cible) - canon).Magnitude
+		local ecart = (Corps.milieu(cible) - oeil).Magnitude
 		local joueur = Players:GetPlayerFromCharacter(cible.Parent :: Model)
 		local cache = joueur ~= nil and Atouts.exerce(joueur, cible, "Fondu")
-		if ecart < distance and not cache and not Degats.cachee(canon, cible, racine) then
+		if ecart < distance and not cache and not Degats.cachee(oeil, cible, racine) then
 			choisi, distance = cible, ecart
 		end
 	end
@@ -117,15 +118,14 @@ end
 
 local function agir(joueur: Player, tourelle: Tourelle, maintenant: number)
 	local racine = tourelle.racine
-	local canon = racine.Position + Partage.CANON
-	local cible, distance = viser(racine, canon)
+	local cible, distance = viser(racine)
 	if cible == nil then
 		tourelle.prochain = maintenant + GUET
 		return
 	end
 	tourelle.prochain = maintenant + REGLAGES.cadence
 	local milieu = Corps.milieu(cible)
-	racine:SetAttribute(Attributs.VERS, (milieu - canon).Unit)
+	racine:SetAttribute(Attributs.VERS, (milieu - racine.Position - Partage.CANON).Unit)
 	racine:SetAttribute(Attributs.TIR_HEURE, maintenant)
 	if hasard:NextNumber() > RATE * distance / REGLAGES.portee then
 		Degats.infliger({ joueur = joueur, racine = racine, arme = ARME }, cible, ARME.degats, milieu, false)

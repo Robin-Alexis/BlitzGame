@@ -80,10 +80,10 @@ local function construireTuile(dessin: string, texte: string, quandClic: () -> (
 	return objet
 end
 
--- La fenêtre d'invitation de Roblox ; elle n'existe que dans un jeu en ligne.
+-- La fenêtre d'invitation de Roblox ; elle n'existe que dans un jeu en ligne, même si Studio prétend le contraire.
 local function inviter()
-	local ok, permis = pcall(SocialService.CanSendGameInviteAsync, SocialService, moi)
-	if ok and permis then
+	local _, permis = pcall(SocialService.CanSendGameInviteAsync, SocialService, moi)
+	if game.GameId ~= 0 and permis == true then
 		pcall(SocialService.PromptGameInvite, SocialService, moi)
 	else
 		Gain.montrer({

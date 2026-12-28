@@ -26,8 +26,9 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 ## Tester le jeu
 
 1. Ouvre `jeu/Pagaille.rbxl`, puis appuie sur **Jouer** (F5).
-2. Les menus arrivent en quelques secondes. Choisis ta classe, ta map et ton mode ; la map se monte pendant ce temps.
-3. Appuie sur **Jouer** : tu arrives dans ta base. Seul, tu changes de map ou de mode quand tu veux ; à plusieurs, c'est un vote pour la manche suivante. Des mannequins t'attendent au stand de tir.
+2. L'écran d'arrivée s'affiche en quelques secondes : clique sur **Multijoueur**. Le mode Solo est « à venir ».
+3. Dans le hangar, choisis ta classe en bas, ta map et ton mode à droite ; la map se monte pendant ce temps. Les armes de fête s'achètent dans **Packs d'armes**, avec les pièces gagnées en jouant.
+4. Appuie sur **Jouer** : tu arrives dans ta base. Seul, tu changes de map ou de mode quand tu veux ; à plusieurs, c'est un vote pour la manche suivante. Des mannequins t'attendent au stand de tir : la cible verte, en haut du hangar.
 
 | Touche | Action |
 |---|---|
@@ -35,25 +36,26 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 | R | Recharger |
 | V | Coup de crosse |
 | Maj | Courir |
+| Espace | Sauter ; à garder appuyé avec un jetpack |
 | Molette, ou 1 à 8 | Changer d'arme, ou aller droit à une classe |
 | A (Q en QWERTY) | Reprendre l'arme d'avant |
 | C | Pouvoir de ta classe |
 | F | Se servir de l'objet trouvé dans une caisse |
 | B | Changer d'équipement ; au stand de tir, toutes les armes |
-| M | Pause : classe, camp, map, mode |
+| M | Pause : classe, camp, map, mode, réglages, quitter |
 | T | Style doré |
 | Tab | Scores |
 | E | Entrer au stand de tir, ou en sortir : la porte au panneau rouge, au bout de la cour. À Fort-Fracas, prendre ou lâcher une mitrailleuse |
 
 **Après un changement dans `jeu/`** : dans Git Bash, `sh jeu/verifier.sh` contrôle le code et reconstruit le jeu, à ouvrir dans `jeu/construction/Pagaille.rbxl`.
 
-**Lancer les tests** (91 à Fort-Fracas) : pendant une partie, vue Serveur, dans la barre de commande. Le résultat s'affiche dans la fenêtre Sortie.
+**Lancer les tests** (121 à Fort-Fracas, 115 à Port-Boulon) : une fois entré en partie, vue Serveur, dans la barre de commande. Une minute, puis le résultat s'affiche dans la fenêtre Sortie.
 
 ```lua
 require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 60)
 ```
 
-**Publier** : il faut d'abord envoyer les modèles sur Roblox, ce qui n'est pas fait. L'attente du début disparaîtra du même coup.
+**Jouer avec des amis** : ouvre `jeu/Pagaille.rbxl`, puis Fichier > **Publier sur Roblox**, et laisse le jeu en privé. Dans Studio, Réglages du jeu > Sécurité, coche « Allow Mesh / Image APIs » : sans ça, le jeu n'a pas le droit de fabriquer ses modèles. C'est à essayer : personne ne l'a encore fait. Autre voie, plus tard : envoyer une fois pour toutes les modèles sur Roblox, ce qui est définitif mais supprime l'attente du début.
 
 | Dossier de `jeu/` | Contenu |
 |---|---|

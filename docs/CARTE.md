@@ -5,7 +5,7 @@
 | **Fort-Fracas** | 580 × 900 studs, 35 secondes d'une base à l'autre en marchant | une île vallonnée et son grand fort à moitié détruit, dans l'esprit de Malta Fort |
 | **Port-Boulon** | 510 × 810 studs, 35 secondes aussi | un port en terrasses autour d'une immense cale sèche, avec un ferry au fond |
 
-Les deux sont complètes. Pour y jouer : « Tester le jeu », dans `LISEZMOI.md`. Photos dans `sortie/carte/photos/`, visite filmée dans `sortie/carte/` : elles datent des anciennes maps, plus petites, et sont à refaire.
+Les deux sont complètes. Pour y jouer : « Tester le jeu », dans `LISEZMOI.md`. Une photo récente de chacune dans `sortie/cartes_postales/`. Celles de `sortie/carte/photos/` et la visite filmée de `sortie/carte/` datent des anciennes maps, plus petites, et sont à refaire.
 
 **La règle à ne jamais oublier : grandes, claires et presque vides.** De larges espaces, rien au milieu, un objet seulement s'il sert à s'abriter, à monter ou à se repérer. La première version avait beaucoup trop d'objets et pas assez de place : elle a été refusée. La deuxième était encore bien trop petite : dix secondes d'une base à l'autre. Les deux maps ont donc été refaites en grand : les bâtiments n'ont pas grossi, ils ont été écartés. **C'est le relief qui abrite, pas les objets** : à Fort-Fracas, une colline, un chemin creux, un muret, un gros rocher ; à Port-Boulon, les niveaux du port, la cale, les gradins, les murs et les escaliers.
 
@@ -118,7 +118,7 @@ Les maps sortent de scripts Blender, dans `blender/`. Ce qui commence par `carte
 | `carte_objets.py`, `fort_objets.py` | les accessoires : caisses, tonneaux, palmiers, mannequin, jeep, dirigeable… |
 | `port_decor.py`, `fort_decor.py` | où sont posés les accessoires, et le paysage autour ; `carte_decor.py` pour ce qui leur est commun |
 | `port_regles.py`, `fort_regles.py` | départs, portes, trousses, tremplins, mitrailleuses, zones, drapeaux, caisses à objets : ces places ne sont écrites nulle part ailleurs ; `carte_regles.py` les range pour le jeu |
-| `carte_textures.py`, `carte_affiches.py`, `fort_affiches.py` | les matières, les enseignes et les affiches |
+| `carte_textures.py`, `carte_affiches.py`, `fort_affiches.py` | les matières, les enseignes, les bannières et les affiches. Les deux derniers demandent un dossier de textures et un dossier de polices : `content/fonts` du **joueur** Roblox (pas celui de Studio) |
 | `carte_construire.py`, `carte_ranger.py` | assemblent une map, puis la rangent dans `jeu/atelier/carte` |
 | `carte_controle.py` | cherche, sans Studio, ce qui gênerait un joueur : passage bouché, trousse dans un mur, objet qui flotte, caisse à objets sous un toit ; mesure aussi les distances et les durées |
 | `carte_essais.py` | appelé par `carte_controle.py` : refait sans Studio les tests du jeu qui ne regardent que les volumes, soit les bouts de rampes, les escaliers pris par le bas, le champ des mitrailleuses et les vols des tremplins |
@@ -137,7 +137,7 @@ Puis reconstruire la place : voir « Tester le jeu » dans `LISEZMOI.md`.
 
 # Comment elles arrivent dans le jeu
 
-- Les modèles ne sont pas envoyés sur Roblox. Au début de chaque partie, `jeu/atelier/chantier` les refabrique dans Studio : c'est l'attente du début, une demi-minute environ. Les envoyer supprimera cette attente ; c'est obligatoire pour publier le jeu.
+- Les modèles ne sont pas envoyés sur Roblox. Au début de chaque partie, `jeu/atelier/chantier` les refabrique, pendant qu'on choisit sa classe. La map suivante se prépare pendant l'écran des scores : on y est deux à trois secondes après. Envoyer les modèles sur Roblox supprimerait l'attente du début ; un jeu en ligne peut aussi les fabriquer, si on l'y autorise (voir `DISCUSSION.md`).
 - Pour voir la map sans lancer de partie, une ligne dans la barre de commande de Studio :
 
 ```lua
@@ -151,5 +151,5 @@ require(game.ServerStorage.Chantier).batir()
 # Vérifié, pas encore vérifié
 
 - Vérifié sans Studio, sur les deux grandes maps : `carte_controle.py` finit par `SOUCIS 0` ; on peut aller partout où il faut, escaliers et tremplins compris ; aucun départ ni trousse dans un mur ; distances et durées mesurées.
-- Vérifié dans Studio, à Fort-Fracas en grand : 60 images par seconde partout sur ce PC ; 85 tests sur 91. Trois défauts venaient de la map, corrigés depuis : à rejouer.
-- Pas encore vérifié : Port-Boulon en grand dans Studio, plusieurs joueurs à la fois, une mauvaise connexion, un vrai téléphone, une manette.
+- Vérifié dans Studio, sur les deux : 60 images par seconde sur ce PC ; tous les tests passent (120 à Fort-Fracas, 114 à Port-Boulon) ; quatre changements de map de suite à deux joueurs.
+- Pas encore vérifié : plus de deux joueurs, une mauvaise connexion, un vrai téléphone, une manette.

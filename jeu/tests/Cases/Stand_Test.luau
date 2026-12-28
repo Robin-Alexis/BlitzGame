@@ -7,20 +7,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Carte = require(ReplicatedStorage.Partage.Donnees.Carte)
 local Cibles = require(ReplicatedStorage.Simulation.Cibles)
+local Corps = require(ReplicatedStorage.Partage.Corps)
 local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
 local Lanceur = require(script.Parent.Parent.RunUnitTest)
 local Stand = require(ReplicatedStorage.Partage.Stand)
+local Tourelles = require(ReplicatedStorage.Partage.Tourelles)
 
 local JEU_ADMIS = 0.05 -- studs
 local PORTEE_INVITE = 12 -- une invite est accrochée tout près de la porte qu'elle ouvre
 
 return function(t: Lanceur.TestContext)
 	local stand = workspace:WaitForChild("StandDeTir", 5) :: Model
+	local filtre = RaycastParams.new()
+	filtre.FilterType = Enum.RaycastFilterType.Include
+	filtre.FilterDescendantsInstances = { workspace.Carte.Collisions }
 
 	t.test("les mannequins sont plantés sur le môle, et habillés", function()
-		local filtre = RaycastParams.new()
-		filtre.FilterType = Enum.RaycastFilterType.Include
-		filtre.FilterDescendantsInstances = { workspace.Carte.Collisions }
 		local nombre = 0
 		for _, racine in CollectionService:GetTagged(Cibles.ETIQUETTE) do
 			if racine:IsDescendantOf(stand) then
@@ -36,6 +38,18 @@ return function(t: Lanceur.TestContext)
 			end
 		end
 		assert(nombre >= 6, `il n'y a que {nombre} mannequins au stand`)
+	end)
+
+	t.test("une tourelle posée derrière le comptoir voit des mannequins", function()
+		local oeil = Carte.STAND_DE_TIR.ORIGINE + Tourelles.OEIL
+		local vus = 0
+		for _, objet in CollectionService:GetTagged(Cibles.ETIQUETTE) do
+			local racine = objet :: BasePart
+			if racine:IsDescendantOf(stand) and workspace:Raycast(oeil, Corps.milieu(racine) - oeil, filtre) == nil then
+				vus += 1
+			end
+		end
+		assert(vus >= 3, `elle ne voit que {vus} mannequin(s)`)
 	end)
 
 	t.test("une porte y mène depuis chaque base, et une autre en revient", function()
