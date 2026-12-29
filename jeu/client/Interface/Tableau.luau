@@ -1,7 +1,7 @@
 --!strict
 -- Le tableau des scores : les deux équipes côte à côte, celle du joueur à gauche ; ou un seul classement, quand chacun
--- joue pour soi. Il s'ouvre avec Tab, ou en touchant le chrono ; entre deux manches, il accompagne l'écran de fin
--- (Ecrans/Fin) sous l'annonce du résultat. Il remplace la liste de Roblox.
+-- joue pour soi. Il s'ouvre avec Tab, ou en touchant le chrono, mais jamais devant un menu ; entre deux manches, il
+-- accompagne l'écran de fin (Ecrans/Fin) sous l'annonce du résultat. Il remplace la liste de Roblox.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -291,9 +291,9 @@ local function annoncer(etat: Manche.Etat, dt: number)
 	end
 end
 
--- « fin » : l'écran de fin est ouvert.
-function Tableau.avancer(etat: Manche.Etat, fin: boolean, dt: number)
-	voile.Visible = maintenu or fige or fin
+-- « ecran » : celui qui est ouvert ; nil pendant la partie.
+function Tableau.avancer(etat: Manche.Etat, ecran: string?, dt: number)
+	voile.Visible = ecran == "Fin" or (ecran == nil and (maintenu or fige))
 	local equipes = Modes.parId[etat.mode].equipes
 	annoncer(etat, dt)
 	attente -= dt

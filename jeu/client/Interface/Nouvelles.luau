@@ -37,6 +37,11 @@ local function gagner(dessin: string, titre: string, texte: string, lot: Recompe
 	Bruitages.trouvaille()
 end
 
+local function refuser(titre: string, texte: string)
+	Gain.montrer({ dessin = "Groupe", titre = titre, texte = texte })
+	Bruitages.nouvelle(false)
+end
+
 local GENRES: { [string]: (nouvelle: Nouvelle, aNous: boolean) -> () } = {
 	Zone = function(nouvelle, aNous)
 		local lettre = nouvelle.detail
@@ -81,6 +86,13 @@ local GENRES: { [string]: (nouvelle: Nouvelle, aNous: boolean) -> () } = {
 	end,
 	Cadeau = function()
 		gagner("Cadeau", "Cadeau du jour", "", Recompenses.CADEAU)
+	end,
+	CampRefuse = function(nouvelle)
+		local eux = nouvelle.equipe
+		refuser(
+			if eux then "Pas possible" else "Pas d'équipe",
+			if eux then `Les {eux} seraient trop nombreux` else "Ici, c'est chacun pour soi"
+		)
 	end,
 	Achat = function(nouvelle)
 		local pack = Boutique.parId[nouvelle.detail or ""]

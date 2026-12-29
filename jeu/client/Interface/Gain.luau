@@ -1,6 +1,7 @@
 --!strict
--- Ce que le joueur vient de gagner ou d'acheter : un défi réussi, un niveau, son cadeau du jour, un pack. Une bande par
--- nouvelle, l'une après l'autre : sur le côté pendant la partie, en haut dans les menus, sous les scores à la fin.
+-- Ce que le joueur vient de gagner ou d'acheter : un défi réussi, un niveau, son cadeau du jour, un pack ; ou pourquoi ce
+-- qu'il demande n'est pas possible. Une bande par nouvelle, l'une après l'autre : sur le côté pendant la partie, en haut
+-- dans les menus, sous les scores à la fin.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,6 +27,7 @@ local titre: TextLabel
 local texte: TextLabel
 local montants: { [string]: { objet: Frame, mot: TextLabel } } = {}
 local file: { Gain } = {}
+local affiche: Gain? = nil -- la dernière qu'on a montrée
 local age = math.huge
 
 local function construireMontant(monnaie: string, dessin: string, rang: number, parent: Instance)
@@ -86,8 +88,12 @@ function Gain.construire(parent: Instance)
 	construireMontant("Diamants", "Diamant", 2, rangee)
 end
 
+-- La même qu'à l'instant ne revient pas : on peut insister sur un bouton.
 function Gain.montrer(gain: Gain)
-	table.insert(file, gain)
+	local derniere = file[#file] or (if age < DUREE then affiche else nil)
+	if derniere == nil or derniere.titre ~= gain.titre or derniere.texte ~= gain.texte then
+		table.insert(file, gain)
+	end
 end
 
 local function remplir(gain: Gain)
@@ -107,7 +113,8 @@ end
 function Gain.avancer(ecran: string?, dt: number)
 	age += dt
 	if age > DUREE and #file > 0 then
-		remplir(table.remove(file, 1) :: Gain)
+		affiche = table.remove(file, 1)
+		remplir(affiche :: Gain)
 		age = 0
 	end
 	cadre.Visible = age < DUREE

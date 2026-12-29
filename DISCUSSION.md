@@ -1,6 +1,6 @@
 # La discussion, pour qui reprend le projet
 
-Tout ce qu'il faut savoir pour continuer sans avoir lu la conversation. Tenu à jour à chaque étape. Dernière mise à jour : 28 décembre 2026, midi.
+Tout ce qu'il faut savoir pour continuer sans avoir lu la conversation. Tenu à jour à chaque étape. Dernière mise à jour : 29 décembre 2026, au soir.
 
 ## Ce qu'il veut
 
@@ -25,7 +25,7 @@ Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbx
 | Fort-Fracas et Port-Boulon | en grand : 35 secondes d'une base à l'autre en marchant, 25 en courant, au lieu de 13 |
 | Stand de tir | neuf mannequins, toutes les armes à essayer |
 | Sons | refaits après un premier rejet ; mesurés, jamais écoutés ; avis pas connu |
-| Tests | 123 sur 123 à Fort-Fracas, 115 sur 115 à Port-Boulon ; partie essayée avec deux joueurs, avant les sept corrections |
+| Tests | 126 sur 126 à Fort-Fracas, 118 sur 118 à Port-Boulon ; partie essayée avec deux joueurs, mais avant les corrections des 28 et 29 décembre |
 
 ### Sept défauts corrigés le 28 décembre au matin
 
@@ -40,6 +40,19 @@ Trouvés en relisant tout le code, corrigés avec son accord.
 | Les touches 1 à 8, A et T changeaient l'arme derrière un menu ouvert | sans effet tant qu'un menu est ouvert | en jeu, avec la touche 1 |
 | Pas de pause possible au doigt | un bouton ; depuis, c'est le chrono qu'on touche | sur un iPhone simulé |
 | Si Roblox tardait à rendre la sauvegarde, la boutique restait fermée | on redemande jusqu'à la réponse | avec un faux Roblox en panne, jamais en ligne |
+
+### Six petits défauts réglés le 29 décembre au soir
+
+Repérés la veille ; il a dit de les corriger.
+
+| Défaut | Maintenant | Vérifié |
+|---|---|---|
+| Les pas des ennemis, peut-être muets | c'était une crainte : à l'essai, l'ancien calcul les comptait déjà. Le nouveau ne se fie qu'à la place du joueur et au sol sous lui, et le son est prêt d'avance | avec un double qui marche : 15 pas sur 129 studs, aucun en l'air ; pas encore avec un vrai joueur |
+| Le résultat d'une manche ne s'affichait pas si un menu était ouvert | il passe devant tous les menus, sauf le lobby | en jeu, devant la boutique et devant la pause |
+| « Changer de camp » pouvait être refusé sans rien dire | une bande dit pourquoi. En « Chacun pour soi », on ne réapparaît plus pour rien | en jeu ; pour « ils seraient trop nombreux », il faut trois joueurs : seul le message a été vu |
+| Tab ouvrait les scores par-dessus les menus | sans effet tant qu'un menu est ouvert | en jeu |
+| L'or des tirs des autres suivait le réglage de celui qui regarde | chaque tir a l'allure de l'arme de son tireur | les cinq armes concernées, côte à côte ; pas encore à deux joueurs |
+| Un morceau de map perdu en route bloquait l'entrée pour toujours | au bout de dix secondes sans rien de neuf, on joue avec ce qui est là | en jeu, en annonçant cinquante morceaux de trop |
 
 ### Choisi sans lui, dans la nuit du 27 au 28 décembre
 
@@ -65,7 +78,7 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
    - À chaque arrivée, la vue est tournée vers la sortie de la base. Elle regardait toujours vers le nord : les Rouges démarraient dos à leur porte.
    - La tourelle tire par-dessus un comptoir ou un muret.
    - Hors ligne, le bouton « Amis » du hangar explique qu'il faut que le jeu soit en ligne. Rien n'a pu être vérifié pour celui-là.
-5. **Vu en relisant le code, pas corrigé** : les pas des ennemis sont sans doute muets (`client/Effets/Pas.luau`) ; le résultat d'une manche ne s'affiche pas si un menu est ouvert ; « Changer de camp » peut être refusé sans rien dire ; Tab ouvre les scores par-dessus les menus ; l'or des projectiles des autres suit ton réglage, pas le leur (`client/Effets/Projectiles.luau`) ; `client/Arrivee.luau` attend toutes les pièces de la map, sans limite de temps.
+5. **Vu en passant, pas corrigé** : fermer l'écran de fin avec M ou B laisse une vue sans aucun indicateur jusqu'à la manche suivante, quelques secondes au plus ; pareil pour qui arrive pendant que les autres regardent les résultats. **À lui demander** : un Furtif fondu dans le décor s'entend marcher ; le garder ainsi, ou le rendre silencieux ?
 6. **Quelle était sa deuxième map ?** Son lien menait à la page générale du wiki, qui ne montre que Malta Docks en plus.
 7. **Plus tard, s'il en a envie** : le vrai mode Solo, des armes de mêlée, l'outil de réparation de l'Ingénieur, des personnages féminins, de nouvelles photos des maps et des armes (celles de `sortie/carte/photos/` et les planches de `sortie/brigade/` sont anciennes), une icône pour le jeu.
 8. **Rendre le dépôt privé** : il y pense. C'est lui qui le fait, dans GitHub : Settings, Danger Zone, Change visibility.
@@ -98,6 +111,7 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 | À l'arrivée : Multijoueur, et Solo « à venir » ; des réglages, les touches, une boutique avec des packs d'armes, le tout disposé comme dans le vrai jeu | fait |
 | « Y a encore des textes et des carrés qui font trop IA », l'affichage « exactement comme Blitz Brigade », la boutique en exemple | tout l'affichage et tous les menus refaits : boutique avec le héros à gauche et le rayon à droite, police au feutre, cadres de travers. Les barres de dégâts et de cadence ont disparu des menus |
 | L'écran d'arrivée : « j'aime bien le style mais je préférais comment il était mis » | ancienne disposition (joueur et profil, Multijoueur, Solo ; dessous options, défis, packs), nouveau style |
+| « Corriger les défauts » : les six petits, repérés en relisant le code | faits le 29 décembre, voir plus haut |
 | Tout mettre sur GitHub, puis « à chaque fois que tu finis un gros truc, commit et push » | ce dépôt ; envoi après chaque grande étape, **c'est demandé, ne plus attendre son accord** |
 
 ## Ses goûts, à ne pas lui faire répéter
@@ -178,6 +192,8 @@ Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, élimin
 - Une invite « touche E » disparaît dès que son point d'ancrage sort de l'écran, même si on est à portée. Celle des mitrailleuses est accrochée à l'arme pour cette raison.
 - Un script serveur rangé dans `ServerStorage` s'exécute quand même (les nôtres sont en `RunContext`) : le protéger s'il ne doit pas partir tout seul.
 - Un test lancé à la main par Claude a sa propre copie des modules : il ne voit pas l'état de ceux du jeu. Passer par les attributs et les évènements.
+- Entrer en partie par le code (`Reseau.Jouer`) laisse le menu ouvert ; et si la map n'est pas encore prête, le joueur reste sans corps, donc des tests ratent. Appuyer sur M ferme le menu, et le jeu redemande tout seul.
+- Un clic envoyé par Claude se compte sous la barre de Roblox : 58 points de moins, en hauteur, que sur la photo de l'écran.
 - `Humanoid:MoveTo` s'arrête à un stud du but, un peu avant quand le jeu rame : ne jamais exiger mieux dans un test.
 - La couleur d'une pièce ne change rien à une maille qui a une image : pour la teindre, enlever d'abord l'image (`TextureContent = Content.none`). En plein soleil, un sol clair devient blanc ; `SOLEIL`, dans `carte_construire.py`, corrige matière par matière.
 - À chaque nouveau corps, la caméra de Roblox se remet face au nord s'il lui manque encore une pièce : c'est au serveur de dire vers où regarder (`Annonces.regard`).

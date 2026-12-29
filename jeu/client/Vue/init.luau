@@ -326,6 +326,14 @@ function Vue.style(id: string): string
 	return if montree then Vue.OR else Vue.CLASSIQUE
 end
 
+-- L'allure de l'arme de n'importe quel joueur : les autres montrent toujours l'or qu'ils ont.
+function Vue.styleDe(joueur: Player, id: string): string
+	if joueur == Players.LocalPlayer then
+		return Vue.style(id)
+	end
+	return if Carriere.doree(joueur, id) then Vue.OR else Vue.CLASSIQUE
+end
+
 -- Montre ou cache l'or, en partant de ce que montre cette arme.
 function Vue.basculerStyle(id: string)
 	orVoulu = Vue.style(id) == Vue.CLASSIQUE

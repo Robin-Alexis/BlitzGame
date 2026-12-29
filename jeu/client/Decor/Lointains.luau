@@ -16,7 +16,11 @@ local function montrer(objet: Instance)
 	end
 end
 
-local function surveiller(racine: Instance)
+-- « racine » : nil si elle s'est perdue en route.
+local function surveiller(racine: Instance?)
+	if racine == nil then
+		return
+	end
 	table.insert(surveilles, racine)
 	racine.DescendantAdded:Connect(montrer) -- les cibles du stand se relèvent
 	for _, objet in racine:GetDescendants() do
@@ -27,9 +31,9 @@ end
 function Lointains.dresser(carte: Instance)
 	table.clear(surveilles)
 	for _, nom in { "Batiments", "Objets", "Alentours" } do
-		surveiller((carte :: any)[nom])
+		surveiller(carte:FindFirstChild(nom))
 	end
-	surveiller(workspace.StandDeTir)
+	surveiller(workspace:FindFirstChild("StandDeTir"))
 end
 
 -- Vrai si l'œil est au stand de tir.

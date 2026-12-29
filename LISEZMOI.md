@@ -49,7 +49,7 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 
 **Après un changement dans `jeu/`** : dans Git Bash, `sh jeu/verifier.sh` contrôle le code et reconstruit le jeu, à ouvrir dans `jeu/construction/Pagaille.rbxl`.
 
-**Lancer les tests** (123 à Fort-Fracas, 115 à Port-Boulon) : une fois entré en partie, vue Serveur, dans la barre de commande. Une minute, puis le résultat s'affiche dans la fenêtre Sortie.
+**Lancer les tests** (126 à Fort-Fracas, 118 à Port-Boulon) : une fois entré en partie, vue Serveur, dans la barre de commande. Une minute, puis le résultat s'affiche dans la fenêtre Sortie.
 
 ```lua
 require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 60)

@@ -3,8 +3,11 @@
 -- Les pas du joueur tombent avec le balancement de son arme ; ceux des autres, selon le chemin qu'ils font.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Bruitages = require(script.Parent.Bruitages)
+local Corps = require(ReplicatedStorage.Partage.Corps)
+local Figures = require(script.Parent.Parent.Figures)
 local Suivi = require(script.Parent.Parent.Suivi)
 local Vue = require(script.Parent.Parent.Vue)
 
@@ -12,18 +15,22 @@ local VITESSE_MINIMUM = 5 -- en dessous, on glisse sans bruit
 local ENTRE_PAS = 0.18 -- secondes : passer de la marche à la course ne double pas un pas
 local FORCE_EN_COURSE = 1.7
 local ENJAMBEE = 8.4 -- studs entre deux pas d'un autre joueur
+local SAUT = 6 -- studs en une image : il n'a pas marché, il a changé de place d'un coup
 local PORTEE = 120 -- plus loin, on ne les entend plus
 local PIEDS = Vector3.new(0, -2.6, 0)
 local CHUTE_NORMALE = 50 -- vitesse d'arrivée au sol d'un saut ordinaire, en studs par seconde
+
+-- Un autre joueur : son corps du moment, sa place à l'image d'avant, et les studs faits depuis son dernier pas
+type Marche = { racine: BasePart, place: Vector3, chemin: number }
 
 local Pas = {}
 
 local foulee, dernierPas = 0, 0 -- numéro et heure du dernier pas du joueur
 local enLAir, vitesseDeChute = false, 0
-local chemins: { [Player]: number } = {} -- studs parcourus par les autres depuis leur dernier pas
+local marches: { [Player]: Marche } = {}
 
-local function allure(vitesse: Vector3): number
-	return Vector3.new(vitesse.X, 0, vitesse.Z).Magnitude
+local function aPlat(vecteur: Vector3): number
+	return Vector3.new(vecteur.X, 0, vecteur.Z).Magnitude
 end
 
 local function lesMiens(suivi: Suivi.Suivi)
@@ -43,34 +50,42 @@ local function lesMiens(suivi: Suivi.Suivi)
 	if numero ~= foulee then
 		foulee = numero
 		local heure = os.clock()
-		if auSol and allure(vitesse) > VITESSE_MINIMUM and heure - dernierPas > ENTRE_PAS then
+		if auSol and aPlat(vitesse) > VITESSE_MINIMUM and heure - dernierPas > ENTRE_PAS then
 			dernierPas = heure
 			Bruitages.pas(nil, if suivi.etat.course then FORCE_EN_COURSE else 1)
 		end
 	end
 end
 
+-- Fait entendre les pas d'un autre joueur, debout. De lui, on ne lit que sa place : on compte le chemin qu'il fait d'une
+-- image à l'autre, et l'on regarde sous ses pieds au moment où un pas doit tomber. Aussi appelé par les essais.
+function Pas.suivre(joueur: Player, racine: BasePart, dt: number)
+	local ici, marche = racine.Position, marches[joueur]
+	if marche == nil or marche.racine ~= racine then
+		marches[joueur] = { racine = racine, place = ici, chemin = 0 }
+		return
+	end
+	local avance = aPlat(ici - marche.place)
+	marche.place = ici
+	if avance < VITESSE_MINIMUM * dt or avance > SAUT then
+		return
+	end
+	marche.chemin += avance
+	if marche.chemin >= ENJAMBEE then
+		marche.chemin %= ENJAMBEE
+		local oreille = workspace.CurrentCamera.CFrame.Position
+		if (ici - oreille).Magnitude < PORTEE and Figures.auSol(racine) then
+			Bruitages.pas(ici + PIEDS, 1)
+		end
+	end
+end
+
 local function ceuxDesAutres(dt: number)
-	local oreille = workspace.CurrentCamera.CFrame.Position
 	for _, joueur in Players:GetPlayers() do
-		local personnage = joueur.Character
-		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
-		if joueur == Players.LocalPlayer or racine == nil or humanoide == nil or humanoide.Health <= 0 then
-			continue
+		local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if joueur ~= Players.LocalPlayer and racine and Corps.debout(racine) then
+			Pas.suivre(joueur, racine, dt)
 		end
-		local vitesse = allure(racine.AssemblyLinearVelocity)
-		if vitesse < VITESSE_MINIMUM or humanoide.FloorMaterial == Enum.Material.Air then
-			continue
-		end
-		local chemin = (chemins[joueur] or 0) + vitesse * dt
-		if chemin >= ENJAMBEE then
-			chemin %= ENJAMBEE
-			if (racine.Position - oreille).Magnitude < PORTEE then
-				Bruitages.pas(racine.Position + PIEDS, 1)
-			end
-		end
-		chemins[joueur] = chemin
 	end
 end
 
@@ -100,7 +115,7 @@ end
 function Pas.demarrer()
 	task.spawn(couperRoblox)
 	Players.PlayerRemoving:Connect(function(joueur)
-		chemins[joueur] = nil
+		marches[joueur] = nil
 	end)
 end
 

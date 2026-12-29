@@ -288,10 +288,12 @@ function Arbitre.voterCarte(joueur: Player, carte: string)
 	end
 end
 
--- Accepté tant que les équipes restent équilibrées. En partie, on revient dans sa nouvelle base après l'attente.
+-- Accepté tant que les équipes restent équilibrées, sauf quand chacun joue pour soi ; sinon, le joueur apprend pourquoi.
+-- En partie, on revient dans sa nouvelle base après l'attente.
 function Arbitre.changerCamp(joueur: Player)
-	local autre = adversaires(joueur)
-	if joueur.Team and effectif(autre, joueur) > effectif(joueur.Team.Name, joueur) then
+	local autre, solo = adversaires(joueur), Manche.solo()
+	if solo or (joueur.Team and effectif(autre, joueur) > effectif(joueur.Team.Name, joueur)) then
+		reseau.Nouvelle:FireClient(joueur, { genre = "CampRefuse", equipe = if solo then nil else autre })
 		return
 	end
 	Arbitre.perdre(joueur)

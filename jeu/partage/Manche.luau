@@ -24,7 +24,7 @@ export type Elimination = {
 	position: Vector3,
 }
 
--- Une nouvelle de la partie, annoncée à tous : voir client/Interface/Nouvelles pour les mots.
+-- Une nouvelle de la partie, pour tous ou pour un seul joueur : voir client/Interface/Nouvelles pour les mots.
 export type Nouvelle = { genre: string, equipe: string?, joueur: Player?, detail: string? }
 
 local dossier = ReplicatedStorage:WaitForChild("Manche")

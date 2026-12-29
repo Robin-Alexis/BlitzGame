@@ -95,14 +95,14 @@ local function changerEcran(nom: string?)
 	Boutons.lacher()
 end
 
--- Entre deux manches, l'écran de fin s'ouvre de lui-même ; la suivante le referme.
+-- Entre deux manches, l'écran de fin s'ouvre de lui-même, même si un menu est ouvert ; la suivante le referme.
 local function suivreManche(suivi: Suivi.Suivi?, manche: Manche.Etat)
 	local avant = finie
 	finie = manche.phase == Manche.RESULTAT
 	if finie and not avant then
 		local joue = Players.LocalPlayer:GetAttribute(Attributs.EN_JEU) and not auStand(suivi)
-		if joue and Ecrans.ouvert() == nil then
-			Ecrans.ouvrir("Fin")
+		if joue and Ecrans.ouvert() ~= "Accueil" then -- là, il vient de quitter : le serveur ne le sait pas encore
+			Ecrans.imposer("Fin")
 		end
 	elseif avant and not finie then
 		Ecrans.oublier("Fin") -- même s'il est derrière un autre
@@ -267,7 +267,7 @@ function Interface.avancer(suivi: Suivi.Suivi?, dt: number)
 	else
 		Attente.oublier()
 	end
-	Tableau.avancer(manche, Ecrans.ouvert() == "Fin", dt)
+	Tableau.avancer(manche, Ecrans.ouvert(), dt)
 	if suivi then
 		Munitions.avancer(suivi, dt)
 		Cases.avancer(suivi, dt)

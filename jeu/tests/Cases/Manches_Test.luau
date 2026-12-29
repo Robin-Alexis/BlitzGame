@@ -66,6 +66,17 @@ return function(t: Lanceur.TestContext)
 		t.expect.truthy(joueur.Team)
 	end)
 
+	t.test("quand chacun joue pour soi, on ne change pas de camp", function()
+		surUneManche({ Bleus = 0, Rouges = 0 }, function(equipe)
+			local etat, corps = Manche.lire(), joueur.Character
+			etat.mode = "Solo"
+			Manche.ecrire(etat)
+			Arbitre.changerCamp(joueur)
+			t.expect.equal((joueur.Team :: Team).Name, equipe)
+			t.expect.equal(joueur.Character, corps)
+		end)
+	end)
+
 	t.test("une élimination simple rapporte les points de base", function()
 		t.expect.equal(Points.total(Points.gains(false, 1)), Regles.POINTS_ELIMINATION)
 		t.expect.equal(#Points.gains(false, 1), 1)

@@ -206,7 +206,7 @@ function Bruitages.demarrer()
 	for _, nom in { "TOUCHE", "CRITIQUE", "ELIMINATION", "RIRE", "SOIN", "BONNE_NOUVELLE", "MAUVAISE_NOUVELLE" } do
 		Sons.preparer("Retours", (Melanges :: any)[nom])
 	end
-	for _, nom in { "CRI", "TREMPLIN", "PLOUF", "MOUETTE" } do
+	for _, nom in { "PAS_D_UN_AUTRE", "CRI", "TREMPLIN", "PLOUF", "MOUETTE" } do
 		Sons.preparer("Monde", (Melanges :: any)[nom])
 	end
 end

@@ -95,8 +95,9 @@ local function tirer(coup: Coups.Coup, reste: number?)
 	local bouche = depart(coup)
 	local directions = Balistique.directions(coup.direction, coup.angle, arme.plombs, coup.numero, coup.joueur.UserId)
 	if arme.projectile then
+		local style = Vue.styleDe(coup.joueur, arme.id)
 		for _, direction in directions do
-			Projectiles.lancer(arme, coup.origine, direction, bouche, coup.racine)
+			Projectiles.lancer(arme, coup.origine, direction, bouche, coup.racine, style)
 		end
 		return
 	end

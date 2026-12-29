@@ -54,8 +54,11 @@ function Flots.dresser(carte: Instance)
 		table.clear(liste)
 	end
 	for _, nom in { "Objets", "Alentours" } do
-		for _, objet in (carte :: any)[nom]:GetChildren() do
-			ajouter(objet)
+		local groupe = carte:FindFirstChild(nom)
+		if groupe then
+			for _, objet in groupe:GetChildren() do
+				ajouter(objet)
+			end
 		end
 	end
 end

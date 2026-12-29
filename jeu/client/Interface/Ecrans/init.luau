@@ -94,6 +94,12 @@ function Ecrans.ouvrir(voulu: string?)
 	prevenir(nom)
 end
 
+-- Passe devant tout ce qui est ouvert ; en le quittant, on n'y revient pas.
+function Ecrans.imposer(nom: string)
+	table.clear(chemin)
+	Ecrans.ouvrir(nom)
+end
+
 -- Cet écran n'a plus lieu d'être : il se ferme, ou « Retour » n'y ramène plus.
 function Ecrans.oublier(nom: string)
 	local rang = table.find(chemin, nom)

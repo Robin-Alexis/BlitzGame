@@ -26,7 +26,7 @@ local SEMIS = 0.02 -- et sème une étincelle à cet intervalle, en secondes
 type Vol = {
 	arme: Armes.Arme,
 	projectile: Armes.Projectile,
-	cle: string,
+	cle: string?, -- la réserve où il retourne ; nil : un remplaçant, à jeter
 	part: BasePart,
 	trainee: Trail,
 	origine: Vector3,
@@ -44,29 +44,33 @@ local vols: { Vol } = {}
 local reserves: { [string]: { BasePart } } = {}
 local hasard = Random.new()
 
-local function fabriquer(arme: Armes.Arme, projectile: Armes.Projectile): BasePart
-	local part: BasePart? = nil
+-- Son modèle ; nil s'il n'en a pas, ou si celui de l'arme dont il est une pièce se prépare encore.
+local function copier(arme: Armes.Arme, projectile: Armes.Projectile, style: string): BasePart?
 	if projectile.piece then
-		part = Bibliotheque.exemplaire(arme.id, Vue.style(arme.id), projectile.piece)
-	else
-		local modele = Figurants.trouver(arme.id) -- la grenade a le sien, d'une seule pièce
-		local piece = modele and modele:FindFirstChildWhichIsA("BasePart")
-		part = if piece then piece:Clone() else nil
+		return Bibliotheque.exemplaire(arme.id, style, projectile.piece)
 	end
-	if part == nil then
-		local simple = Instance.new("Part")
-		simple.Size = projectile.taille or Vector3.new(0.25, 0.25, 1.4)
-		simple.Color = projectile.couleur or ACIER
-		simple.Material = if projectile.lumineux then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		simple.Anchored = true
-		simple.CanCollide, simple.CanQuery, simple.CanTouch = false, false, false
-		simple.CastShadow = false
-		local rond = Instance.new("SpecialMesh")
-		rond.MeshType = Enum.MeshType.Sphere
-		rond.Parent = simple
-		part = simple
-	end
-	local objet = part :: BasePart
+	local modele = Figurants.trouver(arme.id) -- la grenade a le sien, d'une seule pièce
+	local piece = modele and modele:FindFirstChildWhichIsA("BasePart")
+	return if piece then piece:Clone() else nil
+end
+
+-- Ce qu'on voit à défaut de modèle : une boule allongée, de sa couleur.
+local function boule(projectile: Armes.Projectile): BasePart
+	local simple = Instance.new("Part")
+	simple.Size = projectile.taille or Vector3.new(0.25, 0.25, 1.4)
+	simple.Color = projectile.couleur or ACIER
+	simple.Material = if projectile.lumineux then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	simple.Anchored = true
+	simple.CanCollide, simple.CanQuery, simple.CanTouch = false, false, false
+	simple.CastShadow = false
+	local rond = Instance.new("SpecialMesh")
+	rond.MeshType = Enum.MeshType.Sphere
+	rond.Parent = simple
+	return simple
+end
+
+-- Son nom, et la traînée qu'il laisse derrière lui.
+local function garnir(objet: BasePart, arme: Armes.Arme, projectile: Armes.Projectile)
 	objet.Name = arme.id
 	local haut, bas = Instance.new("Attachment"), Instance.new("Attachment")
 	haut.Position = Vector3.new(0, projectile.rayon * 0.6, 0)
@@ -82,14 +86,32 @@ local function fabriquer(arme: Armes.Arme, projectile: Armes.Projectile): BasePa
 	trainee.WidthScale = NumberSequence.new(1, 0)
 	haut.Parent, bas.Parent, trainee.Parent = objet, objet, objet
 	objet.Parent = Formes.dossier
-	return objet
 end
 
-function Projectiles.lancer(arme: Armes.Arme, origine: Vector3, direction: Vector3, bouche: Vector3, racine: BasePart)
+-- De quoi montrer ce projectile, et la réserve où le ranger ensuite.
+local function prendre(arme: Armes.Arme, projectile: Armes.Projectile, style: string): (BasePart, string?)
+	local cle = if projectile.piece then `{arme.id}/{style}` else arme.id
+	local prete = reserves[cle] and table.remove(reserves[cle])
+	if prete then
+		return prete, cle
+	end
+	local modele = copier(arme, projectile, style)
+	local objet = modele or boule(projectile)
+	garnir(objet, arme, projectile)
+	return objet, if projectile.piece and modele == nil then nil else cle
+end
+
+-- « style » : l'allure de l'arme du tireur, pour ce qui est une pièce de cette arme.
+function Projectiles.lancer(
+	arme: Armes.Arme,
+	origine: Vector3,
+	direction: Vector3,
+	bouche: Vector3,
+	racine: BasePart,
+	style: string?
+)
 	local projectile = arme.projectile :: Armes.Projectile
-	local cle = if projectile.piece then `{arme.id}/{Vue.style(arme.id)}` else arme.id
-	local reserve = reserves[cle]
-	local part = (reserve and table.remove(reserve)) or fabriquer(arme, projectile)
+	local part, cle = prendre(arme, projectile, style or Vue.CLASSIQUE)
 	local trainee = part:FindFirstChildOfClass("Trail") :: Trail
 	part.CFrame = CFrame.lookAlong(bouche, direction)
 	trainee:Clear()
@@ -112,10 +134,15 @@ function Projectiles.lancer(arme: Armes.Arme, origine: Vector3, direction: Vecto
 end
 
 local function finir(vol: Vol)
+	local cle = vol.cle
+	if cle == nil then
+		vol.part:Destroy()
+		return
+	end
 	vol.trainee.Enabled = false
 	vol.part.CFrame = AILLEURS
-	reserves[vol.cle] = reserves[vol.cle] or {}
-	table.insert(reserves[vol.cle], vol.part)
+	reserves[cle] = reserves[cle] or {}
+	table.insert(reserves[cle], vol.part)
 end
 
 -- Étincelles laissées derrière un sort : elles flottent un instant et s'éteignent.

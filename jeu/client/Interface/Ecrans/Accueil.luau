@@ -108,11 +108,7 @@ local function construireTuiles(aller: Page.Aller)
 		return objet
 	end
 	local camp = ajouter("Groupe", "Équipe", function()
-		if Manche.solo() then
-			Gain.montrer({ dessin = "Medaille", titre = "Pas d'équipe", texte = "Ici, c'est chacun pour soi" })
-		else
-			ReplicatedStorage.Reseau.Camp:FireServer()
-		end
+		ReplicatedStorage.Reseau.Camp:FireServer()
 	end)
 	embleme = Dessin.neuf("Embleme_Bleus", {
 		AnchorPoint = Theme.MILIEU,

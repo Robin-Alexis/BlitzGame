@@ -12,7 +12,6 @@ local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
 local Atouts = require(ReplicatedStorage.Simulation.Atouts)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Camp = require(script.Parent.Camp)
-local Carriere = require(ReplicatedStorage.Partage.Carriere)
 local Chutes = require(script.Chutes)
 local Corps = require(ReplicatedStorage.Partage.Corps)
 local Coups = require(script.Parent.Coups)
@@ -119,6 +118,15 @@ local function voiler(figure: Figure, racine: BasePart, dt: number)
 	end
 end
 
+-- A-t-il le sol sous les pieds, là où on le voit ?
+function Figures.auSol(racine: BasePart): boolean
+	local exclus, figure = { racine.Parent :: Instance }, figures[racine]
+	if figure then
+		table.insert(exclus, figure.modele)
+	end
+	return workspace:Raycast(racine.Position, -Vector3.yAxis * AU_SOL, Rayons.sauf(exclus)) ~= nil
+end
+
 -- Met un joueur debout à jour. Aussi appelé par les essais, sur le joueur lui-même.
 function Figures.montrer(joueur: Player, racine: BasePart, dt: number)
 	local etat = Etat.lire(racine)
@@ -145,17 +153,16 @@ function Figures.montrer(joueur: Player, racine: BasePart, dt: number)
 	local acteur, poste = figure.acteur, Postes.lire(racine)
 	Acteur.habiller(acteur, Camp.de(joueur).nom)
 	if etat.arme ~= Armes.SUR_PIED then
-		Acteur.armer(acteur, etat.arme, if Carriere.doree(joueur, etat.arme) then Vue.OR else Vue.CLASSIQUE)
+		Acteur.armer(acteur, etat.arme, Vue.styleDe(joueur, etat.arme))
 	end
 	voiler(figure, racine, pas)
 	local clip, image = geste(figure, etat)
 	local hauteur = Regards.lire(racine)
-	local parametres = Rayons.sauf({ racine.Parent :: Instance, figure.modele })
 	local _, cap = racine.CFrame:ToOrientation()
 	Acteur.avancer(acteur, {
 		racine = CFrame.new(ici) * CFrame.Angles(0, cap, 0),
 		vitesse = if vitesse.Magnitude > VITE then vitesse.Unit * VITE else vitesse,
-		auSol = workspace:Raycast(ici, -Vector3.yAxis * AU_SOL, parametres) ~= nil,
+		auSol = Figures.auSol(racine),
 		regard = Vector2.new(0, hauteur),
 		posture = posture(etat, vitesse),
 		clip = clip,
