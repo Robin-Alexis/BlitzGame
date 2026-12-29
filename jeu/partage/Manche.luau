@@ -8,6 +8,7 @@ export type Etat = {
 	phase: string, -- « Jeu », puis « Resultat »
 	numero: number,
 	fin: number, -- heure du serveur à laquelle la phase s'arrête
+	objectif: number, -- score à atteindre
 	scores: { [string]: number }, -- par équipe ; restent à zéro quand chacun joue pour soi
 	gagnant: string, -- équipe qui a gagné, ou identifiant du joueur ; vide en cas d'égalité
 }
@@ -40,6 +41,7 @@ function Manche.lire(): Etat
 		phase = dossier:GetAttribute("Phase") or Manche.JEU,
 		numero = dossier:GetAttribute("Numero") or 0,
 		fin = dossier:GetAttribute("Fin") or 0,
+		objectif = dossier:GetAttribute("Objectif") or 0,
 		scores = { Bleus = dossier:GetAttribute("Bleus") or 0, Rouges = dossier:GetAttribute("Rouges") or 0 },
 		gagnant = dossier:GetAttribute("Gagnant") or "",
 	}
@@ -58,6 +60,7 @@ function Manche.ecrire(etat: Etat)
 	dossier:SetAttribute("Gagnant", etat.gagnant)
 	dossier:SetAttribute("Numero", etat.numero)
 	dossier:SetAttribute("Fin", etat.fin)
+	dossier:SetAttribute("Objectif", etat.objectif)
 	dossier:SetAttribute("Phase", etat.phase)
 end
 

@@ -9,6 +9,7 @@ local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Cartes = require(ReplicatedStorage.Partage.Configuration.Cartes)
 local Classes = require(ReplicatedStorage.Partage.Configuration.Classes)
 local Equipement = require(ReplicatedStorage.Partage.Equipement)
+local Manche = require(ReplicatedStorage.Partage.Manche)
 local Preparation = require(ReplicatedStorage.Partage.Preparation)
 
 local reseau = ReplicatedStorage.Reseau
@@ -41,13 +42,16 @@ function Choix.changer(pas: number)
 	classe = voisin(Equipement.CLASSES, classe, pas)
 end
 
--- La map pour laquelle il a voté ; sans avis, celle en place.
+-- La map pour laquelle il a voté ; sans avis, celle en place, ou celle qui vient quand la manche est finie.
 function Choix.map(): string
 	local vote = Players.LocalPlayer:GetAttribute(Attributs.VOTE_CARTE)
-	return if type(vote) == "string" then vote else Preparation.carte()
+	if type(vote) == "string" then
+		return vote
+	end
+	return if Manche.lire().phase == Manche.RESULTAT then Preparation.suivante() else Preparation.carte()
 end
 
--- Seul, on y va tout de suite ; à plusieurs, c'est un vote pour la manche suivante (serveur/Arbitre).
+-- Seul, on y va tout de suite ; à plusieurs, c'est un vote contre le tirage au sort (serveur/Arbitre).
 function Choix.voterMap(id: string)
 	reseau.VoterCarte:FireServer(id)
 end

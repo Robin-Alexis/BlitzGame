@@ -1,6 +1,6 @@
 # Mode d'emploi
 
-> **Le jeu actuel (Pagaille : deux maps, 7 classes et 30 armes) est plus bas, dans « Tester le jeu ».** Juste en dessous, c'est la première version, avec ses 19 armes.
+> **Le jeu actuel (Pagaille : trois maps, 7 classes et 30 armes) est plus bas, dans « Tester le jeu ».** Juste en dessous, c'est la première version, avec ses 19 armes.
 
 **Il faut un ordinateur avec Roblox Studio.**
 
@@ -45,11 +45,15 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 | M (sur téléphone : le chrono, en haut au milieu) | Pause : classe, camp, stand de tir, mode, options, quitter. La map se choisit dans le hangar |
 | T | Style doré, pour les classes dont tu as acheté l'or ; toutes au stand de tir |
 | Tab | Scores |
-| E | Entrer au stand de tir, ou en sortir : la porte au panneau rouge, au bout de la cour. À Fort-Fracas, prendre ou lâcher une mitrailleuse |
+| E | Entrer au stand de tir, ou en sortir : la porte au panneau rouge, au bout de la cour. À Fort-Fracas et à Mont-Boucan, prendre ou lâcher une mitrailleuse |
 
-**Après un changement dans `jeu/`** : dans Git Bash, `sh jeu/verifier.sh` contrôle le code et reconstruit le jeu, à ouvrir dans `jeu/construction/Pagaille.rbxl`.
+**Après un changement dans `jeu/`** : dans Git Bash, `sh jeu/verifier.sh` contrôle le code et reconstruit le jeu, à ouvrir dans `jeu/construction/Pagaille.rbxl`. `jeu/Pagaille.rbxl` est le même en plus léger ; pour le refaire :
 
-**Lancer les tests** (126 à Fort-Fracas, 118 à Port-Boulon) : une fois entré en partie, vue Serveur, dans la barre de commande. Une minute, puis le résultat s'affiche dans la fenêtre Sortie.
+```sh
+node jeu/alleger.mjs jeu/construction/Pagaille.rbxl jeu/Pagaille.rbxl
+```
+
+**Lancer les tests** (140 à Fort-Fracas, 132 à Port-Boulon, 142 à Mont-Boucan) : une fois entré en partie, vue Serveur, dans la barre de commande. Une minute, puis le résultat s'affiche dans la fenêtre Sortie.
 
 ```lua
 require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 60)
@@ -66,7 +70,7 @@ Avant :
 
 Ensuite, le propriétaire :
 
-1. ouvre `jeu/construction/Pagaille.rbxl`, puis File > Publish, donne un nom et clique sur Save. Le jeu part sur Roblox, mais reste privé. **S'arrêter là** : refaire File > Publish ensuite ouvre la fenêtre qui rend le jeu public (« Continue », puis des questions sur le contenu). La fermer si elle apparaît ;
+1. ouvre `jeu/Pagaille.rbxl`, puis File > Publish, donne un nom et clique sur Save. Le jeu part sur Roblox, mais reste privé. **S'arrêter là** : refaire File > Publish ensuite ouvre la fenêtre qui rend le jeu public (« Continue », puis des questions sur le contenu). La fermer si elle apparaît ;
 2. dans File > Experience Settings > Security, coche « Allow Mesh / Image APIs » ;
 3. clique sur Collaborate, en haut à droite, cherche son ami, choisit **Edit**, puis Save. Attention : son ami peut alors tout modifier ;
 4. dans le menu à côté du bouton Play, choisit **New Team Test**, puis Play.
@@ -80,12 +84,15 @@ Après un changement du code, renvoyer le nouveau fichier : File > Publish As, s
 
 ### Jouer en ligne avec des amis
 
-Personne ne l'a encore essayé. Voici ce que demande Roblox, lu le 28 décembre 2026 :
+Personne ne l'a encore essayé. Voici ce que demande Roblox, relu le 29 décembre 2026 :
 
 1. **Ton compte.** Le jeu fabrique ses modèles au démarrage. En ligne, Roblox ne le permet que si le propriétaire du jeu a au moins 13 ans et a fait vérifier son identité, avec une pièce d'identité ([annonce de Roblox](https://devforum.roblox.com/t/client-beta-in-experience-mesh-image-apis-now-available-in-published-experiences/3267293), [toujours vrai en mai 2026](https://devforum.roblox.com/t/full-release-introducing-createdatamodelcontent-convert-editable-mesh-and-image-data-into-static-content/4541898)). Tes amis n'ont pas à le faire.
-2. **Publier.** Ouvre `jeu/construction/Pagaille.rbxl`, la version à jour, puis File > Publish. [Au début, toi seul peux y entrer](https://create.roblox.com/docs/production/publishing/publish-games-and-places).
+2. **Publier.** Ouvre `jeu/Pagaille.rbxl`, puis File > Publish. Une fenêtre demande un nom : écris-le, clique sur **Save**, et c'est tout. [Au début, toi seul peux y entrer](https://create.roblox.com/docs/production/publishing/publish-games-and-places). Ne pas refaire File > Publish ensuite : c'est la fenêtre qui rend le jeu public.
 3. **Autoriser les modèles.** File > Experience Settings > Security, coche « Allow Mesh / Image APIs ».
-4. **Inviter.** Bouton Collaborate, en haut à droite, onglet Early testers ([annonce d'octobre 2026](https://devforum.roblox.com/t/a-simpler-path-to-publish-plus-invite-early-testers/4930524)). Dix personnes au plus. Elles doivent être dans tes amis Roblox, et avoir vérifié leur âge, comme toi.
+4. **Vingt places.** Le jeu est réglé pour 20 joueurs, dix contre dix. Une fois en ligne, c'est le site qui décide : [Creator Dashboard](https://create.roblox.com/dashboard/creations), le jeu, Configurations > Places, la place, et le nombre de joueurs par serveur. Claude peut le faire à ta place, avec ton accord.
+5. **Inviter.** File > Invite early testers ([mode d'emploi](https://create.roblox.com/docs/production/publishing/publish-games-and-places#invite-early-testers)). Dix personnes au plus. Elles doivent être dans tes amis Roblox, d'un âge proche du tien, et avoir vérifié leur âge, comme toi.
+
+Ensuite, Roblox met tout le monde ensemble : on tombe dans la partie de ses amis s'il y reste de la place, sinon dans une autre. La map est tirée au sort (`docs/ARSENAL.md`, « Les parties »).
 
 Sans pièce d'identité, il reste une autre voie : envoyer une fois pour toutes les modèles sur Roblox. Le jeu se chargerait aussi plus vite. Mais c'est définitif, et le script qui le ferait reste à écrire.
 

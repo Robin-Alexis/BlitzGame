@@ -202,8 +202,8 @@ function Score.avancer(etat: Manche.Etat, dt: number)
 		habiller(cotes[rang], equipe, not mode.equipes)
 		montrerFanion(cotes[rang], etat, equipe)
 	end
-	montrerCote(cotes[1], nous, mode.objectif, nous > eux, dt)
-	montrerCote(cotes[2], eux, mode.objectif, eux > nous, dt)
+	montrerCote(cotes[1], nous, etat.objectif, nous > eux, dt)
+	montrerCote(cotes[2], eux, etat.objectif, eux > nous, dt)
 
 	local reste = math.max(0, etat.fin - workspace:GetServerTimeNow())
 	local secondes = math.ceil(reste)

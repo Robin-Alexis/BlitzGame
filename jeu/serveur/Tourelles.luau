@@ -101,7 +101,8 @@ function Tourelles.poser(joueur: Player, racine: BasePart, direction: Vector3, m
 	end)
 end
 
--- L'adversaire le plus proche qu'elle puisse voir. Celui qui s'est fondu dans le décor lui échappe.
+-- L'adversaire le plus proche qu'elle puisse voir. Celui qui s'est fondu dans le décor lui échappe ; elle ne perd pas ses
+-- balles sur celui que rien ne peut blesser.
 local function viser(racine: BasePart): (BasePart?, number)
 	local oeil = racine.Position + Partage.OEIL
 	local choisi: BasePart?, distance = nil, REGLAGES.portee
@@ -109,7 +110,7 @@ local function viser(racine: BasePart): (BasePart?, number)
 		local ecart = (Corps.milieu(cible) - oeil).Magnitude
 		local joueur = Players:GetPlayerFromCharacter(cible.Parent :: Model)
 		local cache = joueur ~= nil and Atouts.exerce(joueur, cible, "Fondu")
-		if ecart < distance and not cache and not Degats.cachee(oeil, cible, racine) then
+		if ecart < distance and not (cache or Corps.protege(cible)) and not Degats.cachee(oeil, cible, racine) then
 			choisi, distance = cible, ecart
 		end
 	end

@@ -67,8 +67,9 @@ function Regard.cible(): Cible?
 	return cible
 end
 
+-- Un adversaire qu'on peut blesser : le viseur rougit.
 function Regard.adversaire(): boolean
-	return cible ~= nil and not cible.allie
+	return cible ~= nil and not cible.allie and not Corps.protege(cible.racine)
 end
 
 return Regard

@@ -9,6 +9,8 @@ local VERT = Color3.fromHex("5BE07C")
 
 local Teintes = {}
 
+Teintes.PROTECTION = Color3.fromHex("F2F8FF") -- rien ne peut le blesser : il sort de sa base
+
 Teintes.OBJETS = {
 	Kit = VERT,
 	Tonique = Color3.fromHex("FFC928"),

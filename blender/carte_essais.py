@@ -10,8 +10,8 @@ PLATEAU = 2.5                               # rayon du plateau d'un tremplin (ca
 ELAN, CAPS = 7., (0, 45, -45, 90, -90)      # Tremplins_Test : studs de marche avant le tremplin, et par où l'on y vient
 MARCHE_MAX = 1.6                            # studs : au-delà, un marcheur bute sur le bord du plateau, au lieu d'y monter
 CARRURE, STATURE, LIBRE = 1., 5., 3.        # le corps : demi-largeur, hauteur ; la place à garder tout autour pendant qu'il monte
-PIVOT, OEIL, BOUCHE, CORPS = 3.15, np.array([0, 1.35, 4.2]), np.array([0, 0, -4.35]), 3.3   # partage/Postes
-DEGAGE = 15.                                # Postes_Test : studs, devant l'œil et le canon
+PIVOT, OEIL, CORPS = 3.15, np.array([0, 1.35, 4.2]), 3.3   # partage/Postes
+DEGAGE = 15.                                # Postes_Test : studs, devant l'œil et l'axe de l'arme
 
 
 def elan(de, vers):
@@ -29,10 +29,11 @@ class Lieu:
 
     def pres(s, P, r): return [s.V[k] for k in np.flatnonzero((np.abs(s.C - P) <= s.B + r).all(1))]
 
-    def rayon(s, o, d, l):
-        """Le premier volume que touche un rayon, et à quelle distance. Comme pour Roblox, celui d'où il part ne compte pas."""
+    def rayon(s, o, d, l, cordes=False):
+        """Le premier volume que touche un rayon, et à quelle distance. Comme pour Roblox, celui d'où il part ne compte pas ; les cordes (« Fabric ») laissent passer les balles, sauf si on les demande."""
         o, d = np.asarray(o, float), np.asarray(d, float); pire = (l, None); m = o + d * l / 2
         for v in s.pres(m, np.abs(d) * l / 2 + .01):
+            if v.mat == 'Fabric' and not cordes: continue
             n, k = v.N @ d, v.D - v.N @ (o - v.c)      # dans le volume tant que n t <= k, pour chaque face
             if (k >= 0).all() or ((np.abs(n) < 1e-9) & (k < 0)).any(): continue
             with np.errstate(divide='ignore', invalid='ignore'): t = k / n
@@ -75,7 +76,7 @@ def escaliers(lieu, R):
 
 
 def mitrailleuses(lieu, L):
-    """Pour tous les caps permis : le tireur a sa place et un sol plat, et rien ne bouche son œil ni le canon."""
+    """Pour tous les caps permis : le tireur a sa place et un sol plat, et rien ne bouche son œil ni le canon, pas même une corde."""
     r = []
     for i, (x, z, y, angle, large, haut, bas) in enumerate(L):
         pied, vus = np.array([x, y, z]), set()
@@ -86,8 +87,8 @@ def mitrailleuses(lieu, L):
             if q: vus.add(f'le tireur est dans {q.nom}, au cap {angle + tour:.0f}')
             for h in (-bas, 0, haut):
                 b = radians(h); M = Ry @ np.array([[1, 0, 0], [0, cos(b), -sin(b)], [0, sin(b), cos(b)]])
-                for nom, d in (('l\'œil', OEIL), ('le canon', BOUCHE)):
-                    t, q = lieu.rayon(pied + [0, PIVOT, 0] + M @ d, -M[:, 2], DEGAGE)
+                for nom, d in (('l\'œil', OEIL), ('le canon', 0 * OEIL)):
+                    t, q = lieu.rayon(pied + [0, PIVOT, 0] + M @ d, -M[:, 2], DEGAGE, True)
                     if q: vus.add(f'{nom} est bouché à {t:.0f} studs par {q.nom}, à la hauteur {h}')
         r += [f'mitrailleuse {i + 1} {f(pied)} : {q}' for q in sorted(vus)]
     return r

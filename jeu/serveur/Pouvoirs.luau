@@ -22,7 +22,7 @@ local soins: { [BasePart]: number } = {} -- heure du prochain soin de ceux qui e
 
 function Pouvoirs.utiliser(joueur: Player, racine: BasePart, id: string, origine: Vector3, direction: Vector3)
 	if id == "GrandBond" then
-		Protection.lever(racine)
+		Protection.lever(joueur)
 		local pieds = racine.Position - Vector3.yAxis * (Corps.HAUTEUR - 0.5)
 		Tirs.exploser({
 			joueur = joueur,

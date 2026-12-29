@@ -1,6 +1,7 @@
 --!strict
 -- Ce qui reste visible sur un joueur tant qu'un objet ou un pouvoir agit : le contour doré du tonique, celui d'acier de la
--- cuirasse, le jetpack et sa flamme ; et, avec l'œil de lynx, les adversaires à travers les murs.
+-- cuirasse, le jetpack et sa flamme ; avec l'œil de lynx, les adversaires à travers les murs ; et, en blanc, ceux sur qui
+-- tirer ne sert à rien.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -86,6 +87,8 @@ local function silhouette(joueur: Player, racine: BasePart, lynx: boolean): (Col
 		return nil, false
 	elseif lynx and not Camp.allie(joueur) and not Atouts.exerce(joueur, racine, "Fondu") then
 		return Camp.de(joueur).vif, true
+	elseif Corps.protege(racine) and not Camp.allie(joueur) then
+		return Teintes.PROTECTION, false
 	elseif Atouts.sousEffet(racine, "Tonique") then
 		return Teintes.OBJETS.Tonique, false
 	elseif Atouts.exerce(joueur, racine, "Cuirasse") then

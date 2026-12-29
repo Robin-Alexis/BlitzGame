@@ -7,7 +7,7 @@ import numpy as np
 from carte_regles import K, KX, KY, KZ, grand
 
 # côté d'une image en studs : plus c'est petit, plus la matière est serrée
-TUILE = dict(Pierre=16, Granit=20, Dalles=18, Paves=16, Crepi=18, Bois=10, Tuiles=6, Tole=8, Coque=20, Metal=10, Lisse=8, Taille=11, Herbe=12, Sable=16, Roche=30, Feuillage=5, Terre=17, Rempart=16, Ecailles=7)
+TUILE = dict(Pierre=16, Granit=20, Dalles=18, Paves=16, Crepi=18, Bois=10, Tuiles=6, Tole=8, Coque=20, Metal=10, Lisse=8, Taille=11, Herbe=12, Sable=16, Roche=30, Feuillage=5, Terre=17, Rempart=16, Ecailles=7, Basalte=30, Ecorce=11, Lave=22, Chaume=9, Cascade=14)
 BLANC = (1., 1., 1.)
 X, Y, Z = np.eye(3)
 

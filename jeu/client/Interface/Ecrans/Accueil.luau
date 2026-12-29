@@ -21,6 +21,7 @@ local Manche = require(ReplicatedStorage.Partage.Manche)
 local Modes = require(ReplicatedStorage.Partage.Configuration.Modes)
 local Page = require(script.Parent.Page)
 local Preparation = require(ReplicatedStorage.Partage.Preparation)
+local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
 local Suivi = require(script.Parent.Parent.Parent.Suivi)
 local Theme = require(script.Parent.Parent.Theme)
 local Vignette = require(script.Parent.Parent.Vignette)
@@ -270,7 +271,13 @@ function Accueil.ouvrir()
 	Page.arriver(colonne, PLACE_COLONNE, Vector2.new(COLONNE.X + MARGE, 0), 1)
 end
 
--- La map voulue ; et, dessous, le mode, ou pourquoi on n'y est pas encore.
+-- Ce qu'on y joue en ce moment ; et, à plusieurs, combien l'on est.
+local function resume(): string
+	local mode, presents = Modes.parId[Manche.lire().mode].nom, #Players:GetPlayers()
+	return if presents > 1 then `{mode} · {presents}/{Regles.PLACES} joueurs` else mode
+end
+
+-- La map voulue ; et, dessous, ce qu'on y joue, ou pourquoi on n'y est pas encore.
 local function avancerMap()
 	local voulue = Choix.map()
 	if voulue ~= map then
@@ -279,9 +286,9 @@ local function avancerMap()
 		photo.titre.Text = Cartes.parId[map].nom
 	end
 	photo.mode.Text = if map ~= Preparation.carte()
-		then "Prochaine manche"
+		then (if map == Preparation.suivante() then "Prochaine manche" else "Ton vote")
 		elseif not Preparation.prete() then `{math.round(Preparation.avancement() * 100)} %`
-		else Modes.parId[Manche.lire().mode].nom
+		else resume()
 end
 
 local function avancerDefis()

@@ -29,7 +29,7 @@ def imprimer(f, nom, milieu=(.5, .5), couleurs=72):
         f.rvb = f.rvb * (1 - .22 * (ombre * trame(f, f.l / 2, f.h / 2, 420, 3.2))[..., None])
 
 
-@dessin(300, 150, 'Photo_FortFracas', 'Photo_PortBoulon')
+@dessin(300, 150, 'Photo_FortFracas', 'Photo_PortBoulon', 'Photo_MontBoucan')
 def _(f, nom):
     """La map en photo, en demi."""
     imprimer(f, nom[6:])

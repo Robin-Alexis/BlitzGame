@@ -9,6 +9,11 @@ export type ParEquipe<T> = { [string]: T }
 export type Tremplin = { de: Vector3, vers: Vector3 }
 -- « angle » en degrés, 0 vers le nord ; puis jusqu'où elle tourne de chaque côté, se lève et s'abaisse.
 export type Mitrailleuse = { pied: Vector3, angle: number, debattement: number, haut: number, bas: number }
+-- Un morceau d'anneau, à hauteur du sol : entre deux rayons, et de chaque côté d'un angle en degrés, 0 vers l'est, 90 vers le sud.
+export type Coulee = { centre: Vector3, pres: number, loin: number, angle: number, ouverture: number }
+-- « douve » : les deux rayons de l'anneau de lave ; « gueule » : la hauteur d'où sort la fumée.
+export type Cratere = { fond: Vector3, rayon: number, douve: Vector2, gueule: number }
+export type Chute = { haut: Vector3, bas: Vector3, largeur: number }
 export type Vol = { centre: Vector3, rayon: number, tour: number, phase: number } -- tour en secondes, négatif : à l'envers
 
 export type Regles = {
@@ -35,11 +40,15 @@ export type Regles = {
 	TREMPLINS: { Tremplin },
 	MITRAILLEUSES: { Mitrailleuse },
 	MOUETTES: { Vol },
+	LAVE: { Coulee },
+	CRATERES: { Cratere },
+	CHUTES: { Chute }, -- l'eau qui tombe
 }
 
 local CARTES: { [string]: Regles } = {
 	PortBoulon = require(script.PortBoulon) :: any,
 	FortFracas = require(script.FortFracas) :: any,
+	MontBoucan = require(script.MontBoucan) :: any,
 }
 
 local enPlace = setmetatable({}, {

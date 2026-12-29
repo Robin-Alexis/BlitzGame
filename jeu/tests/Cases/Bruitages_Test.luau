@@ -5,10 +5,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Partage.Configuration.Armes)
+local Cartes = require(ReplicatedStorage.Partage.Configuration.Cartes)
 local Catalogue = require(ReplicatedStorage.Client.Sons.Catalogue)
 local Melanges = require(ReplicatedStorage.Client.Effets.Bruitages.Melanges)
+local Paysage = require(ReplicatedStorage.Client.Sons.Paysage)
 local Reglages = require(ReplicatedStorage.Partage.Donnees.Reglages)
 local Lanceur = require(script.Parent.Parent.RunUnitTest)
+
+local TOUR = 20 -- secondes : une boucle plus courte se remarque
 
 -- Tous les mélanges, avec leur nom complet : « TIRS.Plombier », « SOIN »…
 local function tous(): { [string]: { Catalogue.Couche } }
@@ -82,6 +86,18 @@ return function(t: Lanceur.TestContext)
 				local duree = prise.fin - prise.debut
 				assert(prise.debut >= 0 and duree >= 0.08 and duree <= 4, `{nom} : passage {prise.id} mal découpé`)
 				assert(prise.force < 0 and prise.force > -40, `{nom} : force de {prise.id} invraisemblable`)
+			end
+		end
+	end)
+
+	t.test("les bruits du paysage tournent en boucle, et un lecteur sait les jouer", function()
+		for carte in Catalogue.AMBIANCES do
+			assert(Cartes.parId[carte], `Ambiance d'une map inconnue : {carte}`)
+		end
+		for niveau, liste in { [Paysage.FOND] = Catalogue.AMBIANCES, [0] = Catalogue.BOUCLES } do
+			for nom, prise in liste do
+				assert(prise.fin - prise.debut > TOUR, `{nom} : la boucle est trop courte`)
+				assert(Catalogue.volume(prise, niveau) <= Catalogue.VOLUME_MAX, `{nom} : prise trop faible`)
 			end
 		end
 	end)

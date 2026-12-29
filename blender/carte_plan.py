@@ -1,7 +1,7 @@
 """Plan d'une map vue de dessus, pour la mini-carte : 1024 points de côté, le nord en haut.
-Lancer : python carte_plan.py [PortBoulon|FortFracas] [sortie.png]      -> sortie/carte/brut/<map>/Plan.png
+Lancer : python carte_plan.py [PortBoulon|FortFracas|MontBoucan] [sortie.png]      -> sortie/carte/brut/<map>/Plan.png
 
-Le sol de chaque map est peint d'après ses mesures : le terrain et les routes de Fort-Fracas, les quais et les niveaux de Port-Boulon.
+Le sol de chaque map est peint d'après ses mesures : le terrain et les routes de Fort-Fracas et de Mont-Boucan, les quais et les niveaux de Port-Boulon.
 Ce qui se dresse dessus vient de ses volumes : murs bruns, caisses plus claires, étages plus foncés à mesure qu'ils montent, toits en voile."""
 import os, sys, json
 import numpy as np
@@ -9,11 +9,12 @@ from scipy.ndimage import minimum_filter
 from PIL import Image, ImageDraw
 
 ICI = os.path.dirname(os.path.abspath(__file__)); BRUT = os.path.join(ICI, '..', 'sortie', 'carte', 'brut')
-COTES = dict(PortBoulon=960, FortFracas=960)   # studs couverts par chaque dessin
+COTES = dict(PortBoulon=960, FortFracas=960, MontBoucan=960)   # studs couverts par chaque dessin
 POINTS = 1024
 MER, GUE, SOL, MUR, CAISSE, BORD, PLAGE, BLEU, ROUGE, MARCHE, ROCHE = '5BA9CF', '8CCBE2', 'F6EBD0', '7A4F38', 'C99A62', '9A6B46', 'EAD7A2', 'BCD5F3', 'F3C1B8', 'FBF1DA', 'B5A588'
 NIVEAUX = [(0, 'F6EBD0'), (6, 'F3E2BC'), (14, 'EFD3A0'), (24, 'E2BC85'), (34, 'CF9F66'), (44, 'BF8A54')]   # hauteur d'un sol ou d'un toit -> teinte
-FEUILLUS = dict(Olivier=(3.4, '8FB05A'), Olivier2=(3.2, '8FB05A'), Cypres=(1.9, '5E8E4A'), Pin=(3.6, '6F9E50'), Palmier=(3.6, '7DB058'), PalmierHaut=(3.6, '7DB058'), Buisson=(1.8, '8FB05A'), GrandesFeuilles=(1.5, '7DB058'), GrandesFeuilles2=(1.5, '7DB058'))
+FEUILLUS = dict(Olivier=(3.4, '8FB05A'), Olivier2=(3.2, '8FB05A'), Cypres=(1.9, '5E8E4A'), Pin=(3.6, '6F9E50'), Palmier=(3.6, '7DB058'), PalmierHaut=(3.6, '7DB058'), Buisson=(1.8, '8FB05A'), GrandesFeuilles=(1.5, '7DB058'), GrandesFeuilles2=(1.5, '7DB058'),
+                Cocotier1=(4., '7DB058'), Cocotier2=(4., '7DB058'), Cocotier3=(4., '7DB058'), Bananier=(3.4, '8CC152'), ArbreJungle1=(6.4, '5FA046'), ArbreJungle2=(6.4, '68AB4A'), GrandesFeuilles3=(1.8, '7DB058'))
 CULTURES = dict(ble='EBCB74', vigne='A9C05E', lavande='B9A5DA')
 COULEURS = lambda c: np.array(list(bytes.fromhex(c)), float)
 entiers = lambda c: tuple(int(v) for v in c)
@@ -30,6 +31,11 @@ def enveloppe(P):
             h.append(p)
         return h[:-1]
     return demi(P) + demi(P[::-1]) if len(P) > 2 else P
+
+
+def bords(c, h, m, saut=1.2, gras=5):
+    """Assombrit le bord de tout ce qui dépasse de ses voisins."""
+    g = minimum_filter(h, gras); c = c.copy(); b = m & (h - g > saut); c[b] = c[b] * .62; return c
 
 
 class Feuille:
@@ -49,12 +55,18 @@ class Feuille:
         if v.forme == 'S': r = v.e[0]; g = max(r * r - max(0, sol * s.K[1] - v.c[1]) ** 2, 0) ** .5; u = np.arange(20) * np.pi / 10; s8 = np.stack([np.cos(u) * g, np.where(u < 3, r, -r), np.sin(u) * g], 1)   # un rocher : le rond qui dépasse du sol
         V = (s8 @ R.T + v.c) / s.K; e = V.max(0) - V.min(0); return dict(A=enveloppe(V[:, [0, 2]]), bas=V[:, 1].min(), haut=V[:, 1].max(), e=e, mince=min(t[0], t[2]) if v.forme != 'C' else t[1], aire=e[0] * e[2], mat=v.mat, forme=v.forme, ou=(i, j), pied=sol, R=R, c=c, t=t, **k)
 
-    def releve(s, pied, bois=()):
-        """Tout ce qui se dresse, du plus bas au plus haut, puis les arbres. bois : arbres en plus, (objet, x, y, z, angle, échelle) en studs."""
+    def etages(s, *debuts):
+        """Hauteur et emprise des volumes des modèles dont le nom commence ainsi."""
+        from carte_controle import Volume
+        L = [f for n, _, V in s.D['batiments'] if n.startswith(debuts) for c in V if len((f := s.fiche(Volume(c, n), lambda *_: 0.))['A']) > 2]; return s.calque(sorted(L, key=lambda f: f['haut']), lambda f: 0)[1:]
+
+    def releve(s, pied, bois=(), peints=('Sol',)):
+        """Tout ce qui se dresse, du plus bas au plus haut, puis les arbres. bois : arbres en plus, (objet, x, y, z, angle, échelle) en studs ; peints : débuts
+        des noms des modèles déjà peints avec le sol."""
         from carte_controle import Volume
         (KX, _, KZ), L, arbres = s.K, [], []
         for nom, _, cols in s.D['batiments']:
-            if not nom.startswith('Sol'): L += [(Volume(c, nom), 'mur', nom) for c in cols]
+            if not nom.startswith(peints): L += [(Volume(c, nom), 'mur', nom) for c in cols]
         for nom, x, y, z, a in s.D['poses']:
             if abs(z) > 480: continue   # le stand de tir, hors de la map
             if nom in FEUILLUS: arbres.append((x / KX, z / KZ, FEUILLUS[nom][0] / KX, FEUILLUS[nom][1])); continue
@@ -85,10 +97,6 @@ class Feuille:
             if f['sorte'] == 'objet': return entiers(COULEURS(CAISSE if f['aire'] > 2 else MUR))
             if marchable(f): return niveau(f['haut'])
             return entiers(COULEURS(MUR)) if f['mince'] < 2.7 or f['e'][1] < 2.7 and f['aire'] < 14 else niveau(f['haut'])
-
-        def bords(c, h, m, saut=1.2, gras=5):
-            """Assombrit le bord de tout ce qui dépasse de ses voisins."""
-            g = minimum_filter(h, gras); c = c.copy(); b = m & (h - g > saut); c[b] = c[b] * .62; return c
 
         C = s.C; bons = [f for f in fiches if f['e'][1] > 1.1 and f['haut'] > f['pied'] + 1.1 or toit(f)]; toits = [f for f in bons if toit(f)]; reste = [f for f in bons if not toit(f)]
         c, h, m = s.calque(reste, teinter); C[m] = bords(c, h, m)[m]; ct, ht, mt = s.calque(toits, teinter); ct = bords(ct, ht, mt); C[mt] = C[mt] * .34 + ct[mt] * .66
@@ -127,30 +135,63 @@ def port_boulon():
     for x0, x1 in P.ESCALIERS_CALE: montee(x0, x1, P.PIED_CALE, P.TETE_CALE, 2., .75, 'C9A878')
     for (x0, x1, z0, z1, z2), dehors in ((P.RAMPE_EST, 1), (P.RAMPE_OUEST, 0)): montee(x0, x1, z0, z1, 6., 3., 'EBD8B2'); mettre(dans((x0, x1, z1, z2)), 'F3E0B6'); q = (x0, x1)[dehors]; mettre(dans((q - 1.1 * dehors, q + 1.1 * (1 - dehors), z0, z2)), BORD)
     # la hauteur du sol, d'après les volumes des sols
-    from carte_controle import Volume
-    sols = sorted((f.fiche(Volume(c, n), lambda *_: 0.) for n, _, L in f.D['batiments'] if n.startswith('Sol') for c in L), key=lambda q: q['haut']); H = f.calque([q for q in sols if len(q['A']) > 2], lambda q: 0)[1]
+    H = f.etages('Sol')[0]
     return f.dresser(*f.releve(lambda c, i, j: float(H[i, j]), D.village() + [(n, -x, y, -z, g, e) for n, x, y, z, g, e in D.village()]), lambda q: q['nom'].startswith('Murailles') and q['mince'] > 2, dict(Ferry='FFFFFF', Carcasse='C98F52', Grue='EDBB3A', Massifs='A3BF66'),
                      [(cour & (Z > 0), 'A6CBFF'), (cour & (Z < 0), 'FFB0A2')])
 
 
-# ------------------------------------------------------------------ Fort-Fracas
+# ------------------------------------------------------------------ les îles
+class Relief:
+    """Le sol d'une île, lu dans son module de terrain T : H, la hauteur partout ; sec, au-dessus de la plage ; loin, derrière la crête. Le relief est doux :
+    une grille quatre fois moins serrée que le dessin suffit."""
+    def __init__(s, f, T):
+        gros = f.n // 4; g = (np.arange(gros) + .5) / gros * f.cote - f.cote / 2; s.x, s.z = np.meshgrid(g, g); s.f = f; h = T.hauteur(s.x, s.z); s.H = s.lisse(h); gz, gx = np.gradient(h, f.cote / gros)
+        s.raide, s.vert, s.loin, s.route = s.lisse(np.hypot(gx, gz)) > .8, s.lisse(T.verdure(s.x, s.z)), np.abs(f.Z) > T.pied_crete(f.X) + 1, s.lisse(T.aux_routes(s.x, s.z)) < 0; s.ombre = 1 + s.lisse(np.clip((gx + gz) * .42, -.14, .14)); s.EAU = f.D['regles']['EAU'] / f.K[1]; s.terre = s.H > s.EAU; s.sec = s.H > s.EAU + 2.2
+
+    def lisse(s, q): return np.asarray(Image.fromarray(q.astype('f4')).resize((s.f.n, s.f.n), Image.BICUBIC))
+
+    def peindre(s, clair='DDE0A2', vert='C2D483'):
+        """La mer et ses hauts-fonds, la plage, la terre et l'herbe, les bois derrière la crête."""
+        m, H, sec, bois = s.f.mettre, s.H, s.sec, s.terre & s.loin; m(~s.terre, MER); m(~s.terre & (H > s.EAU - 3), GUE); m(s.terre, PLAGE); m(sec, SOL); m(sec & (s.vert > .42), clair); m(sec & (s.vert > .8), vert)
+        m(bois, 'B7CE78'); m(bois & (H > 14), 'A3BF66'); m(bois & (H > 22), '92B05A'); m(s.terre & s.raide & (s.loin | (H < 3)), 'CDB78C')
+
+    def ombrer(s): s.f.C[s.terre] *= s.ombre[s.terre][:, None]      # les collines : clair au nord-ouest, sombre au sud-est
+
+
+def camp(f, T, ou=None):
+    """Le sol des deux camps, à la couleur de leur équipe."""
+    _, x1, z0, z1 = T.CAMP; zs = np.abs(f.Z); cour = (np.abs(f.X) < x1) & (zs > z0 + 1) & (zs < z1); f.mettre(cour & (f.Z > 0), BLEU); f.mettre(cour & (f.Z < 0), ROUGE)
+
+
 def fort_fracas():
-    """Le sol d'après fort_terrain : le relief, les routes, la verdure, les champs."""
+    """Fort-Fracas, d'après fort_terrain : le relief, les routes, la verdure, les champs."""
     import fort_terrain as T, fort_decor as F
-    f = Feuille('FortFracas', F.K); X, Z, C, mettre, n, cote = f.X, f.Z, f.C, f.mettre, f.n, f.cote; zs = np.abs(Z); EAU = f.D['regles']['EAU'] / f.K[1]
-    gros = n // 4; g = (np.arange(gros) + .5) / gros * cote - cote / 2; x, z = np.meshgrid(g, g); lisse = lambda f: np.asarray(Image.fromarray(f.astype('f4')).resize((n, n), Image.BICUBIC))   # le relief est doux : une grille quatre fois moins serrée suffit
-    h = T.hauteur(x, z); H = lisse(h); gz, gx = np.gradient(h, cote / gros); raide, vert, loin = lisse(np.hypot(gx, gz)) > .8, lisse(T.verdure(x, z)), zs > T.pied_crete(X) + 1; route, rue = lisse(T.aux_routes(x, z)) < 0, lisse(T.aux_routes(x, z, True)) < 0; u, v = np.where(Z < 0, -X, X), zs
-    mettre(H <= EAU, MER); mettre((H <= EAU) & (H > EAU - 3), GUE); terre = H > EAU; mettre(terre, PLAGE); sec = terre & (H > EAU + 2.2); mettre(sec, SOL); mettre(sec & (vert > .42), 'DDE0A2'); mettre(sec & (vert > .8), 'C2D483')
-    mettre(terre & loin, 'B7CE78'); mettre(terre & loin & (H > 14), 'A3BF66'); mettre(terre & loin & (H > 22), '92B05A'); mettre(terre & raide & (loin | (H < 3)), 'CDB78C')
+    f = Feuille('FortFracas', F.K); r = Relief(f, T); X, Z, mettre, H = f.X, f.Z, f.mettre, r.H; zs = np.abs(Z); u, v = np.where(Z < 0, -X, X), zs; r.peindre()
     for nom, x0, x1, z0, z1 in T.CHAMPS: mettre((u > x0) & (u < x1) & (v > z0) & (v < z1), CULTURES[nom])
-    C[terre] *= (1 + lisse(np.clip((gx + gz) * .42, -.14, .14)))[terre][:, None]   # les collines : clair au nord-ouest, sombre au sud-est
-    mettre(route & sec & ~loin, 'FFF9E8'); mettre(rue & sec & ~loin, 'D9B98A')
+    r.ombrer(); mettre(r.route & r.sec & ~r.loin, 'FFF9E8'); mettre((r.lisse(T.aux_routes(r.x, r.z, True)) < 0) & r.sec & ~r.loin, 'D9B98A')
     x0, x1, z0, z1 = T.GRANDE_PLACE; mettre((u > x0) & (u < x1) & (v > z0) & (v < z1), 'E6CB9C'); mettre(np.hypot(X, zs - (z0 + z1) / 2) < 12, SOL)
-    _, x1, z0, z1 = T.CAMP; cour = (np.abs(X) < x1) & (zs > z0 + 1) & (zs < z1); mettre(cour & (Z > 0), BLEU); mettre(cour & (Z < 0), ROUGE); mettre((np.abs(X) < 34) & (np.abs(Z) < 34), 'F3E2BC'); fort = F.PLACES['Fort'][1]
+    camp(f, T); mettre((np.abs(X) < 34) & (np.abs(Z) < 34), 'F3E2BC'); fort = F.PLACES['Fort'][1]
     bois = [(n, sg * x, y, sg * z, a, e) for n, x, y, z, a, e in F.bois() for sg in (1, -1)]
     return f.dresser(*f.releve(lambda c, i, j: T.H0 + fort if abs(c[0]) < 50 and abs(c[2]) < 44 else float(H[i, j]), bois), lambda q: q['mat'] == 'Cobblestone' or min(abs(q['haut'] - fort - y) for y in (T.H0, T.H1, T.H2)) < .35)   # éboulis, remparts et terrasses : on y marche
 
 
-DESSINS = dict(PortBoulon=port_boulon, FortFracas=fort_fracas)
+def mont_boucan():
+    """Mont-Boucan, d'après boucan_terrain. Le volcan et le massif sont peints ici : leurs étages, leurs passages, la lave et la cascade."""
+    import boucan_terrain as T, boucan_decor as F
+    from boucan_volcan import suivant, COULEES
+    f = Feuille('MontBoucan', F.K); r = Relief(f, T); X, Z, C, mettre, H = f.X, f.Z, f.C, f.mettre, r.H; R = np.hypot(X, Z); u, v = np.where(Z < 0, -X, X), np.abs(Z); r.peindre('D3DE93', 'AFD06C'); r.ombrer(); mettre(r.route & r.sec & ~r.loin, 'F4DDB0'); camp(f, T)
+    # le volcan : la corniche et la galerie se marchent, le reste est une muraille ; ses passages couverts se voient au travers
+    mur = lambda h, y: np.where(h > y, 50., h)      # une muraille d'un seul tenant : ses blocs ne se voient pas
+    h, m = f.etages('Volcan'); h = mur(h, 19); dehors = np.where(R > 47, 1, -1); soleil = -(X + Z) / np.maximum(R, 1) / 2 ** .5 * dehors; c = np.where((h < 19)[..., None], COULEURS('E3C29B'), COULEURS('8A5F4C') * (1 + .30 * soleil)[..., None]); mettre(R < T.R_FOND + .5, 'DDD2C8'); C[m] = bords(c, h, m)[m]; long = lambda a: (np.abs(suivant(X, Z, a)[0]), np.abs(suivant(X, Z, a)[1]))
+    for a, l, p, g in ((T.TUNNEL, T.LARGE_TUNNEL, T.R_FOND, T.R_PIED), (T.GROTTE, T.LARGE_GROTTE, T.R_GALERIE, T.R_CORNICHE), (T.PORTE_PONT, T.LARGE_GROTTE, T.R_GALERIE, T.R_CORNICHE)): d, e = long(a); o = (d > p) & (d < g) & (e < l); C[o] = C[o] * .35 + COULEURS('F1E0C8') * .65
+    a0, a1 = T.LAVE; pont_ = (long(T.TUNNEL)[1] < 5.2) | (long(T.BRECHE)[1] < 5.2); d, e = long(T.COULEE)
+    for ecart, t in ((.9, 'A8401F'), (0., 'FF9A2E')): mettre((R > a0 - ecart) & (R < a1 + ecart) & ~pont_ | (d > a1) & (d < 36) & (e < 2.6 + ecart), t); [mettre((g[0] > 40) & (g[0] < 67) & (g[1] < 2.8 + ecart), t) for g in map(long, COULEES)]
+    mettre(R < 7.4, 'F0C467'); mettre(R < 5.4, '8D7A72'); mettre(R < 3., 'F0C467')
+    # le massif : son plateau d'herbe, le ruisseau et la chute
+    h, m = f.etages('Massif'); h = mur(h, T.PLATEAU + 1.2); vague = r.lisse(T.jumelle(lambda a, b: 5 * T.brume(a, b, 17, 5) + 2 * T.brume(a, b, 7, 6), r.x, r.z)); m &= T.rect(u, v, 120, 197, 25, 83) + vague < 9; c = np.where((h < 49)[..., None], COULEURS('93BF5C'), COULEURS('8F7B66')); C[m] = bords(c, h, m)[m]; x, z, l = T.CHUTE; mettre((u > x) & (u < 158) & (np.abs(v - z) < 2.4), '9ED4EE'); mettre((u > x - 5) & (u < x + 1.5) & (np.abs(v - z) < l), 'FFFFFF')
+    return f.dresser(*f.releve(lambda c, i, j: float(H[i, j]), [(n, x, y, z, a, e) for n, x, y, z, a, e in F.alentours()], ('Sol', 'Volcan', 'Massif')), lambda q: q['nom'] == 'Temple' or q['mat'] == 'WoodPlanks', dict(Epave='F0B23C'), [(np.hypot(u - T.PLACES['Baobab'][0], v - T.PLACES['Baobab'][2]) + vague < 14, 'A9DC86')])     # l'arbre géant couvre son balcon
+
+
+DESSINS = dict(PortBoulon=port_boulon, FortFracas=fort_fracas, MontBoucan=mont_boucan)
 
 if __name__ == '__main__': nom = next((a for a in sys.argv[1:] if a in DESSINS), 'PortBoulon'); f = next((a for a in sys.argv[1:] if a.endswith('.png')), f'{BRUT}/{nom}/Plan.png'); im = DESSINS[nom](); im.save(f); print('PLAN', nom, im.size, f)

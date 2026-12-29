@@ -67,7 +67,7 @@ local function tirerBalles(coup: Combat.Coup, origine: Vector3, directions: { Ve
 end
 
 function Tirs.tirer(coup: Combat.Coup)
-	Protection.lever(coup.racine)
+	Protection.lever(coup.joueur)
 	local arme = coup.arme
 	local parametres = Degats.rayons(coup.racine)
 	local origine = origineSure(coup, parametres)
@@ -91,7 +91,7 @@ end
 
 -- Coup de crosse : la cible la plus proche, devant soi et à portée.
 function Tirs.frapper(coup: Combat.Coup)
-	Protection.lever(coup.racine)
+	Protection.lever(coup.joueur)
 	local origine = origineSure(coup, Degats.rayons(coup.racine))
 	local choisie: BasePart?, distance = nil, Regles.PORTEE_MELEE
 	for _, racine in Degats.cibles(coup.racine) do

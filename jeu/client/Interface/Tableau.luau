@@ -13,12 +13,15 @@ local Dessin = require(script.Parent.Dessin)
 local Manche = require(ReplicatedStorage.Partage.Manche)
 local Modes = require(ReplicatedStorage.Partage.Configuration.Modes)
 local Mouvement = require(script.Parent.Mouvement)
+local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
 local Theme = require(script.Parent.Theme)
 
 local LARGEUR, MARGE = 620, 22
 local PLAQUE = 88 -- hauteur du bandeau de l'équipe
-local PREMIERE, RANGEE, PAS = 148, 50, 56 -- rangées : la première, leur hauteur, de l'une à l'autre
-local RANGEES, MINIMUM = 8, 4 -- par équipe : au plus, et même vides
+local PREMIERE, PAS, ECART = 148, 56, 5 -- rangées : la première, de l'une à l'autre, et entre elles
+local PLACE = 356 -- hauteur de toutes les rangées, au plus : dessous, l'écran de fin a ses boutons. Nombreux, on se serre
+local RANGEES, MINIMUM = Regles.PLACES / 2, 4 -- par équipe : au plus, et même vides
+local LETTRES = 26
 local BATTEMENT = 0.2 -- secondes entre deux relectures
 local PLAQUES = { Bleus = "Bouton_Bleu", Rouges = "Bouton_Rouge" } -- ou sombre, pour un classement
 local PERDU = Color3.fromHex("FF8468")
@@ -52,10 +55,8 @@ local maintenu, fige = false, false -- par la touche ; par un appui sur le chron
 local ageResultat = 0
 local attente = 0
 
-local function construireLigne(parent: Instance, rang: number): Ligne
+local function construireLigne(parent: Instance): Ligne
 	local cadre = Theme.creer("Frame", {
-		Position = UDim2.fromOffset(MARGE, PREMIERE + (rang - 1) * PAS),
-		Size = UDim2.new(1, -2 * MARGE, 0, RANGEE),
 		BackgroundColor3 = Theme.OMBRE,
 		Visible = false,
 		ZIndex = 2,
@@ -64,14 +65,12 @@ local function construireLigne(parent: Instance, rang: number): Ligne
 	local portrait = Theme.creer("ImageLabel", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 6, 0.5, 0),
-		Size = UDim2.fromOffset(40, 40),
 		BackgroundColor3 = Theme.SABLE,
 		Parent = cadre,
 	}, { Theme.trait(2) })
 	local nom = Theme.texte({
 		Position = UDim2.fromOffset(60, 0),
 		Size = UDim2.new(1, -372, 1, 0),
-		TextSize = 26,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = cadre,
@@ -82,7 +81,6 @@ local function construireLigne(parent: Instance, rang: number): Ligne
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, colonne.place + MARGE, 0, 0),
 			Size = UDim2.new(0, 110, 1, 0),
-			TextSize = 27,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Parent = cadre,
 		})
@@ -145,7 +143,7 @@ local function construireVolet(nom: string): Volet
 		})
 	end
 	for rang = 1, RANGEES do
-		volet.lignes[rang] = construireLigne(cadre, rang)
+		volet.lignes[rang] = construireLigne(cadre)
 	end
 	return volet
 end
@@ -244,14 +242,29 @@ local function remplir(volet: Volet, equipe: string?, score: number, liste: { Pl
 	end
 end
 
+local function placerLigne(ligne: Ligne, rang: number, pas: number)
+	local hauteur = pas - ECART
+	ligne.cadre.Position = UDim2.fromOffset(MARGE, PREMIERE + (rang - 1) * pas)
+	ligne.cadre.Size = UDim2.new(1, -2 * MARGE, 0, hauteur)
+	ligne.portrait.Size = UDim2.fromOffset(hauteur - 10, hauteur - 10)
+	ligne.nom.TextSize = math.min(LETTRES, 0.62 * pas)
+	for _, valeur in ligne.valeurs do
+		valeur.TextSize = ligne.nom.TextSize
+	end
+end
+
 -- Donne sa place à chaque volet : côte à côte, ou le premier seul au milieu.
 local function ranger(deux: boolean, plus: number)
-	local hauteur = PREMIERE + math.clamp(plus, MINIMUM, RANGEES) * PAS + 16
+	local nombre = math.clamp(plus, MINIMUM, RANGEES)
+	local pas = math.min(PAS, PLACE / nombre)
 	for i, volet in volets do
 		local x = if deux then (if i == 1 then -LARGEUR - 6 else 6) else -LARGEUR / 2
 		volet.cadre.Visible = deux or i == 1
 		volet.cadre.Position = UDim2.new(0.5, x, 0.5, -230)
-		volet.cadre.Size = UDim2.fromOffset(LARGEUR, hauteur)
+		volet.cadre.Size = UDim2.fromOffset(LARGEUR, PREMIERE + nombre * pas + 16)
+		for rang, ligne in volet.lignes do
+			placerLigne(ligne, rang, pas)
+		end
 	end
 end
 

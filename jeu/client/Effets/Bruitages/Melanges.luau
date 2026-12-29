@@ -162,6 +162,7 @@ Melanges.GIVRE = bruit(2, c("Glace", 0.9), c("Souffle", 1.25, 0, 0.02), c("Aspir
 Melanges.SOIN = bruit(-13, c("Haleine", 0.85), c("Souffle", 1.4, -8))
 Melanges.MOUETTE = bruit(-4, c("Mouette"))
 Melanges.PLOUF = bruit(2, c("Plouf"), c("Basse", 0.7, -6))
+Melanges.BRULURE = bruit(-3, c("Souffle", 1.5), c("Feu", 1.35, -4), c("Aspiration", 1.4, -7))
 Melanges.TREMPLIN = bruit(-4, c("Lanceur", 1.25), c("Corde", 0.8, -2), c("Basse", 1.3, -6), c("Passage", 0.9, -9, 0.05))
 
 -- Objets et pouvoirs, au moment où l'on s'en sert

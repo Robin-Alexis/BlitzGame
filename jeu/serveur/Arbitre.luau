@@ -23,11 +23,14 @@ local Points = require(ReplicatedStorage.Partage.Points)
 local Preparation = require(ReplicatedStorage.Partage.Preparation)
 local Recompenses = require(script.Parent.Recompenses)
 local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
+local Tirage = require(script.Parent.Tirage)
+local Votes = require(script.Parent.Votes)
 
 type Serie = { nombre: number, heure: number }
 
 local reseau = ReplicatedStorage.Reseau
 local series: { [Player]: Serie } = {}
+local tiree: string? = nil -- la map sortie au sort pour la manche d'après, dès que la première commence
 -- Ceux dont rien ne compte dans la manche ; « demarrer » dit qui.
 local horsJeu = function(_: Player): boolean
 	return false
@@ -78,30 +81,11 @@ local function feter(gagnant: string)
 	Carrieres.enregistrer()
 end
 
--- Le choix le plus demandé ; à égalité, ou sans aucun vote, on garde celui en cours.
-local function elu(attribut: string, ordre: { string }, enCours: string): string
-	local voix: { [string]: number } = {}
-	for _, joueur in Players:GetPlayers() do
-		local vote = joueur:GetAttribute(attribut)
-		if type(vote) == "string" then
-			voix[vote] = (voix[vote] or 0) + 1
-		end
-	end
-	local choisi = enCours
-	for _, essai in ordre do
-		if (voix[essai] or 0) > (voix[choisi] or 0) then
-			choisi = essai
-		end
-	end
-	return choisi
-end
-
-local function modeElu(): string
-	return elu(Attributs.VOTE, Configuration.ORDRE, Manche.lire().mode)
-end
-
-local function carteElue(): string
-	return elu(Attributs.VOTE_CARTE, Plans.ORDRE, Preparation.carte())
+-- La map de la prochaine manche : celle du tirage au sort, sauf si les joueurs en demandent une autre.
+local function prevoir(): string
+	local carte = Votes.carte(tiree or Preparation.carte())
+	Preparation.prevoir(carte)
+	return carte
 end
 
 local function finir(etat: Manche.Etat, gagnant: string)
@@ -110,7 +94,7 @@ local function finir(etat: Manche.Etat, gagnant: string)
 	etat.fin = workspace:GetServerTimeNow() + Regles.DUREE_RESULTAT
 	Manche.ecrire(etat)
 	feter(gagnant)
-	task.spawn(Cartes.preparer, carteElue())
+	task.spawn(Cartes.preparer, prevoir())
 end
 
 local function meilleur(etat: Manche.Etat): string
@@ -134,13 +118,16 @@ local arbitrage: Contrat.Arbitrage = {
 		end
 		return liste
 	end,
+	objectif = function()
+		return Manche.lire().objectif
+	end,
 	marquer = function(equipe, points)
 		local etat = Manche.lire()
 		if etat.phase ~= Manche.JEU then
 			return
 		end
 		etat.scores[equipe] += points
-		if etat.scores[equipe] >= Configuration.parId[etat.mode].objectif then
+		if etat.scores[equipe] >= etat.objectif then
 			finir(etat, equipe)
 		else
 			Manche.ecrire(etat)
@@ -180,9 +167,20 @@ local function ouvrir(mode: string)
 		phase = Manche.JEU,
 		numero = Manche.lire().numero + 1,
 		fin = workspace:GetServerTimeNow() + Configuration.parId[mode].duree,
+		objectif = Configuration.objectif(mode, #Players:GetPlayers()),
 		scores = { Bleus = 0, Rouges = 0 },
 		gagnant = "",
 	})
+end
+
+-- Un joueur de plus en cours de manche : elle est plus longue à gagner. Elle ne raccourcit jamais.
+local function relever()
+	local etat = Manche.lire()
+	local voulu = Configuration.objectif(etat.mode, #Players:GetPlayers())
+	if etat.phase == Manche.JEU and voulu > etat.objectif then
+		etat.objectif = voulu
+		Manche.ecrire(etat)
+	end
 end
 
 local function commencer(mode: string)
@@ -198,6 +196,8 @@ local function commencer(mode: string)
 			task.spawn(Apparitions.faire, joueur) -- chacun repart de sa base, soigné et rechargé
 		end
 	end
+	tiree = Tirage.tirer(Preparation.carte())
+	prevoir()
 end
 
 -- Change de map. Pendant qu'elle arrive, la manche à venir est déjà affichée ; elle ne commence vraiment qu'ensuite.
@@ -248,6 +248,15 @@ local function adversaires(joueur: Player): string
 	return if joueur.Team then Equipes[joueur.Team.Name].adverse else "Bleus"
 end
 
+-- Le mode et la map à jouer tout de suite : ceux que l'on demande, sinon ceux en cours.
+local function modeElu(): string
+	return Votes.mode(Manche.lire().mode)
+end
+
+local function carteElue(): string
+	return Votes.carte(Preparation.carte())
+end
+
 -- Un joueur quitte le menu : il rejoint l'équipe la moins nombreuse, et si personne ne jouait, une manche commence.
 function Arbitre.accueillir(joueur: Player)
 	local autre = adversaires(joueur)
@@ -273,18 +282,20 @@ function Arbitre.voter(joueur: Player, mode: string)
 	end
 end
 
--- Pour la map, pareil ; et du menu aussi, si personne n'est en train de jouer.
+-- Pour la map, pareil, et du menu aussi si personne n'est en train de jouer. À plusieurs, elle est tirée au sort : le vote
+-- ne l'emporte que si la moitié des joueurs demandent la même.
 function Arbitre.voterCarte(joueur: Player, carte: string)
 	if Plans.parId[carte] == nil then
 		return
 	end
 	joueur:SetAttribute(Attributs.VOTE_CARTE, carte)
+	local suite = prevoir()
 	if seul(joueur) then
 		if carte ~= Preparation.carte() then
 			lancer(modeElu(), carte)
 		end
 	elseif Manche.lire().phase == Manche.RESULTAT then
-		Cartes.preparer(carteElue())
+		Cartes.preparer(suite)
 	end
 end
 
@@ -408,7 +419,7 @@ local function avancer(dt: number)
 	local fini = workspace:GetServerTimeNow() >= etat.fin
 	if etat.phase ~= Manche.JEU then
 		if fini then
-			lancer(modeElu(), carteElue())
+			lancer(modeElu(), prevoir())
 		end
 	elseif fini then
 		finir(etat, meilleur(etat))
@@ -423,8 +434,11 @@ end
 -- « ailleurs » : dit si un joueur est hors du jeu (au stand de tir). Il n'est ni compté, ni rappelé à sa base.
 function Arbitre.demarrer(ailleurs: (Player) -> boolean)
 	horsJeu = ailleurs
-	task.spawn(deplacer, Configuration.ORDRE[1], Plans.ORDRE[1])
-	Players.PlayerAdded:Connect(remettreAZero)
+	task.spawn(deplacer, Configuration.ORDRE[1], Tirage.tirer()) -- chaque partie s'ouvre sur une map au hasard
+	Players.PlayerAdded:Connect(function(joueur)
+		remettreAZero(joueur)
+		relever()
+	end)
 	Players.PlayerRemoving:Connect(function(joueur)
 		Arbitre.perdre(joueur)
 		series[joueur] = nil

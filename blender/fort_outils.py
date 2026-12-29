@@ -126,7 +126,7 @@ def eboulis(m, f, x0, x1, z0, z1, sol_, pas=1.3, teinte=GRES2, graine=0, pierres
 
 def patine(m, y0, mousse=.5, graine=0, mats=('Pierre', 'Taille')):
     """Vieillit la pierre : taches claires et sombres, coulures, mousse au pied des murs (y0 : le sol). À faire en dernier."""
-    from fort_terrain import brume
+    from carte_terrain import brume
     for mat in mats:
         L = m.mat.get(mat)
         if not L: continue

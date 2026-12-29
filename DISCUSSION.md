@@ -1,6 +1,6 @@
 # La discussion, pour qui reprend le projet
 
-Tout ce qu'il faut savoir pour continuer sans avoir lu la conversation. Tenu à jour à chaque étape. Dernière mise à jour : 29 décembre 2026, au soir.
+Tout ce qu'il faut savoir pour continuer sans avoir lu la conversation. Tenu à jour à chaque étape. Dernière mise à jour : 29 décembre 2026, dans la nuit.
 
 ## Ce qu'il veut
 
@@ -8,11 +8,11 @@ Son but, avec ses mots : « un Blitz Brigade mais plus moderne, en gardant la DA
 
 Ce qu'on a décidé, et qu'il sait : on fait **notre** jeu dans cet esprit. Mêmes genres d'armes, d'endroits, de menus et de personnages, même façon de jouer, même finition, mais nos noms, nos dessins, nos visages et nos plans. On ne prétend jamais que c'est identique. Il a redemandé plusieurs fois les mêmes personnages à l'identique : la réponse est donnée, ne pas refaire la leçon.
 
-Noms provisoires, à lui faire confirmer : le jeu « Pagaille », les maps « Port-Boulon » et « Fort-Fracas ».
+Noms provisoires, à lui faire confirmer : le jeu « Pagaille », les maps « Fort-Fracas », « Port-Boulon » et « Mont-Boucan ».
 
 ## Où on en est
 
-Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbxl`. Il manque son avis et la mise en ligne. Le jeu en images : `sortie/images_du_jeu/` (menus, parties, maps, soldats, essai à deux joueurs, objets).
+Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbxl`, sauf deux des trois nouvelles maps. Il manque son avis et la mise en ligne. Le jeu en images : `sortie/images_du_jeu/` (menus, parties, maps, soldats, essai à deux joueurs, objets, Mont-Boucan).
 
 | Partie | État |
 |---|---|
@@ -23,9 +23,12 @@ Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbx
 | Affichage en jeu | refait le 28 décembre à la même disposition que le vrai jeu, dessins à nous ; avis attendu |
 | 7 classes et leurs pouvoirs, 4 modes, caisses à objets (7 objets) | faits et essayés, modèles 3D compris |
 | Fort-Fracas et Port-Boulon | en grand : 35 secondes d'une base à l'autre en marchant, 25 en courant, au lieu de 13 |
+| **Mont-Boucan**, faite le 29 décembre | une île de jungle autour d'un volcan creux où l'on passe : lave qui brûle, cascades, temple, village sur pilotis, hydravion, arbre géant ; avis attendu |
+| Les parties | **20 joueurs au plus**, dix contre dix ; map tirée au sort, à l'ouverture puis à chaque manche ; plus on est nombreux, plus la Mêlée est longue |
+| Les arrivées | sa base est un abri, 3 secondes de protection dehors, et l'on arrive loin des adversaires, hors de leur vue |
 | Stand de tir | neuf mannequins, toutes les armes à essayer |
 | Sons | refaits après un premier rejet ; mesurés, jamais écoutés ; avis pas connu |
-| Tests | 126 sur 126 à Fort-Fracas, 118 sur 118 à Port-Boulon ; partie essayée avec deux joueurs, mais avant les corrections des 28 et 29 décembre |
+| Tests | tous passent : 140 à Fort-Fracas, 132 à Port-Boulon, 142 à Mont-Boucan ; partie essayée avec deux joueurs, mais avant les corrections des 28 et 29 décembre |
 
 ### Sept défauts corrigés le 28 décembre au matin
 
@@ -64,24 +67,26 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 - **trois défis par jour**, un cadeau quotidien, un niveau qui monte ;
 - **le mode Solo**, visible à l'arrivée mais grisé, avec un tampon « À venir » : c'est ce qu'il a demandé ;
 - **« kick »** : on a fait les deux sens, le kit de soins et le grand coup de pied ;
-- **seul, choisir un mode ou une map change tout de suite** ; à plusieurs, c'est un vote pour la manche suivante.
+- **seul, choisir un mode ou une map change tout de suite** ; à plusieurs, c'est un vote pour la manche suivante. Depuis le 29 décembre, la map est tirée au sort : le vote ne l'emporte que si la moitié des joueurs demandent la même.
 
 ## Ce qu'il reste à faire
 
-1. **Son avis** sur tout ce qui est au-dessus, et sur les sons, les snipers, les logos des équipes, le logo « Pagaille », les maps en grand.
-2. **Tester à deux avec son pote développeur, sans rendre le jeu public** : sa demande du 28 décembre. C'est lui qui clique ; les étapes sont dans `LISEZMOI.md`, « Tester à deux avec un ami, sans rendre le jeu public ». Pour jouer ensuite avec plus de monde : « Jouer en ligne avec des amis ».
-   - Son compte et celui de son pote sont vérifiés avec une pièce d'identité (il l'a dit le 28 décembre). Sans ça, Roblox interdirait au jeu de fabriquer ses modèles en ligne. Il a donné son accord pour envoyer le jeu **en privé** et inviter son pote ; Claude ne peut pas faire le premier envoi, c'est à lui de cliquer. Pour un essai à deux depuis Studio (Team Test), Roblox ne dit pas clairement si la règle s'applique : compter que oui.
+1. **Son avis** sur tout ce qui est au-dessus, et sur les sons, les snipers, les logos des équipes, le logo « Pagaille », les maps en grand, l'île au volcan.
+2. **Port-Boulon, trop plate et trop vide de bâtiments** : son retour du 29 décembre au soir, après y avoir joué. En cours, à finir avant de publier.
+3. **Publier en privé** : « publish le game en private quand t'as tout fini », le 29 décembre. Roblox ne laisse pas Claude faire le premier envoi : c'est à lui de cliquer, File > Publish, un nom, Save. Les étapes sont dans `LISEZMOI.md`, « Jouer en ligne avec des amis » ; pour travailler à deux dans Studio avec son pote développeur, « Tester à deux avec un ami, sans rendre le jeu public ».
+   - Une fois le jeu envoyé, Claude peut vérifier qu'il est bien privé et régler les 20 places (Open Cloud : `serverSize` de la place, autorisation `universe.place:write`).
+   - Son compte et celui de son pote sont vérifiés avec une pièce d'identité (il l'a dit le 28 décembre). Sans ça, Roblox interdirait au jeu de fabriquer ses modèles en ligne. Il a donné son accord pour envoyer le jeu **en privé** et inviter son pote, jamais pour le rendre public. Pour un essai à deux depuis Studio (Team Test), Roblox ne dit pas clairement si la règle s'applique : compter que oui.
    - Si ce n'est pas possible : envoyer une fois pour toutes les modèles sur Roblox. C'est plus rapide à charger, mais définitif : **avec son accord seulement**. Le script reste à écrire.
    - Une fois en ligne, vérifier que la fabrication marche, le temps d'attente, et que la progression s'enregistre. Dans Studio, rien n'est gardé.
-3. **Jamais essayé** : plus de deux joueurs, une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Sur un iPhone simulé, tous les menus et l'affichage en partie tiennent à l'écran, sauf la pause et l'armurerie du stand, pas regardées depuis qu'elles sont refaites. Une fois, la silhouette de l'arme n'y est pas apparue ; les planches de dessins sont maintenant demandées à l'avance, mais ce n'est pas revérifié sur téléphone.
-4. **À regarder à l'écran** : trois corrections du 28 au matin, faites pendant que l'écran du PC était éteint. Les deux premières sont mesurées et bonnes, mais personne ne les a encore vues.
+4. **Deux autres maps**, dans l'esprit de celles du vrai jeu, une par une, chacune finie, testée et envoyée avant la suivante. « Cap-Blizzard » : la nuit, une base dans la glace autour d'une soucoupe écrasée. « Val-Tocsin » : une cathédrale en ruine au coucher du soleil, un village, des vignes, des toits où se battre. Il faudra un ciel et une lumière par map : aujourd'hui, ils sont les mêmes partout (`jeu/default.project.json`).
+5. **Jamais essayé** : plus de deux vrais joueurs (dix-neuf doubles qui courent devant la caméra : toujours 60 images par seconde ; un joueur coûte au serveur moins d'un millième de seconde par pas, sur seize), une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Sur un iPhone simulé, tous les menus et l'affichage en partie tiennent à l'écran, sauf la pause et l'armurerie du stand, pas regardées depuis qu'elles sont refaites. Une fois, la silhouette de l'arme n'y est pas apparue ; les planches de dessins sont maintenant demandées à l'avance, mais ce n'est pas revérifié sur téléphone.
+6. **À regarder à l'écran** : trois corrections du 28 au matin, faites pendant que l'écran du PC était éteint. Les deux premières sont mesurées et bonnes, mais personne ne les a encore vues.
    - À chaque arrivée, la vue est tournée vers la sortie de la base. Elle regardait toujours vers le nord : les Rouges démarraient dos à leur porte.
    - La tourelle tire par-dessus un comptoir ou un muret.
    - Hors ligne, le bouton « Amis » du hangar explique qu'il faut que le jeu soit en ligne. Rien n'a pu être vérifié pour celui-là.
-5. **Vu en passant, pas corrigé** : fermer l'écran de fin avec M ou B laisse une vue sans aucun indicateur jusqu'à la manche suivante, quelques secondes au plus ; pareil pour qui arrive pendant que les autres regardent les résultats. **À lui demander** : un Furtif fondu dans le décor s'entend marcher ; le garder ainsi, ou le rendre silencieux ?
-6. **Quelle était sa deuxième map ?** Son lien menait à la page générale du wiki, qui ne montre que Malta Docks en plus.
-7. **Plus tard, s'il en a envie** : le vrai mode Solo, des armes de mêlée, l'outil de réparation de l'Ingénieur, des personnages féminins, de nouvelles photos des maps et des armes (celles de `sortie/carte/photos/` et les planches de `sortie/brigade/` sont anciennes), une icône pour le jeu.
-8. **Rendre le dépôt privé** : il y pense. C'est lui qui le fait, dans GitHub : Settings, Danger Zone, Change visibility.
+7. **Vu en passant, pas corrigé** : fermer l'écran de fin avec M ou B laisse une vue sans aucun indicateur jusqu'à la manche suivante, quelques secondes au plus ; pareil pour qui arrive pendant que les autres regardent les résultats. **À lui demander** : un Furtif fondu dans le décor s'entend marcher ; le garder ainsi, ou le rendre silencieux ?
+8. **Plus tard, s'il en a envie** : le vrai mode Solo, des armes de mêlée, l'outil de réparation de l'Ingénieur, des personnages féminins, de nouvelles photos des maps et des armes (celles de `sortie/carte/photos/` et les planches de `sortie/brigade/` sont anciennes), une icône pour le jeu.
+9. **Rendre le dépôt privé** : il y pense. C'est lui qui le fait, dans GitHub : Settings, Danger Zone, Change visibility.
 
 ## Ses demandes, dans l'ordre
 
@@ -112,6 +117,11 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 | « Y a encore des textes et des carrés qui font trop IA », l'affichage « exactement comme Blitz Brigade », la boutique en exemple | tout l'affichage et tous les menus refaits : boutique avec le héros à gauche et le rayon à droite, police au feutre, cadres de travers. Les barres de dégâts et de cadence ont disparu des menus |
 | L'écran d'arrivée : « j'aime bien le style mais je préférais comment il était mis » | ancienne disposition (joueur et profil, Multijoueur, Solo ; dessous options, défis, packs), nouveau style |
 | « Corriger les défauts » : les six petits, repérés en relisant le code | faits le 29 décembre, voir plus haut |
+| « Fais d'autres maps de Blitz Brigade », puis « essaye de faire à l'identique » | trois sont prévues, dans l'esprit de Madagascar, UFO Crash Site et Cathedral, avec nos plans et nos dessins. Faite : Mont-Boucan |
+| « Limiter à un nombre max de personnes, sinon ça ouvre une autre partie ; on rejoint toujours une partie pas pleine ; la map est choisie aléatoirement » ; douze, « c'est trop peu », puis « 20 peut-être » | 20 joueurs, dix contre dix, map tirée au sort : `docs/ARSENAL.md`, « Les parties ». Remplir les parties, c'est Roblox qui s'en charge |
+| « Faut gérer le spawn des 20 personnes, éviter le spawn kill » | la base est un abri, 3 secondes de protection dehors, des places d'arrivée loin des adversaires et hors de leur vue |
+| « Publish le game en private quand t'as tout fini » | à faire avec lui, voir « Ce qu'il reste à faire » |
+| « La map avec le bateau est trop plate, y'a pas de bâtiment ou autre, c'est trop plat au sol » | en cours : du relief et de vrais bâtiments à Port-Boulon, sans revenir à trop d'objets |
 | Tout mettre sur GitHub, puis « à chaque fois que tu finis un gros truc, commit et push » | ce dépôt ; envoi après chaque grande étape, **c'est demandé, ne plus attendre son accord** |
 
 ## Ses goûts, à ne pas lui faire répéter
@@ -164,11 +174,11 @@ Les deux dernières lignes contrôlent : `TOTAL 0` veut dire que rien ne travers
 - **Les objets** (caisse et parachute, jetpack, grenade, botte, tourelle, drapeaux) et le hangar : `accessoires.py` et `hangar.py` → `sh blender/refaire_objets.sh <Nom>`.
 - **Les dessins de l'affichage et des menus** : `blender/affichage*.py` et `encre.py`. Depuis `blender/` : `python affichage.py <dossier d'aperçu> ranger`, dix secondes.
 - **Les menus** : un fichier par écran dans `jeu/client/Interface/Ecrans`. Prix, défis, gains et réglages sont dans `jeu/partage/Configuration` (`Boutique`, `Defis`, `Recompenses`, `Reglages`). Le serveur vérifie tout : `jeu/serveur/{Demandes,Carrieres,Recompenses}.luau`.
-- **Le jeu** : `sh jeu/verifier.sh` construit `jeu/construction/Pagaille.rbxl`. Au début de chaque partie, tout est refabriqué dans Studio : les menus en 5 secondes, puis la map et les armes pendant qu'on choisit sa classe. `jeu/Pagaille.rbxl`, à double-cliquer, en est une copie : la refaire aux grandes étapes seulement, elle pèse 77 Mo et GitHub refuse plus de 100.
+- **Le jeu** : `sh jeu/verifier.sh` construit `jeu/construction/Pagaille.rbxl`. Au début de chaque partie, tout est refabriqué dans Studio : les menus en 5 secondes, puis la map et les armes pendant qu'on choisit sa classe. `jeu/Pagaille.rbxl`, à double-cliquer, en est une copie : la refaire aux grandes étapes seulement, par `node jeu/alleger.mjs jeu/construction/Pagaille.rbxl jeu/Pagaille.rbxl`, qui la resserre de 84 à 60 Mo ; GitHub et Roblox refusent plus de 100.
 
 ## Essayer
 
-**Seul** : ouvrir la place, F5. Puis les tests (voir `LISEZMOI.md`) sur chacune des deux maps, une fois le joueur entré en partie.
+**Seul** : ouvrir la place, F5. Puis les tests (voir `LISEZMOI.md`) sur chacune des trois maps, une fois le joueur entré en partie.
 
 **À deux joueurs, sans personne au clavier** : `jeu/essais/`, mode d'emploi dans son `LISEZMOI.md`. Deux joueurs jouent tout seuls et se photographient. Les scripts ont été rangés là le 28 décembre et pas relancés depuis. C'est cet essai qui a montré les défauts invisibles en solo (armes toutes blanches, sol absent au changement de map) : le refaire après tout changement important.
 
@@ -183,7 +193,8 @@ Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, élimin
 - Une place écrite par Rojo perd sa lumière à l'ouverture sans l'attribut `RBX_LightingTechnologyUnifiedMigration` et `Technology` à 5 (`default.project.json`).
 - Un contenu fabriqué ne se précharge pas : `PreloadAsync` n'attend rien. `ImageLabel.IsLoaded` dit la vérité.
 - Écran du PC éteint ou session verrouillée : Studio ne dessine plus ; il s'est même fermé tout seul une fois. Photos noires et fondus figés ne sont pas des défauts du jeu ; un appel de Claude à Studio peut alors attendre un quart d'heure.
-- Fenêtre de Studio cachée derrière une autre, sur Mac : les menus se dessinent encore, mais plus la 3D, pas même le ciel. La remettre devant suffit.
+- Fenêtre de Studio réduite, ou cachée derrière une autre sur Mac : les menus se dessinent encore, mais plus la 3D, pas même le ciel. La rouvrir suffit, même derrière les autres.
+- Il joue parfois dans la fenêtre que Claude a ouverte : écouter `UserInputService` quelques secondes avant de l'arrêter.
 - Sur un téléphone simulé, un clic envoyé par Claude tombe à côté : l'encoche décale tout. Comparer avec la position reçue par `UserInputService.InputBegan`.
 - Studio gonfle d'une partie à l'autre : le relancer après deux ou trois. Il s'est arrêté net une fois, à la troisième, en entrant au stand pendant que la map se montait.
 - `screen_capture` et `execute_luau` laissent la caméra en `Fixed`.
@@ -229,7 +240,8 @@ Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, élimin
 - **Corps, visages, peaux, sourcils et tissus** : [MakeHuman](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) et ses auteurs, en CC0, donc libres. Détail dans `blender/humains/LISEZMOI.md`. Tous les visages sont inventés.
 - **Skills Blender** ajoutés à sa demande, à réinstaller sur l'autre PC si besoin : `blender-sculpting`, `blender-clothing`, `blender-hair-grooming`, `blender-facial-shapekeys`, de [EL4CTEO/blender-skills](https://skills.sh/EL4CTEO/blender-skills).
 - **Sons** : « Pro Sound Effects », la bibliothèque offerte par Roblox.
-- Wiki : [Malta Fort](https://blitzbrigade.fandom.com/wiki/Malta_Fort), [Malta Docks](https://blitzbrigade.fandom.com/wiki/Malta_Docks), [armes](https://blitzbrigade.fandom.com/wiki/Weapons), [caisses](https://blitzbrigade.fandom.com/wiki/Supply_Crate), [objets](https://blitzbrigade.fandom.com/wiki/Consumables)
-- Vidéos : [Malta Fort, Domination](https://www.youtube.com/watch?v=jwcodsp6IG0), [Malta Fort, partie rapide](https://www.youtube.com/watch?v=zqNuysbXGTg), [partie](https://www.youtube.com/watch?v=AkK7mJFPRHA), [taille des maps](https://www.youtube.com/watch?v=nGZydCDq-a8), [menus et magasin](https://www.youtube.com/watch?v=de6xAAKHwMA), [début de partie](https://www.youtube.com/watch?v=Pg-w1V2Ebrk)
+- Wiki : [Malta Fort](https://blitzbrigade.fandom.com/wiki/Malta_Fort), [Malta Docks](https://blitzbrigade.fandom.com/wiki/Malta_Docks), [Madagascar](https://blitzbrigade.fandom.com/wiki/Madagascar), [UFO Crash Site](https://blitzbrigade.fandom.com/wiki/UFO_Crash_Site), [Cathedral](https://blitzbrigade.fandom.com/wiki/Cathedral), [armes](https://blitzbrigade.fandom.com/wiki/Weapons), [caisses](https://blitzbrigade.fandom.com/wiki/Supply_Crate), [objets](https://blitzbrigade.fandom.com/wiki/Consumables)
+- Vidéos : [Malta Fort, Domination](https://www.youtube.com/watch?v=jwcodsp6IG0), [Malta Fort, partie rapide](https://www.youtube.com/watch?v=zqNuysbXGTg), [partie](https://www.youtube.com/watch?v=AkK7mJFPRHA), [taille des maps](https://www.youtube.com/watch?v=nGZydCDq-a8), [menus et magasin](https://www.youtube.com/watch?v=de6xAAKHwMA), [début de partie](https://www.youtube.com/watch?v=Pg-w1V2Ebrk), [Madagascar](https://www.youtube.com/watch?v=dXLRYqYXYgk), [UFO Crash Site](https://www.youtube.com/watch?v=DgJTLMPZ2cw), [Cathedral](https://www.youtube.com/watch?v=2LTEBZ63Omk)
+- Trouver une partie : [comment Roblox choisit le serveur](https://create.roblox.com/docs/matchmaking)
 
 Les pages et les vidéos du vrai jeu servent de référence d'ambiance, de structure, de taille et de rythme. Rien n'en est extrait.

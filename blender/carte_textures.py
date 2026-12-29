@@ -48,14 +48,14 @@ def coins_ronds(bx, by, r):
     x, y = np.maximum(r - bx, 0), np.maximum(r - by, 0); return np.where((bx < r) & (by < r), r - np.hypot(x, y), np.minimum(bx, by))
 
 
-def cellules(n, nombre, graine, detente=6):
-    """Pierres de forme libre (Voronoï détendu) : numéro, distance au bord, place dans la pierre."""
-    r = np.random.default_rng(graine); p = r.uniform(0, n, (nombre, 2)); g = np.stack(np.meshgrid(np.arange(n) + .5, np.arange(n) + .5, indexing='ij'), -1).reshape(-1, 2)
+def cellules(n, nombre, graine, detente=6, haut=1.):
+    """Pierres de forme libre (Voronoï détendu) : numéro, distance au bord, place dans la pierre. haut : combien de fois plus hautes que larges."""
+    r = np.random.default_rng(graine); t = np.array([n / haut, n]); p = r.uniform(0, 1, (nombre, 2)) * t; g = np.stack(np.meshgrid((np.arange(n) + .5) / haut, np.arange(n) + .5, indexing='ij'), -1).reshape(-1, 2)
     petit = g[::7]
     for _ in range(detente):
-        i = cKDTree(p, boxsize=n).query(petit)[1]; e = (petit - p[i] + n / 2) % n - n / 2
-        p = (p + np.stack([np.bincount(i, e[:, k], nombre) / np.maximum(np.bincount(i, minlength=nombre), 1) for k in (0, 1)], 1)) % n
-    d, i = cKDTree(p, boxsize=n).query(g, k=2); a, b = p[i[:, 0]], p[i[:, 1]]; e = (b - a + n / 2) % n - n / 2; q = (g - a + n / 2) % n - n / 2
+        i = cKDTree(p, boxsize=t).query(petit)[1]; e = (petit - p[i] + t / 2) % t - t / 2
+        p = (p + np.stack([np.bincount(i, e[:, k], nombre) / np.maximum(np.bincount(i, minlength=nombre), 1) for k in (0, 1)], 1)) % t
+    d, i = cKDTree(p, boxsize=t).query(g, k=2); a, b = p[i[:, 0]], p[i[:, 1]]; e = (b - a + t / 2) % t - t / 2; q = (g - a + t / 2) % t - t / 2
     bord = (np.linalg.norm(e, axis=1) / 2 - (q * e).sum(1) / np.linalg.norm(e, axis=1)); return i[:, 0].reshape(n, n), bord.reshape(n, n).astype(np.float32), q.reshape(n, n, 2).astype(np.float32)
 
 
@@ -190,6 +190,25 @@ def Roche(n=1024):
     return peinture(im * (1 + .03 * bruit(n, 12, 119, (1, .5)))[..., None])
 
 
+def Basalte(n=1024):
+    """Roche de volcan : de hautes facettes serrées, des strates usées, peu de fentes ; presque grise, la couleur vient des sommets."""
+    im = np.full((n, n, 3), 1., np.float32) * hexa('D9D0C8') * (1 + .05 * bruit(n, 150, 120) + .04 * bruit(n, 60, 121, (.45, 1)))[..., None]; fente = np.clip(.55 + .5 * bruit(n, 120, 122), .12, 1)
+    for nombre, f, g, l in ((30, .17, 123, 1.9), (120, .10, 124, 2.3)):
+        i, bord, q = cellules(n, nombre, g, 2, l); r = np.random.default_rng(g); k = i.max() + 1; t = np.sqrt(n * n / nombre / l) / 2; pente = r.normal(0, .55, (k, 2)); im *= (1 + f * (r.normal(0, .55, k)[i] - np.clip(q[..., 0] / t, -1.4, 1.4) * .5 + (q * pente[i]).sum(-1) / t))[..., None]
+        b = bord + bruit(n, 24, g + 5, (.5, 1)) * 2.4; soleil = np.clip(-q[..., 0] / t * .8 - q[..., 1] / t * .5, 0, 1); im = im + (np.array([1, .96, .90]) - im) * ((1 - adoucir(2.5, 9, b)) * adoucir(.5, 2.5, b) * soleil * .5)[..., None]; im *= (1 - .42 * fente * (1 - adoucir(0, 3.4, b)))[..., None]
+    s = np.sin(np.arange(n)[:, None] / n * 2 * np.pi * 9 + 1.6 * bruit(n, 170, 126) + .5 * bruit(n, 40, 127)); im *= (1 - .10 * adoucir(.62, .95, s) + .05 * adoucir(.55, .95, -s))[..., None]; trou = nd.gaussian_filter((bruit(n, 9, 128) > 2.1).astype(np.float32), 1.2, mode='wrap'); return peinture(im * (1 - .30 * trou)[..., None] * (1 + .03 * bruit(n, 11, 129, (.6, 1)))[..., None])
+
+
+def Ecorce(n=512):
+    """Écorce : de longues plaques bombées, serrées les unes contre les autres, des creux sombres entre elles ; claire, la couleur vient des sommets.
+    Le fil suit x, comme celui du bois."""
+    im = np.full((n, n, 3), 1., np.float32) * hexa('DECBB4') * (1 + .05 * bruit(n, 120, 196) + .035 * bruit(n, 14, 195, (1.6, .22)))[..., None]
+    for nombre, f, g, l, creux, e in ((34, .055, 191, 5., .40, 3.6), (96, .035, 192, 5.5, .15, 2.2)):
+        i, bord, q = cellules(n, nombre, g, 3, l); r = np.random.default_rng(g); t = np.sqrt(n * n / nombre / l) / 2; b = bord / np.maximum(np.hypot(*np.gradient(bord)), .15) + bruit(n, 30, g + 9, (2., .5)) * 1.5; cote = np.clip(q[..., 1] / t, -1, 1); im *= (1 + f * r.normal(0, 1., i.max() + 1)[i] - .05 * cote)[..., None]
+        im = im + (np.array([1, .95, .84]) - im) * ((1 - adoucir(e + 2, e + 8, b)) * adoucir(e - 1, e + 1.5, b) * np.clip(-cote, 0, 1) * .5)[..., None]; im = im * (1 - creux * (1 - adoucir(.4 * e, e, b))[..., None] * np.array([.88, 1., 1.08]))
+    return peinture(im.transpose(1, 0, 2), .8)
+
+
 def Terre(n=512):
     """Sol nu presque blanc, à coups de pinceau et petits cailloux : la couleur des sommets en fait du sable ou de l'herbe, sans couture."""
     r = np.random.default_rng(131); im = np.full((n, n, 3), .915, np.float32) * (1 + .030 * bruit(n, 90, 131) + .022 * bruit(n, 20, 132, (1, .4)))[..., None]; y, x = np.mgrid[:n, :n]
@@ -220,7 +239,26 @@ def Ecailles(n=512):
     return peinture(im * (1 + .025 * bruit(n, 60, 152) + .02 * bruit(n, 14, 153))[..., None])
 
 
-MATIERES = [Pierre, Granit, Dalles, Paves, Crepi, Bois, Tuiles, Tole, Coque, Metal, Lisse, Taille, Herbe, Feuillage, Sable, Roche, Terre, Rempart, Ecailles]
+def Lave(n=512):
+    """Lave : une croûte sombre en plaques, et le feu qui passe entre elles."""
+    i, bord, q = cellules(n, 34, 161, 3); j, fin, _ = cellules(n, 150, 162, 2); r = np.random.default_rng(163); large = 13 + 9 * bruit(n, 120, 164); b = bord + bruit(n, 26, 165) * 3.4 + bruit(n, 9, 166) * 1.3 - large; k = np.clip(-b / 15, 0, 1)   # 0 : au bord d'une plaque, 1 : au milieu d'une fente
+    feu = np.stack([np.interp(k, (0, .22, .6, 1), c) for c in ((.86, 1.0, 1.0, 1.0), (.22, .46, .72, .92), (.06, .08, .16, .42))], -1) * (1 + .05 * bruit(n, 18, 167, (1, .5)))[..., None]
+    plaque = np.stack([hexa(c) for c in ('4A2C2C', '3C2529', '553231', '432A2E')])[r.integers(0, 4, i.max() + 1)][i] * (1 + .13 * bruit(n, 22, 168) + .08 * bruit(n, 7, 169))[..., None]; veine = (1 - adoucir(.5, 2.6, fin + bruit(n, 14, 170) * .8)) * adoucir(2, 12, b); plaque = plaque * (1 - .35 * veine)[..., None] + np.array([.62, .14, .03]) * (.55 * veine)[..., None]
+    rouge = np.exp(-np.maximum(b, 0) / 5.5); plaque = plaque + np.array([.72, .17, .03]) * (.85 * rouge)[..., None]; haut = nd.shift(b, (3, 2), mode='wrap', order=1) - b; plaque = plaque + (.10 * np.clip(haut / 3, 0, 1) * adoucir(2, 6, b))[..., None]; return peinture(np.where((b < 0)[..., None], feu, plaque), .7)
+
+
+def Chaume(n=512):
+    """Toit de paille : quatre rangs de bottes, brins couchés vers le bas."""
+    y, x = np.mgrid[:n, :n] + .5; c = n / 4; r = np.random.default_rng(171); brin = .55 * bruit(n, 5, 171, (1, .05)) + .45 * bruit(n, 13, 172, (1, .09)); Y = (y + 9 * bruit(n, 34, 173, (1, .02)) + 5 * bruit(n, 9, 174, (1, .02))) % n; v = (Y % c) / c; rang = (Y // c).astype(int); im = np.full((n, n, 3), 1., np.float32) * hexa('DDB56C') * (1 + r.normal(0, .035, 4))[rang][..., None]
+    im = im * (1 + .115 * brin)[..., None]; im = im + (np.array([1, .93, .70]) - im) * (.34 * adoucir(.35, 1.0, v) * adoucir(-.4, 1.2, brin))[..., None]; im = im * (1 - .50 * np.exp(-(v / .11) ** 2) - .12 * (1 - v))[..., None]; t = adoucir(.8, 1.9, bruit(n, 60, 175)); return peinture(im * (1 - t[..., None] * np.array([.05, .10, .10])), .7)
+
+
+def Cascade(n=512):
+    """Eau qui tombe : de longs filets blancs sur du bleu clair."""
+    a, b, c = bruit(n, 46, 181, (1, .06)), bruit(n, 17, 182, (1, .05)), bruit(n, 7, 183, (1, .05)); f = .5 * a + .35 * b + .3 * c; t = adoucir(-1.1, .9, f)[..., None]; im = hexa('58BAD8') * (1 - t) + hexa('B4E6F0') * t; e = adoucir(.35, .95, f + .25 * bruit(n, 30, 184, (1, .3)))[..., None]; im = im + (np.array([1., 1., 1.]) - im) * e * .9; return peinture(im * (1 + .02 * bruit(n, 60, 185, (1, .3)))[..., None], .6)
+
+
+MATIERES = [Pierre, Granit, Dalles, Paves, Crepi, Bois, Tuiles, Tole, Coque, Metal, Lisse, Taille, Herbe, Feuillage, Sable, Roche, Terre, Rempart, Ecailles, Basalte, Ecorce, Lave, Chaume, Cascade]
 def une(nom, dossier): enregistrer(dossier, nom, globals()[nom]())
 
 

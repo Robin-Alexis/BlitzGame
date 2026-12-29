@@ -5,7 +5,7 @@ Tout est défini pour la moitié sud ; la moitié nord est la même, tournée de
 tous : le dessin du sol, ses volumes, les objets posés, la mini-carte. Mesures du plan, agrandies ensuite (voir fort_regles) ; où se trouve
 chaque bâtiment : fort_plan.py."""
 from functools import lru_cache
-from fort_outils import *
+from carte_terrain import *
 from fort_plan import PLACES, place, ici, emprise
 
 # ------------------------------------------------------------------ bâtiments, autour de leur place d'origine (x0, x1, z0, z1)
@@ -46,30 +46,6 @@ ROUTES = [  # points, largeur, pavée ou de terre : moitié sud
     ([(-43, 172), (-62, 176), (-86, 172), (-104, 158), (-113, 147)], 6., SENTIER), ([(-111, 146), (-100, 134), (-91, 116)], 6., SENTIER), ([(30, 257.6), (38, 246), (62, 236), (84, 224), (97, 210)], 7., SENTIER), ([(108, 200), (122, 184), (130, 164), (131, 142), (130, 112)], 7., SENTIER)]
 
 
-# ------------------------------------------------------------------ bruit et distances
-def brume(x, z, pas, graine=0):
-    """Bruit doux entre -1 et 1, dont les taches font « pas » studs."""
-    r = np.random.default_rng(graine).uniform(-1, 1, (64, 64)); x, z = np.asarray(x, float) / pas, np.asarray(z, float) / pas; i, j = np.floor(x).astype(int), np.floor(z).astype(int); u, v = doux(x - i), doux(z - j); q = lambda a, b: r[(i + a) % 64, (j + b) % 64]; return (q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - v) + (q(0, 1) * (1 - u) + q(1, 1) * u) * v
-
-
-def jumelle(f, x, z, l=14.):
-    """Rend f identique des deux côtés de la ligne du milieu, où les deux moitiés se touchent."""
-    w = doux(np.abs(z) / l); a = f(x, z); return np.where(w >= 1, a, a * w + (1 - w) * .5 * (a + f(-x, -z)))
-
-
-def rect(x, z, x0, x1, z0, z1): return np.hypot(np.maximum(np.maximum(x0 - x, x - x1), 0), np.maximum(np.maximum(z0 - z, z - z1), 0))
-
-
-def suivre(x, z, P):
-    """Distance à une ligne brisée, et place du point le plus proche, comptée en points de la ligne."""
-    P = np.asarray(P, float); d, s = np.full(np.shape(x), 1e9), np.zeros(np.shape(x))
-    for i, (a, b) in enumerate(zip(P, P[1:])): v = b - a; t = np.clip(((x - a[0]) * v[0] + (z - a[1]) * v[1]) / (v @ v), 0, 1); q = np.hypot(x - a[0] - t * v[0], z - a[1] - t * v[1]); p = q < d; d, s = np.where(p, q, d), np.where(p, i + t, s)
-    return d, s
-
-
-def distance(x, z, P): return suivre(x, z, P)[0]
-
-
 LIGNES = [(lisser(P, 3.), l, g) for P, l, g in ROUTES]
 def dans_abri(x, z): a = radians(-ABRI[2]); u, w = x - ABRI[0], z - ABRI[1]; return u * cos(a) + w * sin(a), -u * sin(a) + w * cos(a)   # repère du bunker
 def pied_crete(x): return np.interp(np.abs(x), *zip(*PIED))
@@ -83,15 +59,6 @@ def lire(H, x, z):
     """Lit une grille en un point ; au nord, c'est la moitié sud tournée."""
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); s = np.where(z < 0, -1., 1.); u, w = np.clip(x * s - GX[0], 0, len(GX) - 1.001), np.clip(z * s - GZ[0], 0, len(GZ) - 1.001); i, j = u.astype(int), w.astype(int); a, b = u - i, w - j
     return (H[i, j] * (1 - a) + H[i + 1, j] * a) * (1 - b) + (H[i, j + 1] * (1 - a) + H[i + 1, j + 1] * a) * b
-
-
-def lisse1(v, n):
-    """Moyenne glissante, deux fois ; les bouts ne bougent pas."""
-    for _ in range(2): q = np.r_[2 * v[0] - v[n:0:-1], v, 2 * v[-1] - v[-2:-n - 2:-1]]; v = np.convolve(q, np.ones(2 * n + 1) / (2 * n + 1), 'valid')
-    return v
-
-
-def deux_cotes(f, x, z): return f(x, z), f(-x, -z)      # une chose, et sa jumelle de l'autre moitié
 
 
 @lru_cache(None)
@@ -229,16 +196,6 @@ def hors(x, z):
     u, w = dans_abri(x, z); a, b = np.abs(x), np.abs(z); return ((np.abs(u) < DEMI_ABRI[0] - .8) & (np.abs(w) < DEMI_ABRI[1] - .8)) | ((a < 34) & (b < 27)) | ((a < 28) & (b < 34)) | ((a < 50) & (b < 11.5)) | (np.hypot(a - BUTTE, z) < 8) | ((a < 45.2) & (b > CAMP[2] + .8) & (b < CAMP[3] + .6))
 
 
-def moitie(P, d):
-    """La part d'un polygone où d est positif ; P et d ont une ligne par sommet."""
-    R = []
-    for i in range(len(P)):
-        j = (i + 1) % len(P)
-        if d[i] >= 0: R.append(P[i])
-        if d[i] * d[j] < 0: R.append(P[i] + (P[j] - P[i]) * d[i] / (d[i] - d[j]))
-    return np.array(R).reshape(-1, P.shape[1])
-
-
 def ouvrir_abri(A, T, jeu=.1):
     """Coupe les triangles du sol au ras des murs du bunker, pour que la dune ne dépasse ni dedans, ni dans ses ouvertures. A : une ligne par sommet, x, y et z d'abord."""
     u, w = dans_abri(A[:, 0], A[:, 2]); D = np.stack([u, -u, w, -w], 1) - np.repeat(np.array(DEMI_ABRI) - jeu, 2); loin = (D[T] >= 0).all(1).any(1); neufs, n = [], A.shape[1]   # D > 0 : dehors, de ce côté-là
@@ -251,14 +208,6 @@ def ouvrir_abri(A, T, jeu=.1):
     T = [T[loin]]; A = [A]; i = len(A[0])
     for P in neufs: T.append(i + np.array([(0, k, k + 1) for k in range(1, len(P) - 1)])); A.append(P); i += len(P)
     return np.concatenate(A), np.concatenate(T)
-
-
-def partager(A, T, f):
-    """Coupe les triangles là où f, donné par sommet, change de signe : les sommets, les triangles où f est positif, puis les autres."""
-    s = f[T] >= 0; D = np.concatenate([A, f[:, None]], 1); r, neufs, i = ([T[s.all(1)]], [T[~s.any(1)]]), [A], len(A)
-    for t in T[s.any(1) & ~s.all(1)]:
-        for k, q in ((1, r[0]), (-1, r[1])): P = moitie(D[t], k * D[t][:, -1]); q.append(i + np.array([(0, j, j + 1) for j in range(1, len(P) - 1)], int).reshape(-1, 3)); neufs.append(P[:, :-1]); i += len(P)
-    return np.concatenate(neufs), np.concatenate(r[0]), np.concatenate(r[1])
 
 
 # ------------------------------------------------------------------ dessin du sol

@@ -7,7 +7,7 @@ export type Prise = {
 	id: number,
 	debut: number, -- passage utile, en secondes
 	fin: number, -- le lecteur déborde d'environ 0,03 s : s'arrêter avant le bruit suivant de l'enregistrement
-	force: number, -- le dixième de seconde le plus fort, en décibels, pondération K
+	force: number, -- le dixième de seconde le plus fort, en décibels, pondération K ; d'un bruit qui dure, la moyenne
 }
 
 export type Son = {
@@ -308,8 +308,17 @@ Catalogue.SONS = {
 	),
 } :: { [string]: Son }
 
--- Le fond sonore : un port en plein jour, gréements et mouettes. L'enregistrement est fait pour tourner en boucle.
-Catalogue.AMBIANCE = { id = 9112829678, debut = 0, fin = 62, force = -44 } :: Prise
+-- Le fond sonore de chaque map ; celui du port sert aux autres. Ces enregistrements sont faits pour tourner en boucle.
+Catalogue.AMBIANCES = {
+	PortBoulon = { id = 9112829678, debut = 0, fin = 62, force = -44 }, -- gréements et mouettes, en plein jour
+	MontBoucan = { id = 9112738539, debut = 0, fin = 36, force = -41 }, -- une jungle de jour : oiseaux, cigales, grenouilles
+} :: { [string]: Prise }
+
+-- Les bruits qui durent, posés à un endroit d'une map (voir Paysage)
+Catalogue.BOUCLES = {
+	Cascade = { id = 9120552183, debut = 0.1, fin = 26.8, force = -15 }, -- au pied d'une chute de neuf mètres
+	Lave = { id = 9112823197, debut = 0, fin = 51, force = -20 }, -- elle gronde, bulle et clapote
+} :: { [string]: Prise }
 
 -- Volume du lecteur pour qu'une prise s'entende à « niveau » décibels du volume de référence.
 function Catalogue.volume(prise: Prise, niveau: number): number

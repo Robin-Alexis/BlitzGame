@@ -15,6 +15,7 @@ local Lanceur = require(script.Parent.Parent.RunUnitTest)
 local Manche = require(ReplicatedStorage.Partage.Manche)
 local Modes = require(ReplicatedStorage.Partage.Configuration.Modes)
 local Points = require(ReplicatedStorage.Partage.Points)
+local Preparation = require(ReplicatedStorage.Partage.Preparation)
 local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
 
 local MODE = "Melee"
@@ -33,7 +34,7 @@ return function(t: Lanceur.TestContext)
 
 	-- Joue « essai » sur une manche neuve, puis remet tout comme avant.
 	local function surUneManche(scores: { [string]: number }, essai: (equipe: string) -> ())
-		local avant, compteurs = Manche.lire(), {}
+		local avant, suivante, compteurs = Manche.lire(), Preparation.suivante(), {}
 		for _, attribut in { Attributs.POINTS, Attributs.ELIMINATIONS, Attributs.MORTS } do
 			compteurs[attribut] = joueur:GetAttribute(attribut)
 			joueur:SetAttribute(attribut, 0)
@@ -43,6 +44,7 @@ return function(t: Lanceur.TestContext)
 			phase = Manche.JEU,
 			numero = avant.numero,
 			fin = workspace:GetServerTimeNow() + Modes.parId[MODE].duree,
+			objectif = Modes.objectif(MODE, 1),
 			scores = scores,
 			gagnant = "",
 		})
@@ -51,6 +53,7 @@ return function(t: Lanceur.TestContext)
 			return nil
 		end)
 		Manche.ecrire(avant)
+		Preparation.prevoir(suivante)
 		for attribut, valeur in compteurs do
 			joueur:SetAttribute(attribut, valeur)
 		end
@@ -76,6 +79,23 @@ return function(t: Lanceur.TestContext)
 			t.expect.equal(joueur.Character, corps)
 		end)
 	end)
+
+	t.test(
+		"en Mêlée, plus on est nombreux, plus il faut d'éliminations ; ailleurs, c'est toujours pareil",
+		function()
+			t.expect.equal(Modes.objectif(MODE, 2), 20)
+			t.expect.equal(Modes.objectif(MODE, Regles.PLACES), 80)
+			for _, id in Modes.ORDRE do
+				local mode, avant = Modes.parId[id], 0
+				for joueurs = 1, Regles.PLACES do
+					local objectif = Modes.objectif(id, joueurs)
+					assert(objectif >= avant and objectif % 1 == 0, `{mode.nom} à {joueurs} joueurs : {objectif}`)
+					assert(mode.parJoueur or objectif == mode.objectif, `{mode.nom} change avec le nombre de joueurs`)
+					avant = objectif
+				end
+			end
+		end
+	)
 
 	t.test("une élimination simple rapporte les points de base", function()
 		t.expect.equal(Points.total(Points.gains(false, 1)), Regles.POINTS_ELIMINATION)
@@ -119,7 +139,7 @@ return function(t: Lanceur.TestContext)
 	end)
 
 	t.test("la manche s'arrête à l'objectif, et plus rien ne compte ensuite", function()
-		local objectif = Modes.parId[MODE].objectif
+		local objectif = Modes.objectif(MODE, 1)
 		local presque = objectif - 1
 		surUneManche({ Bleus = presque, Rouges = presque }, function(equipe)
 			Arbitre.eliminer(joueur, mannequin(), Armes.ORDRE[1], false, Vector3.new(0, 900, 0))

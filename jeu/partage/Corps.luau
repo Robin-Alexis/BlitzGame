@@ -42,6 +42,12 @@ function Corps.cible(piece: Instance): BasePart?
 	return if racine and Corps.debout(racine) then racine else nil
 end
 
+-- Rien ne peut le blesser : il vient d'arriver, ou il est dans sa base. Voir serveur/Protection.
+function Corps.protege(racine: BasePart): boolean
+	local personnage = racine.Parent
+	return personnage ~= nil and personnage:FindFirstChildOfClass("ForceField") ~= nil
+end
+
 -- Le joueur à qui est ce corps : le sien, ou celui de sa tourelle ; nil pour un mannequin.
 function Corps.maitre(racine: BasePart): Player?
 	local joueur = Players:GetPlayerFromCharacter(racine.Parent :: Model)

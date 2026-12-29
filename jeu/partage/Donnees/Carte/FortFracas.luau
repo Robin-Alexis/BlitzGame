@@ -12,6 +12,10 @@ return table.freeze({
 			Vector3.new(-10.5, 0, 408),
 			Vector3.new(-39, 0, 399),
 			Vector3.new(-33, 0, 394.05),
+			Vector3.new(-49.5, 0, 408),
+			Vector3.new(-30, 0, 411),
+			Vector3.new(30, 0, 411),
+			Vector3.new(49.5, 0, 408),
 			Vector3.new(33, 0, 394.05),
 			Vector3.new(39, 0, 399),
 			Vector3.new(10.5, 0, 408),
@@ -22,6 +26,10 @@ return table.freeze({
 			Vector3.new(10.5, 0, -408),
 			Vector3.new(39, 0, -399),
 			Vector3.new(33, 0, -394.05),
+			Vector3.new(49.5, 0, -408),
+			Vector3.new(30, 0, -411),
+			Vector3.new(-30, 0, -411),
+			Vector3.new(-49.5, 0, -408),
 			Vector3.new(-33, 0, -394.05),
 			Vector3.new(-39, 0, -399),
 			Vector3.new(-10.5, 0, -408),
@@ -91,6 +99,8 @@ return table.freeze({
 		Vector3.new(-225, 6.89, 330),
 		Vector3.new(111, 6.11, 291),
 		Vector3.new(-84, 3.13, 300),
+		Vector3.new(120, 3.1, 49.5),
+		Vector3.new(180, 2.63, 147),
 		Vector3.new(54, 2.09, -138),
 		Vector3.new(-78, 3.83, -147),
 		Vector3.new(201, 1.8, -51),
@@ -101,6 +111,8 @@ return table.freeze({
 		Vector3.new(225, 6.89, -330),
 		Vector3.new(-111, 6.11, -291),
 		Vector3.new(84, 3.13, -300),
+		Vector3.new(-120, 3.1, -49.5),
+		Vector3.new(-180, 2.63, -147),
 	}, -- où l'on arrive quand chacun joue pour soi
 	TROUSSES = {
 		Vector3.new(-34.8, 3.9, 204.6),
@@ -158,4 +170,7 @@ return table.freeze({
 		{ centre = Vector3.new(0, 104, 0), rayon = 190, tour = 64, phase = 0.1 },
 		{ centre = Vector3.new(0, 101, 0), rayon = 180, tour = 64, phase = 0.16 },
 	},
+	LAVE = {}, -- des morceaux d'anneaux : entre deux rayons, et de chaque côté d'un angle, 0° vers l'est et 90° vers le sud
+	CRATERES = {},
+	CHUTES = {}, -- l'eau qui tombe
 })

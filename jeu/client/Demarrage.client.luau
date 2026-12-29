@@ -21,6 +21,7 @@ local Figures = require(script.Parent.Figures)
 local Hangar = require(script.Parent.Hangar)
 local Horloge = require(script.Parent.Horloge)
 local Interface = require(script.Parent.Interface)
+local Paysage = require(script.Parent.Sons.Paysage)
 local Peau = require(script.Parent.Personnages.Peau)
 local Regard = require(script.Parent.Regard)
 local Reglages = require(script.Parent.Reglages)
@@ -39,6 +40,7 @@ Decor.demarrer()
 Arrivee.demarrer({
 	dresser = function(carte: Instance)
 		Decor.dresser(carte)
+		Paysage.changer(carte:GetAttribute("Nom") :: string)
 		Interface.dresser()
 	end,
 	ranger = Decor.ranger,

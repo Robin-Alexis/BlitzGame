@@ -2,6 +2,9 @@
 -- Réglages généraux du jeu : le seul endroit à changer. Distances en studs, temps en secondes, angles en degrés.
 
 return table.freeze({
+	-- Partie
+	PLACES = 20, -- joueurs au plus : dix contre dix. À changer aussi dans default.project.json, et sur le site de Roblox
+
 	-- Déplacement
 	VITESSE_MARCHE = 22,
 	FACTEUR_COURSE = 1.4,
@@ -35,7 +38,8 @@ return table.freeze({
 
 	-- Vie
 	DELAI_RETOUR = 3,
-	PROTECTION = 3, -- secondes sans pouvoir être blessé, au retour ; tirer y met fin
+	PROTECTION = 3, -- secondes sans pouvoir être blessé, une fois arrivé ou sorti de sa base ; dedans, on l'est toujours
+	TREVE = 4, -- tirer y met fin : dans sa base, la protection revient après ces secondes sans tirer
 	SOIN_TROUSSE = 50,
 	RETOUR_TROUSSE = 15, -- secondes avant qu'une trousse de soin revienne
 

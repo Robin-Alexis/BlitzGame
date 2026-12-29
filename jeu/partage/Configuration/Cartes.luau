@@ -9,7 +9,7 @@ export type Carte = {
 
 local Cartes = {}
 
-Cartes.ORDRE = table.freeze({ "FortFracas", "PortBoulon" })
+Cartes.ORDRE = table.freeze({ "FortFracas", "PortBoulon", "MontBoucan" })
 
 Cartes.parId = {
 	FortFracas = {
@@ -27,6 +27,16 @@ Cartes.parId = {
 		astuces = {
 			"La cale, sous le ferry, est le chemin le plus discret.",
 			"Les grands toits dominent la place, mais tout le monde t'y voit.",
+		},
+	},
+	MontBoucan = {
+		nom = "Mont-Boucan",
+		chantier = "On réveille le volcan",
+		astuces = {
+			"La lave brûle vite, mais on passe par-dessus d'un saut.",
+			"Une grotte se cache derrière la grande cascade.",
+			"Un passage traverse le temple de part en part, à l'abri des tireurs.",
+			"Une rampe s'enroule autour de l'arbre géant : du balcon, on tient toute la clairière.",
 		},
 	},
 } :: { [string]: Carte }

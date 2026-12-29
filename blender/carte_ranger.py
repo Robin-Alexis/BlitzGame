@@ -1,5 +1,5 @@
 """Range les maps pour Studio : compresse les mailles de carte_construire.py et les textures dans jeu/atelier/carte.
-Lancer : python carte_ranger.py [PortBoulon] [FortFracas] [--sanstextures]      (sans nom : toutes ; il faut Node pour la compression zstd)
+Lancer : python carte_ranger.py [PortBoulon] [FortFracas] [MontBoucan] [--sanstextures]      (sans nom : toutes ; il faut Node pour la compression zstd)
 
   Textures/<Nom>_<n>.txt          les matières peintes, communes à toutes les maps
   <map>/Modeles/<Nom>_<n>.txt     ses modèles
@@ -10,11 +10,11 @@ import os, sys, glob, json, shutil
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 from atelier_brigade import compresser, blocs, brute, MORCEAU
-import carte_plan, carte_regles, fort_regles, port_regles
+import boucan_regles, carte_plan, carte_regles, fort_regles, port_regles
 
 ICI = os.path.dirname(os.path.abspath(__file__)); CARTE = os.path.join(ICI, '..', 'sortie', 'carte'); SORTIE = os.path.join(ICI, '..', 'jeu', 'atelier', 'carte')
 EXACTES = ('Enseignes', 'Affiches', 'Fort', 'Plan')   # traits nets : pas de compression par blocs
-REGLES = dict(PortBoulon=port_regles, FortFracas=fort_regles)
+REGLES = dict(PortBoulon=port_regles, FortFracas=fort_regles, MontBoucan=boucan_regles)
 MODULES = os.path.join(ICI, '..', 'jeu', 'partage', 'Donnees', 'Carte')
 
 

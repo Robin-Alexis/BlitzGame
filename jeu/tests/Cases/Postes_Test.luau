@@ -18,7 +18,7 @@ local PLAT = Vector3.new(1, 0, 1)
 local PAS = 6 -- degrés entre deux caps essayés
 local CORPS = Vector3.new(2, 4.4, 2) -- studs
 local CHAMP = 30 -- degrés, du milieu de l'écran à ce qu'on y voit encore à coup sûr, dans toutes les directions
-local DEGAGE = 15 -- studs, devant l'œil du tireur
+local DEGAGE = 15 -- studs, devant l'œil du tireur et l'axe de l'arme
 local DEMANDE = script.Parent.Parent.Demander -- à copier dans le jeu
 local PATIENCE = 5 -- secondes
 
@@ -126,7 +126,7 @@ local function essaisSurLaMap(t: Lanceur.TestContext)
 			for _, hauteur in { -affut.bas, 0, affut.haut } do
 				local arme = Partage.arme(rang, math.rad(hauteur), cap)
 				local ici = `mitrailleuse {rang}, cap {math.round(math.deg(cap))}, hauteur {hauteur}`
-				for nom, depart in { oeil = Partage.oeil(arme), bouche = Partage.bouche(arme) } do
+				for nom, depart in { oeil = Partage.oeil(arme), canon = arme.Position } do
 					local impact = workspace:Raycast(depart, arme.LookVector * DEGAGE, rayon)
 					assert(impact == nil, `{ici} : {nom} bouché à {impact and impact.Distance} studs`)
 				end

@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Contrat = require(script.Parent.Contrat)
-local Modes = require(ReplicatedStorage.Partage.Configuration.Modes)
 
 local Solo: Contrat.Regles = {}
 
@@ -16,7 +15,7 @@ local function compte(joueur: Player, attribut: string): number
 end
 
 function Solo.eliminer(a: Contrat.Arbitrage, tueur: Player)
-	if compte(tueur, Attributs.ELIMINATIONS) >= Modes.parId.Solo.objectif then
+	if compte(tueur, Attributs.ELIMINATIONS) >= a.objectif() then
 		a.gagner(tostring(tueur.UserId))
 	end
 end

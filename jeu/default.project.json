@@ -160,6 +160,7 @@
 				"$attributes": {
 					"Menus": false,
 					"Carte": "FortFracas",
+					"Suivante": "",
 					"EnCours": true,
 					"Avancement": 0
 				}
@@ -331,7 +332,9 @@
 		},
 		"Players": {
 			"$properties": {
-				"CharacterAutoLoads": false
+				"CharacterAutoLoads": false,
+				"MaxPlayers": 20,
+				"PreferredPlayers": 20
 			}
 		},
 		"ReplicatedFirst": {

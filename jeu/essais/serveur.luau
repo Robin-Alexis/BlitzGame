@@ -7,10 +7,13 @@ local Stats = game:GetService("Stats")
 local StudioTestService = game:GetService("StudioTestService")
 
 local Apparitions = require(ServerScriptService.Serveur.Apparitions)
+local Corps = require(ReplicatedStorage.Partage.Corps)
+local Regles = require(ReplicatedStorage.Partage.Configuration.Regles)
 
+local FORT = "FortFracas" -- la map du face à face ; la première est tirée au sort
 local FACE_A_FACE = { Vector3.new(-3, 45, 172), Vector3.new(-3, 45, 163) } -- sur la route du fort, à neuf studs
 local LOIN = { Vector3.new(0, 80, 200), Vector3.new(0, 80, -200) }
-local MAPS = { "PortBoulon", "FortFracas" }
+local MAPS = { "PortBoulon", "MontBoucan", FORT }
 
 local voie = ReplicatedStorage:WaitForChild("EssaiDuoVoie")
 local depart = os.clock()
@@ -42,6 +45,14 @@ local function attendre(duree: number, condition: () -> boolean)
 	local debut = os.clock()
 	while not condition() and os.clock() - debut < duree do
 		task.wait(0.1)
+	end
+end
+
+-- Sont-ils encore protégés de leur arrivée ?
+local function direProteges(quand: string)
+	for _, joueur in Players:GetPlayers() do
+		local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+		dire(quand, joueur.Name, if racine and Corps.protege(racine) then "est protégé" else "n'est pas protégé")
 	end
 end
 
@@ -84,6 +95,9 @@ attendre(150, function()
 end)
 dire("en jeu :", enJeu())
 task.wait(14) -- le temps que les images soient posées, et photographiées
+if ReplicatedStorage.Preparation:GetAttribute("Carte") ~= FORT then
+	changerDeMap(FORT)
+end
 
 dire("PHASE changements d'arme et visées")
 voie:FireAllClients("armes", 4, 1.1)
@@ -102,7 +116,10 @@ if premier and second then
 		task.wait(0.1)
 		poser(premier, FACE_A_FACE[1], FACE_A_FACE[2])
 		poser(second, FACE_A_FACE[2], FACE_A_FACE[1])
-		task.wait(3)
+		task.wait(1)
+		direProteges("en arrivant,")
+		task.wait(Regles.PROTECTION)
+		direProteges("ensuite,")
 	end
 	voie:FireAllClients("regarder", nil)
 	for _, carte in MAPS do

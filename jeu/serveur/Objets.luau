@@ -43,7 +43,7 @@ local function botter(auteur: Degats.Auteur, origine: Vector3, direction: Vector
 			Degats.infliger(auteur, racine, auteur.arme.degats, racine.Position, false)
 			local cap = (ecart + direction) * PLAT
 			local corps = racine.Parent and racine.Parent:FindFirstChildOfClass("Humanoid")
-			if corps and Corps.debout(racine) and cap.Magnitude > 0.1 and not Protection.active(racine) then
+			if corps and Corps.debout(racine) and cap.Magnitude > 0.1 and not Corps.protege(racine) then
 				envoyerValser(racine, cap.Unit)
 			end
 		end
@@ -53,7 +53,7 @@ end
 function Objets.utiliser(joueur: Player, racine: BasePart, id: string, origine: Vector3, direction: Vector3)
 	local arme = Armes.outils[id]
 	if arme then
-		Protection.lever(racine)
+		Protection.lever(joueur)
 	end
 	if id == "Botte" then
 		botter({ joueur = joueur, racine = racine, arme = arme }, origine, direction)

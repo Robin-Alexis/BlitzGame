@@ -1,6 +1,6 @@
 --!strict
--- Où et à quoi l'on joue : les deux maps, les quatre modes, et les voix de chacun. Seul, c'est tout de suite ; à plusieurs,
--- on vote pour la manche suivante.
+-- Où et à quoi l'on joue : les maps, les quatre modes, et les voix de chacun. Seul, c'est tout de suite. À plusieurs, on
+-- vote pour la manche suivante : le mode le plus demandé, et une map tirée au sort, sauf si la moitié veulent la même.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,10 +19,15 @@ local Vignette = require(script.Parent.Parent.Vignette)
 
 type Map = { etat: ImageLabel, mot: TextLabel, voix: TextLabel, choisie: boolean? }
 
-local MAP, ECART = Vector2.new(620, 350), 40
+local LARGEUR, ECART = 1480, 40 -- toute la rangée de photos, et entre deux
+local PHOTO = Vector2.new(620, 350) -- au plus grand
 local ETAT = 82 -- hauteur du bandeau sous la photo
 local TAILLE = Vector2.new(CartesDeMode.LARGEUR, 680)
 local PLACE = UDim2.new(0.5, 0, 0.5, (Cadre.HAUT - Cadre.BAS) / 2)
+
+-- Plus il y a de maps, plus leurs photos sont petites.
+local PART = math.min(1, ((LARGEUR + ECART) / #Cartes.ORDRE - ECART) / PHOTO.X)
+local MAP = Vector2.new(math.round(PHOTO.X * PART), math.round(PHOTO.Y * PART))
 
 local Partie = {}
 
@@ -37,7 +42,7 @@ local function construireMap(id: string, rang: number)
 	local gauche = (TAILLE.X - #Cartes.ORDRE * MAP.X - (#Cartes.ORDRE - 1) * ECART) / 2
 	local vignette = Vignette.neuve(`Photo_{id}`, MAP, {
 		Name = id,
-		Position = UDim2.fromOffset(gauche + (rang - 1) * (MAP.X + ECART), 0),
+		Position = UDim2.fromOffset(gauche + (rang - 1) * (MAP.X + ECART), (PHOTO.Y - MAP.Y) / 2),
 		Parent = contenu,
 	}, function()
 		Choix.voterMap(id)

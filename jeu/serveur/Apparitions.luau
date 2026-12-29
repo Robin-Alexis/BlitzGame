@@ -44,9 +44,7 @@ function Apparitions.faire(joueur: Player)
 	if passage ~= ici then
 		effacer(joueur) -- la map s'en est allée pendant qu'il arrivait
 	elseif ok then
-		if joueur.Character then
-			Protection.donner(joueur.Character)
-		end
+		Protection.donner(joueur)
 		if depart then
 			Annonces.regard(joueur, depart.CFrame)
 		end

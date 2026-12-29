@@ -19,7 +19,7 @@ TREMPLINS = [               # x, z, sol, puis le point visé (x, y, z)
 BONUS = [                   # trousses de soin : x, z, sol
     chez('Phare', 71, 0), chez('Halle', -44, 64.2), chez('Hangar', 31, 78), chez('Hangar', 31, 60, 9.5), grand(0, 6.6, 15), chez('RempartEst', 83, 62, 10), chez('Cafe', -5.8, 60.4),
     grand(-65.4, 119.6, 0), grand(58, 119.6, 0), grand(-125, 179.4, .16), grand(56, 9, FOND), grand(-165, 104, 0), grand(-99.3, 253, 0), grand(137.9, 253, 0)]
-DEPARTS = [chez('Base', x, z)[:2] for x, z in ((-7, 110), (7, 110), (-17, 112), (17, 112), (-26.5, 113), (26.5, 113), (-33, 110), (33, 110))]
+DEPARTS = [chez('Base', x, z)[:2] for x, z in ((-7, 110), (7, 110), (-17, 112), (17, 112), (-26.5, 113), (26.5, 113), (-33, 110), (33, 110), (-15, 103), (15, 103), (-30, 104), (30, 104))]
 PORTES = [chez('Base', x, 98)[:2] for x in (-30, 0, 30)]     # sorties de la base
 PORTE = grand(9, 0, 9.8)[::2]                   # leur largeur et leur hauteur
 STAND = chez('Base', -41.4, 107.5)[:2]          # porte du stand de tir, dans la cour de la base
@@ -27,7 +27,7 @@ STAND = chez('Base', -41.4, 107.5)[:2]          # porte du stand de tir, dans la
 ZONES = [grand(5, 149, HAUT), grand(0, 0, FOND)]
 DRAPEAU = grand(22, 235, 0)
 COLIS = [grand(*p) for p in ((-92, 96, 0), (58, 62, 0), (5, 173, HAUT), (-146, 226, .45), (107, 215, 0), (140, 84, 0), (0, 74, 0), (-122, 28, 0))]
-SOLO = [grand(*p) for p in ((-120, 40, 0), (118, 36, 0), (-44, 100, 0), (60, 100, 0), (-113, 138, 0), (98, 138, 0), (-26, 174, HAUT), (62, 174, HAUT), (-110, 226, 0), (112, 232, 0))]
+SOLO = [grand(*p) for p in ((-120, 40, 0), (118, 36, 0), (-44, 100, 0), (60, 100, 0), (-113, 138, 0), (98, 138, 0), (-26, 174, HAUT), (62, 174, HAUT), (-110, 226, 0), (112, 232, 0), (18, 231, 0), (58, 40, 0))]
 MITRAILLEUSES = []          # x, z, sol, angle (0 : vers le nord), puis jusqu'où elle tourne de chaque côté, se lève et s'abaisse : en degrés
 MOUETTES = [                # les deux moitiés : centre (x, y, z), rayon, durée d'un tour (négative : dans l'autre sens), décalage
     (15, 76, 45, 84, 31, 0), (15, 81, 45, 90, 31, .5), (-60, 86, -110, 72, -28, 0), (-60, 81, -110, 80, -28, .42),

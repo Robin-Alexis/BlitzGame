@@ -49,10 +49,20 @@ Elles tombent du ciel en parachute. On y trouve, au hasard, une arme d'une autre
 
 | Mode | Pour gagner | Durée |
 |---|---|---|
-| Mêlée | 30 éliminations pour l'équipe | 5 minutes |
+| Mêlée | des éliminations : 20 pour l'équipe à deux joueurs, 45 à dix, 80 à vingt | 5 minutes |
 | Domination | 100 points, en tenant les zones A, B et C | 7 minutes |
 | Vol de drapeau | ramener trois fois leur drapeau là où est planté le nôtre | 7 minutes |
 | Chacun pour soi | 20 éliminations | 5 minutes |
+
+## Les parties
+
+- **20 joueurs au plus**, dix contre dix : une partie, c'est un serveur de Roblox. On tombe toujours dans une partie où il reste de la place, et d'abord dans celle de ses amis ; c'est Roblox qui s'en charge.
+- **La map est tirée au sort**, à l'ouverture d'une partie puis à chaque manche : toutes passent avant qu'une revienne, et jamais deux fois de suite la même.
+- À plusieurs, on peut demander une autre map : il faut que la moitié des joueurs veuillent la même. Le mode, lui, va au plus demandé. Seul, on choisit tout, tout de suite.
+- On rejoint l'équipe la moins nombreuse. Deux joueurs qui arrivent ensemble n'ont jamais la même place de départ.
+- **Personne ne se fait cueillir en arrivant.** Sa base est un abri : on n'y perd pas de vie, et on reste protégé 3 secondes une fois sorti. S'en prendre à quelqu'un y met fin aussitôt ; dans la base, la protection revient après 4 secondes sans tirer. Qui porte un drapeau n'est jamais protégé. Un petit bouclier à côté de la vie dit qu'on l'est ; un adversaire protégé a un contour blanc, et le viseur ne rougit pas sur lui.
+- On arrive toujours à la place la plus sûre : loin des adversaires, et hors de leur vue. En « Chacun pour soi », il n'y a pas de base : c'est cela qui compte, et les 3 secondes. Tout est dans `serveur/{Bases,Protection}.luau` ; les durées, dans `Regles.luau`.
+- Le nombre de places est écrit à deux endroits : `PLACES`, dans `Regles.luau`, et `MaxPlayers`, dans `jeu/default.project.json`. Une fois le jeu en ligne, il se règle sur le site de Roblox.
 
 ## Les armes
 
@@ -95,7 +105,7 @@ Chaque arme existe aussi en style **Or Royal** (touche T).
 
 ### La mitrailleuse sur pied
 
-**Ouragan .50** : une grosse mitrailleuse posée sur la map, quatre à Fort-Fracas. On ne la choisit pas dans l'armurerie, on la prend sur place avec la touche E et on la lâche de la même façon.
+**Ouragan .50** : une grosse mitrailleuse posée sur la map, quatre à Fort-Fracas et quatre à Mont-Boucan. On ne la choisit pas dans l'armurerie, on la prend sur place avec la touche E et on la lâche de la même façon.
 
 | Dégâts | Tirs/min | Cartouches | Recharge | À savoir |
 |---|---|---|---|---|
@@ -170,9 +180,9 @@ Les fichiers `sortie/brigade/Brigade_*.glb` sont les mêmes armes, prêtes pour 
 
 ## Vérifié, pas encore vérifié
 
-- Vérifié : les 30 armes essayées une par une dans Studio ; aucun geste où la main traverse l'arme de façon visible ; tests automatiques (126 à Fort-Fracas, 118 à Port-Boulon) ; 60 images par seconde sur ce PC ; une partie à deux joueurs.
+- Vérifié : les 30 armes essayées une par une dans Studio ; aucun geste où la main traverse l'arme de façon visible ; tests automatiques (140 à Fort-Fracas, 132 à Port-Boulon, 142 à Mont-Boucan) ; 60 images par seconde sur ce PC, même avec dix-neuf doubles qui courent devant la caméra ; une partie à deux joueurs.
 - Mesuré, mais pas écouté : l'équilibre des sons. À juger à l'oreille.
-- Pas encore vérifié : plus de deux joueurs, une mauvaise connexion, un vrai téléphone, une manette.
+- Pas encore vérifié : plus de deux vrais joueurs, une mauvaise connexion, un vrai téléphone, une manette.
 
 ## Sources
 

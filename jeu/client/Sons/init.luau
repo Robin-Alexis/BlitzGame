@@ -8,19 +8,20 @@
 --   Retours ─────┬─> (écoute) ───────────────────┤
 --                └───────────────────────────────┤
 --   Mécanique ───────────────────────────────────┤
---   Ambiance ────────────────────────────────────┴─> Sortie ──> Limiteur ──> SortieJoueur
+--   Paysage ─────────────────────────────────────┴─> Sortie ──> Limiteur ──> SortieJoueur
 
 local SoundService = game:GetService("SoundService")
 
 local Catalogue = require(script.Catalogue)
+local Paysage = require(script.Paysage)
 local Reglages = require(script.Parent.Reglages)
+local relier = require(script.Fils)
 
 export type Couche = Catalogue.Couche
 export type Famille = "Tirs" | "Mecanique" | "Monde" | "Retours"
 
 -- Volume selon la distance, pour les sons placés dans le monde
 local ATTENUATION = { [0] = 1, [12] = 1, [40] = 0.55, [110] = 0.22, [260] = 0.05, [400] = 0 }
-local FOND = -18 -- niveau de l'ambiance, en décibels
 
 type Voix = { lecteur: AudioPlayer, prise: Catalogue.Prise, point: Attachment? }
 type Banc = { voix: { Voix }, suivante: number }
@@ -31,16 +32,6 @@ local hasard = Random.new()
 local bancs: { [string]: Banc } = {}
 local entrees: { [Famille]: Instance } = {}
 local support: Part
-
-local function relier(source: Instance, cible: Instance, broche: string?)
-	local fil = Instance.new("Wire")
-	fil.SourceInstance = source
-	fil.TargetInstance = cible
-	if broche then
-		fil.TargetName = broche
-	end
-	fil.Parent = cible
-end
 
 local function nouvelleVoix(nom: string, prise: Catalogue.Prise, famille: Famille): Voix
 	local lecteur = Instance.new("AudioPlayer")
@@ -166,14 +157,9 @@ function Sons.demarrer()
 	relier(oreilles, monde)
 	relier(monde, effacement)
 
-	-- Sans ce fond très bas, le silence complet entre deux tirs sonnerait creux.
-	local ambiance = noeud("AudioPlayer", "Ambiance", {
-		Asset = `rbxassetid://{Catalogue.AMBIANCE.id}`,
-		Looping = true,
-		Volume = Catalogue.volume(Catalogue.AMBIANCE, FOND),
-	})
-	relier(ambiance, sortie)
-	ambiance:Play()
+	local paysage = noeud("AudioFader", "Paysage")
+	relier(paysage, sortie)
+	Paysage.demarrer(paysage)
 
 	Reglages.suivre(function()
 		local armes = Reglages.lire("VolumeArmes")
@@ -183,7 +169,7 @@ function Sons.demarrer()
 		end
 		monde.Volume = armes;
 		(entrees["Retours" :: Famille] :: AudioFader).Volume = Reglages.lire("VolumeRetours")
-		ambiance.Volume = Catalogue.volume(Catalogue.AMBIANCE, FOND) * Reglages.lire("VolumeAmbiance")
+		paysage.Volume = Reglages.lire("VolumeAmbiance")
 	end)
 
 	support = Instance.new("Part")

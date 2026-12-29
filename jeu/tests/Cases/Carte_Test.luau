@@ -24,18 +24,30 @@ local PATIENCE, PAUSE = 12, 0.5 -- secondes ; Roblox prépare ses chemins petit 
 local CIEL = 300 -- studs : d'où tombent les caisses à objets
 
 -- Les escaliers tournants, où le calcul de chemin de Roblox renonce. Des tours à galerie : on y envoie un marcheur.
+type Tour = {
+	marches: number, -- studs de l'axe : où l'on marche dans l'escalier, puis sur la galerie, et jusqu'où va la tour
+	galerie: number,
+	large: number,
+	haut: number, -- à partir de quelle hauteur on est en haut
+}
 type Colimacon = {
 	axe: Vector3, -- au niveau du pied de l'escalier
 	pied: number, -- son angle en degrés, puis celui de la porte de la galerie
 	porte: number,
+	tour: Tour,
 }
+local PHARE: Tour = { marches = 4.9, galerie = 12.8, large = 18, haut = 18 }
+local BAOBAB: Tour = { marches = 12.9, galerie = 15.9, large = 21, haut = 17 }
 local COLIMACONS: { [string]: { Colimacon } } = {
 	FortFracas = {
-		{ axe = Vector3.new(229.5, 11.18, 0), pied = 210, porte = 720 },
-		{ axe = Vector3.new(-229.5, 11.18, 0), pied = 30, porte = 540 },
+		{ axe = Vector3.new(229.5, 11.18, 0), pied = 210, porte = 720, tour = PHARE },
+		{ axe = Vector3.new(-229.5, 11.18, 0), pied = 30, porte = 540, tour = PHARE },
+	},
+	MontBoucan = {
+		{ axe = Vector3.new(18, 3.9, 282), pied = 150, porte = 440, tour = BAOBAB },
+		{ axe = Vector3.new(-18, 3.9, -282), pied = 330, porte = 620, tour = BAOBAB },
 	},
 }
-local MARCHES, GALERIE, TOURELLE = 4.9, 12.8, 18 -- studs de l'axe : où l'on marche, et jusqu'où va la tour
 
 -- Ne regarde que les volumes de la map.
 local function volumes(): Instance
@@ -87,31 +99,34 @@ local function joignable(depuis: Vector3, vers: Vector3, interdit: string?): boo
 end
 
 -- En haut de cette tour ?
-local function perche(point: Vector3, tour: Colimacon): boolean
-	local ecart = point - tour.axe
-	return ecart.Y > TOURELLE and Vector2.new(ecart.X, ecart.Z).Magnitude < TOURELLE
+local function perche(point: Vector3, colimacon: Colimacon): boolean
+	local ecart = point - colimacon.axe
+	return ecart.Y > colimacon.tour.haut and Vector2.new(ecart.X, ecart.Z).Magnitude < colimacon.tour.large
 end
 
 -- Un point de la tour, au niveau du pied de l'escalier.
-local function autour(tour: Colimacon, angle: number, ecart: number): Vector3
-	return tour.axe + Vector3.new(math.cos(math.rad(angle)), 0, math.sin(math.rad(angle))) * ecart
+local function autour(colimacon: Colimacon, angle: number, ecart: number): Vector3
+	return colimacon.axe + Vector3.new(math.cos(math.rad(angle)), 0, math.sin(math.rad(angle))) * ecart
 end
 
 -- Devant la première marche.
-local function seuil(tour: Colimacon): Vector3
-	return autour(tour, tour.pied - 15, MARCHES)
+local function seuil(colimacon: Colimacon): Vector3
+	return autour(colimacon, colimacon.pied - 15, colimacon.tour.marches)
 end
 
 -- Monte l'escalier, sort sur la galerie et en fait le tour ; rend l'endroit où le marcheur s'arrête, « but » si tout va bien.
-local function grimper(tour: Colimacon, but: Vector3): Vector3
+local function grimper(colimacon: Colimacon, but: Vector3): Vector3
 	local double, humanoide, racine = Double.creer()
-	Double.poser(racine, seuil(tour))
+	Double.poser(racine, seuil(colimacon))
 	task.wait(PAUSE)
-	local angle = tour.pied
-	while angle < tour.porte and Double.marcher(humanoide, racine, autour(tour, angle, MARCHES), 1) do
+	local angle, porte = colimacon.pied, colimacon.porte
+	local function avancer(ecart: number): boolean
+		return Double.marcher(humanoide, racine, autour(colimacon, angle, ecart), 1)
+	end
+	while angle < porte and avancer(colimacon.tour.marches) do
 		angle += 10
 	end
-	while angle < tour.porte + 360 and Double.marcher(humanoide, racine, autour(tour, angle, GALERIE), 1) do
+	while angle < porte + 360 and avancer(colimacon.tour.galerie) do
 		if (Double.pieds(racine) - but).Magnitude < 2 then
 			break
 		end
@@ -263,11 +278,11 @@ return function(t: Lanceur.TestContext)
 		assert(#bouches == 0, `escaliers bouchés en bas : {table.concat(bouches, " ; ")}`)
 	end)
 
-	for _, tour in colimacons do
-		t.test(`tour en {tour.axe} : l'escalier mène à la galerie, et à sa trousse`, function()
+	for _, colimacon in colimacons do
+		t.test(`tour en {colimacon.axe} : l'escalier mène à la galerie, et à sa trousse`, function()
 			for _, trousse in Carte.TROUSSES do
-				if perche(trousse, tour) then
-					local pieds = grimper(tour, trousse)
+				if perche(trousse, colimacon) then
+					local pieds = grimper(colimacon, trousse)
 					assert((pieds - trousse).Magnitude < 2, `on reste en {pieds}, la trousse est en {trousse}`)
 				end
 			end
@@ -278,8 +293,8 @@ return function(t: Lanceur.TestContext)
 		t.test(`depuis leur base, les {equipe} vont partout à pied`, function()
 			for _, point in Carte.TROUSSES do
 				local but = point
-				for _, tour in colimacons do
-					but = if perche(point, tour) then seuil(tour) else but
+				for _, colimacon in colimacons do
+					but = if perche(point, colimacon) then seuil(colimacon) else but
 				end
 				assert(joignable(sortie(equipe), but), `aucun chemin des {equipe} vers {but}`)
 			end

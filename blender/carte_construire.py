@@ -13,7 +13,7 @@ from importlib import import_module
 from carte_outils import *
 
 ICI = os.path.dirname(os.path.abspath(__file__)); BRUT = os.path.join(ICI, '..', 'sortie', 'carte', 'brut')
-MAPS = dict(PortBoulon='port_decor', FortFracas='fort_decor')   # le module qui met chaque map en scène
+MAPS = dict(PortBoulon='port_decor', FortFracas='fort_decor', MontBoucan='boucan_decor')   # le module qui met chaque map en scène
 RAYONS, PORTEE, OMBRE_TEINTE = 24, 11., np.array([.40, .37, .47])   # directions par sommet, studs, teinte de l'ombre pleine
 SOLEIL = {'Taille': .87, 'Dalles': .9, 'Paves': .93, 'Terre': .77, 'Rempart': .92, 'Ecailles': .9}   # pierres claires : en plein soleil, Roblox les brûle
 FIGURANTS = ('Mannequin', 'Trousse', 'SocleBonus', 'MouetteCorps', 'MouetteAileG', 'MouetteAileD')   # rangés à part : le jeu les anime
@@ -106,8 +106,8 @@ def mer(carte):
 
 
 def finir(om, d):
-    """Assombrit les creux d'un modèle."""
-    return {mat: (P, N, U, ombrer(C, om.calculer(P, N, T)), T) for mat, (P, N, U, C, T) in d.items()}
+    """Assombrit les creux d'un modèle, sauf l'eau vive et la lave : une nappe posée devant une autre y ferait un trait noir."""
+    return {mat: (P, N, U, C if mat in ('Cascade', 'Lave') else ombrer(C, om.calculer(P, N, T)), T) for mat, (P, N, U, C, T) in d.items()}
 
 
 def controle(carte, bat, objets, P):

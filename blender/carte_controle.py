@@ -22,6 +22,7 @@ ALLURES = (22., 30.8)                                       # studs par seconde 
 MARGE = 60.                                                 # studs au nord du milieu
 LOIN = 1000.
 FRISE = 2.                                                  # studs² : ce qu'on tolère au visage, contre un mur (rebord, dossier de chaise)
+COIN = 1.5                                                  # studs² : et au sol, là où le coin d'un volume dépasse à peine du terrain
 tourne = lambda a: np.array([[cos(radians(a)), 0, sin(radians(a))], [0, 1, 0], [-sin(radians(a)), 0, cos(radians(a))]])
 
 
@@ -223,9 +224,9 @@ def main(nom, image=None):
     dans = lambda g, q: (np.abs(g.X) < R[q][0]) & (np.abs(g.Z) < R[q][1]); baigne = la & (G.y < R['EAU'] - 2.) & dans(G, 'DEMI_ARENE') & ~dans(G, 'RIVAGE') & (G.Z > 0); [dire(f'mer où l\'on ne meurt pas : {a:.0f} studs² vers', f(x, z), f'à y {y:.1f}') for a, x, z, y in taches(G, baigne, 2.)]
     dossier = os.path.join(BRUT, nom); date = lambda f: os.path.getmtime(os.path.join(dossier, f)) if os.path.exists(os.path.join(dossier, f)) else 0.
     if date('Plan.json') >= date('Controle.json'):   # les mailles et les volumes sont de la même construction
-        import carte_trous; pieces = bati + limites + [v for q in objets for v in q[2]]; tout = Grille(pieces, cadre, 0.)
-        sans, fentes, visage = carte_trous.chercher(dossier, G, vu & (G.y > R['EAU']) & (G.Z > -4) & (dans(G, 'DEMI_ARENE') | (G.y > R['EAU'] + 1)), tout, tout.unir(pieces, 0.), PAS)
-        [dire(f'sol qu\'on ne voit pas : {a:.1f} studs² vers', f(x, z), f'à y {y:.1f}') for a, x, z, y in une(taches(tout, sans, .75), 1)]; [dire(f'fente entre deux sols : {l:.0f} studs vers', f(x, z), f'à y {y:.2f}') for l, x, z, y in une(fentes, 1)]
+        import carte_trous; pieces = bati + limites + [v for q in objets for v in q[2]]; tout = Grille(pieces, cadre, 0.); c, _, h = tout.unir([v for v in pieces if v.mat == 'WoodPlanks'] or pieces[:1], 0.); cle = lambda c, y: c * 1e4 + np.round(y, 1); bois = np.isin(cle(tout.cel, tout.y), cle(c, h))
+        sans, fentes, visage = carte_trous.chercher(dossier, G, vu & (G.y > R['EAU']) & (G.Z > -4) & (dans(G, 'DEMI_ARENE') | (G.y > R['EAU'] + 1)), tout, tout.unir(pieces, 0.), PAS, bois)
+        [dire(f'sol qu\'on ne voit pas : {a:.1f} studs² vers', f(x, z), f'à y {y:.1f}') for a, x, z, y in une(taches(tout, sans, COIN), 1)]; [dire(f'fente entre deux sols : {l:.0f} studs vers', f(x, z), f'à y {y:.2f}') for l, x, z, y in une(fentes, 1)]
         [dire(f'décor au visage : {n}, {a:.1f} studs² vers', f(x, z), f'à y {y:.1f}') for a, n, x, z, y in une(sorted(((a, n, x, z, y) for n, q in visage for a, x, z, y in taches(G, q, FRISE)), reverse=True), 2)]
     if R.get('ZONES'): trajets(G, L, vu, R)
     A = vu & (G.Z > 0); print('À PIED', round(2 * A.sum() * PAS ** 2), 'studs² en tout,', round(100 * A.sum() / max(1, (libre & (nu.Z > 0)).sum())), '% de ce que la map offre sans objets ; en sautant', round(2 * (la & (G.Z > 0)).sum() * PAS ** 2)); print('PLUS HAUT SOL', f'à pied y {G.y[vu].max():.1f}, en sautant y {G.y[la].max():.1f}'); print('SOUCIS', len(soucis), round(time.time() - t0, 1), 's')

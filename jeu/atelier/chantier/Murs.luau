@@ -21,7 +21,12 @@ local TEINTES: { [string]: Color3 } = {
 	Metal = Color3.fromHex("8FA3B5"),
 	DiamondPlate = Color3.fromHex("8FA3B5"),
 	Rock = Color3.fromHex("CDB387"),
+	Basalt = Color3.fromHex("9C857C"),
+	LeafyGrass = Color3.fromHex("D9B965"), -- la paille des toits
 }
+
+-- Une corde ou une main courante : elle retient les joueurs et laisse passer les balles.
+local CORDE = Enum.Material.Fabric
 
 local Murs = {}
 
@@ -54,6 +59,9 @@ function Murs.collisions(liste: { Volume }, parent: Instance)
 		Rythme.souffler()
 		local part = volume(donnees)
 		part.Name = part.Material.Name
+		if part.Material == CORDE then
+			part.CollisionGroup = "Limites"
+		end
 		part.Parent = parent
 	end
 end

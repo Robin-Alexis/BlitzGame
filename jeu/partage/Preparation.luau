@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MENUS, CARTE, EN_COURS, AVANCEMENT = "Menus", "Carte", "EnCours", "Avancement"
+local SUIVANTE = "Suivante"
 
 local dossier = ReplicatedStorage:WaitForChild("Preparation")
 
@@ -13,6 +14,11 @@ local Preparation = {}
 -- La map en place, ou celle qui arrive (voir Configuration.Cartes).
 function Preparation.carte(): string
 	return dossier:GetAttribute(CARTE)
+end
+
+-- Celle de la prochaine manche : tirée au sort, ou demandée par les joueurs (serveur/Arbitre).
+function Preparation.suivante(): string
+	return dossier:GetAttribute(SUIVANTE)
 end
 
 -- La map est en place, tout entière.
@@ -41,6 +47,10 @@ end
 
 function Preparation.ouvrirMenus()
 	dossier:SetAttribute(MENUS, true)
+end
+
+function Preparation.prevoir(carte: string)
+	dossier:SetAttribute(SUIVANTE, carte)
 end
 
 function Preparation.annoncer(carte: string)

@@ -87,10 +87,10 @@ def feuillage(m, x, y, z, r, teinte, n=8, k=5, aplat=1., bas=-90):
     boule(m, x, y, z, r, 'Feuillage', eclaircir(teinte, 1.42), n, k, aplat, bas)
 
 
-def boules(m, x, y, z, r, teinte, n=6, graine=0, aplat=.8, etale=(1, .5, 1), k=(8, 5)):
-    """Feuillage ou fleurs en boules : un nuage de petites sphères."""
+def boules(m, x, y, z, r, teinte, n=6, graine=0, aplat=.8, etale=(1, .5, 1), k=(8, 5), bas=-60):
+    """Feuillage ou fleurs en boules : un nuage de petites sphères. bas : l'angle où elles s'arrêtent ; -90 pour un arbre, qu'on voit d'en dessous."""
     g = np.random.default_rng(graine)
-    for i in range(n): d = g.normal(size=3); d = d / np.linalg.norm(d) * np.array(etale) * r * .62; q = r * g.uniform(.45, .7); feuillage(m, x + d[0], y + abs(d[1]) * .9, z + d[2], q, eclaircir(teinte, g.uniform(.82, 1.12)), k[0], k[1], aplat, -60)
+    for i in range(n): d = g.normal(size=3); d = d / np.linalg.norm(d) * np.array(etale) * r * .62; q = r * g.uniform(.45, .7); feuillage(m, x + d[0], y + abs(d[1]) * .9, z + d[2], q, eclaircir(teinte, g.uniform(.82, 1.12)), k[0], k[1], aplat, bas)
 
 
 def jardiniere(m, x, y, l, fleurs, z=.0, bac='B5623C', graine=None):

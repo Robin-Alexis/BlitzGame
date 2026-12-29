@@ -106,7 +106,7 @@ end
 
 -- Prend de l'avance sur la map d'après, sans toucher à celle où l'on joue.
 function Cartes.preparer(nom: string)
-	if nom ~= avance then
+	if nom ~= avance and nom ~= Preparation.carte() then
 		avance = nom
 		completer(nom, function() end)
 		avance = nil

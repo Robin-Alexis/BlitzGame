@@ -12,16 +12,23 @@ local Corps = require(ReplicatedStorage.Partage.Corps)
 local Equipes = require(ReplicatedStorage.Partage.Configuration.Equipes)
 local Groupes = require(script.Parent.Groupes)
 local Manche = require(ReplicatedStorage.Partage.Manche)
+local Rayons = require(ReplicatedStorage.Partage.Rayons)
 
 local DOSSIER = "Bases"
 local SOLO = "Solo"
 local AU_LARGE = 6 -- studs qu'on laisse à celui qui est déjà là
+local AU_LOIN = 250 -- et à tous les autres, quand chacun joue pour soi : au-delà, on est assez loin
 local DEMI_CAMP = 72 -- studs, de part et d'autre du milieu : ce que ferment les murs d'une base
 local HASARD = 30 -- studs : de quoi ne pas toujours prendre le même départ parmi les meilleurs
+local PRISE = "Prise" -- attribut d'un départ : quand quelqu'un y est arrivé
+local RESERVE = 3 -- secondes pendant lesquelles un départ reste à celui qui vient de le prendre
+local PRIS = 1000 -- ce que cela lui coûte pour les autres : ils ne le prennent que s'il ne reste rien
+local MENACE = 350 -- studs : être vu de plus loin ne compte pas
+local REGARDES = 8 -- parmi les meilleurs départs, ceux dont on vérifie que personne ne les voit
+local YEUX = 1.5 -- studs au-dessus du milieu d'un corps
 
 local Bases = {}
 
-local departs: { [string]: { SpawnLocation } } = {} -- sur la map en place
 local hasard = Random.new()
 
 -- On apparaît face à la porte la plus proche : dehors est droit devant soi.
@@ -42,10 +49,14 @@ local function effacer(piece: BasePart)
 	piece.Transparency = 1
 end
 
+local function nomDepart(camp: string): string
+	return "Depart" .. camp
+end
+
 -- « camp » : une équipe, ou « Solo ». « place » : au sol, tournée comme on arrive.
 local function depart(camp: string, place: CFrame, parent: Instance)
 	local neuf = Instance.new("SpawnLocation")
-	neuf.Name = "Depart" .. camp
+	neuf.Name = nomDepart(camp)
 	neuf.Neutral, neuf.AllowTeamChangeOnTouch = camp == SOLO, false
 	if camp ~= SOLO then
 		neuf.TeamColor = (Teams :: any)[camp].TeamColor
@@ -56,8 +67,6 @@ local function depart(camp: string, place: CFrame, parent: Instance)
 	effacer(neuf)
 	neuf.CanCollide, neuf.CanQuery = false, false
 	neuf.Parent = parent
-	departs[camp] = departs[camp] or {}
-	table.insert(departs[camp], neuf)
 end
 
 local function porte(equipe: string, point: Vector3, parent: Instance)
@@ -70,30 +79,97 @@ local function porte(equipe: string, point: Vector3, parent: Instance)
 	neuve.Parent = parent
 end
 
--- Distance du plus proche des autres joueurs debout.
-local function isolement(place: Vector3, joueur: Player): number
-	local plusPres = math.huge
+----------------------------------------------------------------------
+-- Choisir où l'on arrive
+----------------------------------------------------------------------
+-- Les départs de ce camp, sur la map en place.
+local function departs(camp: string): { SpawnLocation }
+	local dossier, nom, liste = workspace:FindFirstChild(DOSSIER), nomDepart(camp), {}
+	for _, objet in if dossier then dossier:GetChildren() else {} do
+		if objet.Name == nom then
+			table.insert(liste, objet :: SpawnLocation)
+		end
+	end
+	return liste
+end
+
+-- Où sont les autres joueurs debout ; et, parmi eux, ceux d'en face.
+local function alentours(joueur: Player): ({ Vector3 }, { Vector3 })
+	local tous, adversaires = {}, {}
+	local solo = Manche.solo()
 	for _, autre in Players:GetPlayers() do
 		local racine = autre.Character and autre.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if autre ~= joueur and racine and Corps.debout(racine) then
-			plusPres = math.min(plusPres, (racine.Position - place).Magnitude)
+			table.insert(tous, racine.Position)
+			if solo or autre.Team ~= joueur.Team then
+				table.insert(adversaires, racine.Position)
+			end
 		end
+	end
+	return tous, adversaires
+end
+
+local function isolement(place: Vector3, autres: { Vector3 }): number
+	local plusPres = math.huge
+	for _, autre in autres do
+		plusPres = math.min(plusPres, (autre - place).Magnitude)
 	end
 	return plusPres
 end
 
--- Où ce joueur va apparaître : dans sa base, à une place libre ; ou, si chacun joue pour soi, loin de tout le monde.
-function Bases.depart(joueur: Player): SpawnLocation?
-	local solo = Manche.solo()
-	local choisi: SpawnLocation?, meilleur = nil, -math.huge
-	for _, essai in departs[if solo then SOLO elseif joueur.Team then joueur.Team.Name else "Bleus"] do
-		local place = isolement(essai.Position, joueur)
-		local note = math.min(place, if solo then 250 else AU_LARGE) + hasard:NextNumber(0, HASARD)
-		if note > meilleur then
-			choisi, meilleur = essai, note
+-- Un de ces adversaires verrait-il la tête de celui qui arrive là ?
+function Bases.exposee(place: Vector3, adversaires: { Vector3 }): boolean
+	local carte = workspace:FindFirstChild("Carte")
+	local murs = carte and carte:FindFirstChild("Collisions")
+	if murs == nil then
+		return false
+	end
+	local parametres = Rayons.sauf({})
+	parametres.FilterType = Enum.RaycastFilterType.Include
+	parametres.FilterDescendantsInstances = { murs }
+	local tete = place + Vector3.yAxis * (Corps.HAUTEUR + YEUX)
+	for _, autre in adversaires do
+		local trajet = autre + Vector3.yAxis * YEUX - tete
+		if trajet.Magnitude < MENACE and workspace:Raycast(tete, trajet, parametres) == nil then
+			return true
 		end
 	end
+	return false
+end
+
+-- Dans sa base, une place libre ; chacun pour soi, le plus loin possible de tout le monde. Et, parmi les meilleures, la
+-- première qu'aucun adversaire ne voit.
+function Bases.choisir(camp: string, autres: { Vector3 }, adversaires: { Vector3 }): SpawnLocation?
+	local maintenant, assez = time(), if camp == SOLO then AU_LOIN else AU_LARGE
+	local ordre = departs(camp)
+	local notes: { [SpawnLocation]: number } = {}
+	for _, essai in ordre do
+		local note = math.min(isolement(essai.Position, autres), assez) + hasard:NextNumber(0, HASARD)
+		local prise = essai:GetAttribute(PRISE)
+		notes[essai] = if type(prise) == "number" and maintenant - prise < RESERVE then note - PRIS else note
+	end
+	table.sort(ordre, function(un, autre)
+		return notes[un] > notes[autre]
+	end)
+	local choisi: SpawnLocation? = ordre[1]
+	for rang = 1, math.min(REGARDES, #ordre) do
+		if notes[ordre[rang]] < 0 then
+			break -- les suivantes sont prises
+		elseif not Bases.exposee(ordre[rang].Position, adversaires) then
+			choisi = ordre[rang]
+			break
+		end
+	end
+	if choisi then
+		choisi:SetAttribute(PRISE, maintenant)
+	end
 	return choisi
+end
+
+-- Où ce joueur va apparaître.
+function Bases.depart(joueur: Player): SpawnLocation?
+	local camp = if Manche.solo() then SOLO elseif joueur.Team then joueur.Team.Name else "Bleus"
+	return Bases.choisir(camp, alentours(joueur))
 end
 
 -- La même place, au sol : pour y ramener quelqu'un sans le faire réapparaître.
@@ -120,7 +196,6 @@ function Bases.dresser()
 	if ancien then
 		ancien:Destroy()
 	end
-	table.clear(departs)
 	local dossier = Instance.new("Folder")
 	dossier.Name = DOSSIER
 	for equipe in Equipes do

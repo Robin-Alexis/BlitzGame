@@ -17,7 +17,7 @@ def matiere(nom):
         if t.image.depth == 32: l.new(t.outputs[1], b.inputs['Alpha'])
     else: s[0].default_value = (1, 1, 1, 1)
     l.new(next(x for x in mel.outputs if x.type == 'RGBA'), b.inputs['Base Color'])
-    if nom == 'Nuage': l.new(next(x for x in mel.outputs if x.type == 'RGBA'), b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = .55
+    if nom in ('Nuage', 'Lave'): l.new(next(x for x in mel.outputs if x.type == 'RGBA'), b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = .55 if nom == 'Nuage' else 1.6
     return m
 
 

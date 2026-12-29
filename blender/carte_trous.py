@@ -12,25 +12,26 @@ COUTURE = (.006, .35)       # studs : décalage entre deux dalles où l'on cherc
 AUTOUR = 3                  # mailles : jusqu'où l'on regarde autour des endroits où l'on marche
 VISAGE = (2.3, 5.)          # studs au-dessus du sol : du ventre au sommet du crâne, là où un décor que rien n'arrête finit dans les yeux
 GRAIN = .2                  # studs : écart entre les points d'un triangle quand on cherche ce qui arrive au visage
+TRAVERSER = b'Cascade', b'Lave'     # les matières faites pour qu'on passe au travers : l'eau qui tombe, la lave où l'on brûle
 
 
 def mailles(chemin):
-    """Sommets et triangles d'un modèle, toutes matières réunies (format : voir carte_construire)."""
-    d = open(chemin, 'rb').read(); k, V, T, base = 1, [], [], 0
+    """Sommets et triangles d'un modèle, toutes matières réunies (format : voir carte_construire) ; puis, pour chaque triangle, s'il se traverse."""
+    d = open(chemin, 'rb').read(); k, V, T, base, E = 1, [], [], 0, []
     for _ in range(d[0]):
-        k += 1 + d[k]; nv, nt, *f = struct.unpack_from('<II8f', d, k); k += 40; c, t = np.array(f[:3]), np.array(f[3:6])
+        nom = d[k + 1:k + 1 + d[k]]; k += 1 + d[k]; nv, nt, *f = struct.unpack_from('<II8f', d, k); k += 40; c, t = np.array(f[:3]), np.array(f[3:6])
         V.append(np.frombuffer(d, '<u2', 3 * nv, k).reshape(3, nv).T / 65535 * t + c - t / 2); k += 16 * nv   # position, normale, image, teinte
-        T.append(np.frombuffer(d, '<u2', 3 * nt, k).reshape(3, nt).T.astype(np.int64) + base); k += 6 * nt; base += nv
-    return np.concatenate(V), np.concatenate(T)
+        T.append(np.frombuffer(d, '<u2', 3 * nt, k).reshape(3, nt).T.astype(np.int64) + base); k += 6 * nt; base += nv; E.append(np.full(nt, nom in TRAVERSER))
+    return np.concatenate(V), np.concatenate(T), np.concatenate(E)
 
 
 def triangles(dossier):
-    """Tous les triangles des bâtiments et des objets posés, là où ils sont sur la map ; puis, pour chacun, le numéro de sa pièce, et les noms des pièces."""
-    plan = json.load(open(os.path.join(dossier, 'Plan.json'))); connus, r, noms = {}, [], []
+    """Tous les triangles des bâtiments et des objets posés, là où ils sont sur la map ; pour chacun, le numéro de sa pièce ; les noms des pièces ; et s'il se traverse."""
+    plan = json.load(open(os.path.join(dossier, 'Plan.json'))); connus, r, noms, eau = {}, [], [], []
     for n, x, y, z, a in [(n, 0, 0, 0, a) for n, a in plan['batiments']] + plan['poses']:
         if n not in connus: connus[n] = mailles(os.path.join(dossier, n + '.bin'))
-        V, T = connus[n]; c, s = cos(radians(a)), sin(radians(a)); r.append((V @ np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]).T + (x, y, z))[T]); noms.append(n)
-    return np.concatenate(r), np.repeat(np.arange(len(r)), [len(t) for t in r]), noms
+        V, T, E = connus[n]; eau.append(E); c, s = cos(radians(a)), sin(radians(a)); r.append((V @ np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]).T + (x, y, z))[T]); noms.append(n)
+    return np.concatenate(r), np.repeat(np.arange(len(r)), [len(t) for t in r]), noms, np.concatenate(eau)
 
 
 @njit(cache=True)
@@ -128,6 +129,26 @@ def a_regarder(debut, y, nx, nz, da, ya, dv, bas, haut):
 
 
 @njit(cache=True)
+def derriere(tri, debut, y, vu, x0, z0, pas, nx, nz, quels):
+    """Parmi les sols « quels », là où un corps ne tient pas, ceux que la paroi dessinée cache : une roche bombe toujours un peu devant son volume. Elle
+    monte juste à côté, ou elle coupe le sol à moins d'un stud."""
+    r = np.zeros(len(quels), np.bool_)
+    for n in range(len(quels)):
+        s = quels[n]; c = np.searchsorted(debut, s, 'right') - 1; i, j = c // nz, c % nz
+        for a in range(max(0, i - 2), min(nx, i + 3)):
+            for b in range(max(0, j - 2), min(nz, j + 3)):
+                for q in range(debut[a * nz + b], debut[a * nz + b + 1]):
+                    if abs(y[q] - y[s]) < .6:
+                        for h in vu[q]: r[n] |= h - y[q] > 1.
+        X, Z, H = x0 + (i + .5) * pas, z0 + (j + .5) * pas, y[s] + .3
+        for t in range(len(tri)):
+            if r[n]: break
+            a, b, c_ = tri[t]
+            if min(a[1], b[1], c_[1]) < H < max(a[1], b[1], c_[1]): r[n] = min(a[0], b[0], c_[0]) < X + 1 and max(a[0], b[0], c_[0]) > X - 1 and min(a[2], b[2], c_[2]) < Z + 1 and max(a[2], b[2], c_[2]) > Z - 1
+    return r
+
+
+@njit(cache=True)
 def coutures(debut, y, nx, nz, choix, vu):
     """Mailles voisines au même niveau pour les pieds, mais pas pour les yeux : (maille basse, sens vers la haute, hauteur entre les deux, hauteur basse)."""
     r = []
@@ -160,13 +181,13 @@ def au_visage(tri, x0, z0, pas, nx, nz, debut, y, marche):
     return r
 
 
-def chercher(dossier, G, marche, sols, pleins, pas):
+def chercher(dossier, G, marche, sols, pleins, pas, planches):
     """« marche » : ceux des sols de la grille G où l'on va à pied. « sols » : la même grille, jusqu'au pied des murs ; « pleins » : (colonne, bas, haut) des
-    volumes. Rend ceux des « sols » qu'on ne voit pas, les fentes [(longueur, x, z, y), …], et ce qui arrive au visage [(pièce, sols de G où cela gêne), …]."""
-    ranger = lambda c: np.searchsorted(c, np.arange(G.nx * G.nz + 1)); tri, piece, noms = triangles(dossier); seuil = a_regarder(sols.debut, sols.y, G.nx, G.nz, ranger(G.cel[marche]), G.y[marche], ranger(pleins[0]), pleins[1], pleins[2])
+    volumes ; « planches » : ceux des « sols » faits de planches, où un jour entre deux planches n'est pas un trou. Rend ceux des « sols » qu'on ne voit pas, les fentes [(longueur, x, z, y), …], et ce qui arrive au visage [(pièce, sols de G où cela gêne), …]."""
+    ranger = lambda c: np.searchsorted(c, np.arange(G.nx * G.nz + 1)); tri, piece, noms, eau = triangles(dossier); seuil = a_regarder(sols.debut, sols.y, G.nx, G.nz, ranger(G.cel[marche]), G.y[marche], ranger(pleins[0]), pleins[1], pleins[2]); seuil[planches & (seuil > 0)] = FIN * FIN
     cle = lambda g, m: g.cel[m] * 1e4 + np.round(g.y[m], 2); pied = np.isin(cle(sols, slice(None)), cle(G, marche)); bas = DESSOUS * pentes(sols.debut, sols.y, G.nx, G.nz, pas); vu = dessiner(tri, G.x0, G.z0, pas, G.nx, G.nz, FIN, sols.debut, sols.y, bas, np.where(pied, bas, DESSUS)); absent = np.isnan(vu)
-    sans = (seuil > 0) & (absent.sum(1) >= seuil); C = coutures(sols.debut, sols.y, G.nx, G.nz, (seuil > 0) & ~absent.any(1), vu)
-    t = au_visage(tri, G.x0, G.z0, pas, G.nx, G.nz, G.debut, G.y, marche); q = np.where(t < 0, -1, piece[t]); visage = [(noms[k], q == k) for k in np.unique(q[q >= 0])]
+    sans = (seuil > 0) & (absent.sum(1) >= seuil); q = np.flatnonzero(sans & ~pied); sans[q[derriere(tri, sols.debut, sols.y, vu, G.x0, G.z0, pas, G.nx, G.nz, q)]] = False; C = coutures(sols.debut, sols.y, G.nx, G.nz, (seuil > 0) & ~absent.any(1), vu)
+    t = au_visage(tri[~eau], G.x0, G.z0, pas, G.nx, G.nz, G.debut, G.y, marche); q = np.where(t < 0, -1, piece[~eau][t]); visage = [(noms[k], q == k) for k in np.unique(q[q >= 0])]
     if not C: return sans, [], visage
     cel, sens, y, dessous = (np.array(v) for v in zip(*sorted(C))); ferme = barrees(tri, G.x0, G.z0, pas, G.nx, G.nz, ranger(cel), cel, sens, y, dessous); lignes = []
     for e, i, j, h in sorted((int(sens[k]), int(cel[k]) // G.nz, int(cel[k]) % G.nz, float(y[k])) for k in np.flatnonzero(~ferme)):   # bout à bout, elles font des lignes

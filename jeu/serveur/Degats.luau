@@ -14,7 +14,6 @@ local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Cibles = require(ReplicatedStorage.Simulation.Cibles)
 local Corps = require(ReplicatedStorage.Partage.Corps)
 local Pouvoirs = require(ReplicatedStorage.Partage.Configuration.Pouvoirs)
-local Protection = require(script.Parent.Protection)
 local Rayons = require(ReplicatedStorage.Partage.Rayons)
 local Tourelles = require(ReplicatedStorage.Partage.Tourelles)
 
@@ -83,7 +82,7 @@ local function defense(racine: BasePart): number
 	local joueur = Players:GetPlayerFromCharacter(racine.Parent :: Model)
 	if joueur == nil then
 		return 1
-	elseif Protection.active(racine) or Atouts.sousEffet(racine, "Tonique") then
+	elseif Corps.protege(racine) or Atouts.sousEffet(racine, "Tonique") then
 		return 0
 	end
 	return if Atouts.exerce(joueur, racine, "Cuirasse") then Pouvoirs.REGLAGES.CUIRASSE else 1

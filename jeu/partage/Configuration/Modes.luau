@@ -6,9 +6,12 @@ export type Mode = {
 	but: string, -- en une phrase
 	icone: string,
 	objectif: number, -- score à atteindre pour gagner
+	parJoueur: number?, -- ce que chaque joueur présent y ajoute
 	duree: number, -- secondes
 	equipes: boolean,
 }
+
+local RONDEUR = 5 -- un objectif qui dépend du nombre de joueurs en reste un multiple
 
 local Modes = {}
 
@@ -17,9 +20,10 @@ Modes.ORDRE = table.freeze({ "Melee", "Domination", "Drapeau", "Solo" })
 Modes.parId = {
 	Melee = {
 		nom = "Mêlée",
-		but = "Bleus contre Rouges : 30 éliminations pour gagner",
+		but = "Bleus contre Rouges : chaque élimination compte",
 		icone = "Crane",
-		objectif = 30,
+		objectif = 10,
+		parJoueur = 3.5, -- 20 à deux, 80 à vingt
 		duree = 300,
 		equipes = true,
 	},
@@ -48,6 +52,15 @@ Modes.parId = {
 		equipes = false,
 	},
 } :: { [string]: Mode }
+
+-- Le score à atteindre quand on est tant de joueurs.
+function Modes.objectif(id: string, joueurs: number): number
+	local mode = Modes.parId[id]
+	if mode.parJoueur == nil then
+		return mode.objectif
+	end
+	return math.ceil((mode.objectif + mode.parJoueur * joueurs) / RONDEUR) * RONDEUR
+end
 
 -- Domination
 Modes.ZONE = {

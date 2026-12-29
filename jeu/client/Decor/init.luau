@@ -1,9 +1,10 @@
 --!strict
 -- Ce qui bouge dans la map sans rien changer au jeu : les bateaux, les nuages, les mouettes, les trousses de soin, les
--- mitrailleuses sur pied, les tremplins, les plongeons et les barrières des bases ; ce que se disputent les équipes ; et
--- ce qui est trop loin pour être dessiné. Tout est calculé chez le joueur.
+-- mitrailleuses sur pied, les tremplins, les plongeons et les barrières des bases ; la lave et les cascades ; ce que se
+-- disputent les équipes ; et ce qui est trop loin pour être dessiné. Tout est calculé chez le joueur.
 
 local Barrieres = require(script.Barrieres)
+local Cascades = require(script.Cascades)
 local Colis = require(script.Colis)
 local Drapeaux = require(script.Drapeaux)
 local Flots = require(script.Flots)
@@ -14,6 +15,7 @@ local Postes = require(script.Postes)
 local Tourelles = require(script.Tourelles)
 local Tremplins = require(script.Tremplins)
 local Trousses = require(script.Trousses)
+local Volcan = require(script.Volcan)
 local Zones = require(script.Zones)
 
 local Decor = {}
@@ -39,7 +41,7 @@ function Decor.dresser(carte: Instance)
 	Decor.ranger()
 	local parent = neuf("Decor")
 	dossier = parent
-	for _, module in { Barrieres, Drapeaux, Mouettes, Postes, Trousses, Zones } :: { any } do
+	for _, module in { Barrieres, Cascades, Drapeaux, Mouettes, Postes, Trousses, Volcan, Zones } :: { any } do
 		module.dresser(parent)
 	end
 	Flots.dresser(carte)
@@ -70,6 +72,7 @@ function Decor.avancer(dt: number)
 	Trousses.avancer(maintenant, dt)
 	Tremplins.avancer()
 	Plongeons.avancer()
+	Volcan.avancer(dt)
 	Zones.avancer(dt)
 end
 

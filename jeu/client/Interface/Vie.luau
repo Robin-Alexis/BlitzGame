@@ -1,15 +1,21 @@
 --!strict
 -- La vie du joueur : en bas à gauche du centre, un cœur qui se vide et un nombre sur sa bande grise. Blessé, les bords de
--- l'écran rougissent ; presque mort, la bande aussi, et ils battent avec le cœur.
+-- l'écran rougissent ; presque mort, la bande aussi, et ils battent avec le cœur. Un bouclier s'y ajoute tant que rien ne
+-- peut le blesser : dans sa base, et un instant dehors.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Corps = require(ReplicatedStorage.Partage.Corps)
 local Dessin = require(script.Parent.Dessin)
 local Jauge = require(script.Parent.Jauge)
 local Mouvement = require(script.Parent.Mouvement)
 local Suivi = require(script.Parent.Parent.Suivi)
+local Teintes = require(script.Parent.Parent.Teintes)
 local Theme = require(script.Parent.Theme)
 
 local PLACE, TAILLE = UDim2.new(0.5, -210, 1, -22), UDim2.fromOffset(212, 54)
 local COEUR = 82
+local BOUCLIER = 46
 local DANGER = 0.35 -- part de vie sous laquelle tout rougit
 local FLOU = UDim.new(0, 150)
 
@@ -20,11 +26,14 @@ local bande: ImageLabel
 local coeur: Jauge.Jauge
 local tailleCoeur: UIScale
 local nombre: TextLabel
+local bouclier: Frame
+local tailleBouclier: UIScale
 
 local avant = 0
 local ageCoup, ageSoin = math.huge, math.huge
 local alerte = false
 local battement = 0
+local ageBouclier = 0 -- secondes depuis qu'il est là
 
 -- Les bords rouges, qui couvrent tout l'écran.
 function Vie.construireBlessure(parent: Instance)
@@ -64,6 +73,27 @@ function Vie.construire(parent: Instance)
 	Dessin.neuf("CoeurBord", { Size = UDim2.fromScale(1, 1), Parent = support })
 	coeur =
 		Jauge.sur(Dessin.neuf("Coeur", { Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = support }), -90, 0.13, 0.87)
+	tailleBouclier = Theme.creer("UIScale", {})
+	bouclier = Theme.groupe({
+		Name = "Protege",
+		AnchorPoint = Theme.MILIEU,
+		Position = UDim2.new(1, 30, 0.5, 0),
+		Size = UDim2.fromOffset(BOUCLIER, BOUCLIER),
+		Visible = false,
+		Parent = bande,
+	}, { tailleBouclier })
+	local function dessin(couleur: Color3, transparence: number, descente: number, rang: number)
+		Dessin.neuf("Bouclier", {
+			Position = UDim2.fromOffset(0, descente),
+			Size = UDim2.fromScale(1, 1),
+			ImageColor3 = couleur,
+			ImageTransparency = transparence,
+			ZIndex = rang,
+			Parent = bouclier,
+		})
+	end
+	dessin(Theme.ENCRE, 0.45, 3, 1) -- son ombre
+	dessin(Teintes.PROTECTION, 0, 0, 2)
 end
 
 -- Pouls du cœur, de 0 à 1 : deux coups rapprochés, puis une pause. Il s'emballe quand la vie baisse.
@@ -103,6 +133,9 @@ function Vie.avancer(suivi: Suivi.Suivi?, dt: number)
 	end
 	tailleCoeur.Scale = Mouvement.rebond(math.min(ageCoup, ageSoin), 0.22) + (if alerte then 0.16 * bat else 0)
 	nombre.Text = `{math.ceil(suivi.vie)}/{suivi.vieMax}`
+	bouclier.Visible = Corps.protege(suivi.racine)
+	ageBouclier = if bouclier.Visible then ageBouclier + dt else 0
+	tailleBouclier.Scale = Mouvement.rebond(ageBouclier, 0.35)
 	rougir(part, bat)
 end
 

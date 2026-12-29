@@ -1,6 +1,7 @@
 --!strict
 -- Qui arrête quoi. Les joueurs traversent leurs alliés, jamais leurs adversaires. La porte d'une base ne laisse passer
--- que ses joueurs ; quand chacun joue pour soi, elle ne laisse passer personne. Les tirs, eux, ne s'arrêtent ni sur ces portes ni sur les murs invisibles qui bornent la map.
+-- que ses joueurs ; quand chacun joue pour soi, elle ne laisse passer personne. Les tirs, eux, ne s'arrêtent ni sur ces
+-- portes ni sur les murs invisibles qui bornent la map : dans sa base, c'est serveur/Protection qui met à l'abri.
 
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

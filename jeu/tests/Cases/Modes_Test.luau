@@ -47,6 +47,9 @@ local function manche(mode: string, jouer: (p: Partie, avancer: (duree: number) 
 			presents = function()
 				return partie.monde
 			end,
+			objectif = function()
+				return Modes.objectif(mode, 1)
+			end,
 			marquer = function(equipe, points)
 				partie.points[equipe] += points
 			end,

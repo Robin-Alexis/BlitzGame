@@ -11,6 +11,7 @@ export type Present = { joueur: Player, racine: BasePart, equipe: string }
 
 export type Arbitrage = {
 	presents: () -> { Present },
+	objectif: () -> number, -- le score à atteindre
 	marquer: (equipe: string, points: number) -> (), -- la manche s'arrête si l'objectif est atteint
 	gagner: (gagnant: string) -> (), -- équipe ou identifiant du joueur : la manche s'arrête
 	recompenser: (joueur: Player, exploit: string) -> (), -- voir Partage.Points

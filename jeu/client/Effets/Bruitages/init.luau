@@ -106,6 +106,11 @@ function Bruitages.plouf(position: Vector3)
 	Sons.jouer("Monde", Melanges.PLOUF, position)
 end
 
+-- Quelqu'un marche dans la lave ; « position » : celle d'un autre que le joueur.
+function Bruitages.brulure(position: Vector3?)
+	Sons.jouer(if position then "Monde" else "Mecanique", Melanges.BRULURE, position)
+end
+
 -- Une mouette crie en passant.
 function Bruitages.mouette(position: Vector3)
 	Sons.jouer("Monde", Melanges.MOUETTE, position)
@@ -200,7 +205,9 @@ function Bruitages.demarrer()
 	for _, couches in Melanges.ATOUTS do
 		Sons.preparer("Mecanique", couches)
 	end
-	for _, nom in { "PRESQUE_VIDE", "DERNIERE", "CLIC_A_VIDE", "DOUILLE", "PAS", "SAUT", "RECEPTION", "REACTEUR" } do
+	for _, nom in
+		{ "PRESQUE_VIDE", "DERNIERE", "CLIC_A_VIDE", "DOUILLE", "PAS", "SAUT", "RECEPTION", "REACTEUR", "BRULURE" }
+	do
 		Sons.preparer("Mecanique", (Melanges :: any)[nom])
 	end
 	for _, nom in { "TOUCHE", "CRITIQUE", "ELIMINATION", "RIRE", "SOIN", "BONNE_NOUVELLE", "MAUVAISE_NOUVELLE" } do
