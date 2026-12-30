@@ -26,10 +26,10 @@ Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbx
 | **Port-Boulon**, refaite le 30 décembre | elle était « trop plate, sans bâtiment » : six bâtiments par camp où l'on entre (entrepôt, douane, fonderie, maisons de pêcheurs, vigie, hangar à étage), leurs toits reliés par des ponts, des terrasses dans chaque quartier, et sur la place un kiosque dont le toit est un écrou géant ; avis attendu |
 | **Mont-Boucan**, faite le 29 décembre | une île de jungle autour d'un volcan creux où l'on passe : lave qui brûle, cascades, temple, village sur pilotis, hydravion, arbre géant ; avis attendu |
 | Les parties | **20 joueurs au plus**, dix contre dix ; map tirée au sort, à l'ouverture puis à chaque manche ; plus on est nombreux, plus la Mêlée est longue |
-| Les arrivées | sa base est un abri, 3 secondes de protection dehors, et l'on arrive loin des adversaires, hors de leur vue |
+| Les arrivées | sa base est un abri, 3 secondes de protection dehors, et l'on arrive loin des adversaires, hors de leur vue ; on n'est sur la map qu'une fois qu'on la voit, et face à la sortie |
 | Stand de tir | neuf mannequins, toutes les armes à essayer |
 | Sons | refaits après un premier rejet ; mesurés, jamais écoutés ; avis pas connu |
-| Tests | tous passent : 140 à Fort-Fracas, 136 à Port-Boulon, 142 à Mont-Boucan ; partie essayée avec deux joueurs, mais avant les corrections des 28 et 29 décembre |
+| Tests | tous passent : 145 à Fort-Fracas, 141 à Port-Boulon, 147 à Mont-Boucan ; partie essayée avec deux joueurs sur les trois maps, le 30 décembre |
 
 ### Sept défauts corrigés le 28 décembre au matin
 
@@ -58,11 +58,17 @@ Repérés la veille ; il a dit de les corriger.
 | L'or des tirs des autres suivait le réglage de celui qui regarde | chaque tir a l'allure de l'arme de son tireur | les cinq armes concernées, côte à côte ; pas encore à deux joueurs |
 | Un morceau de map perdu en route bloquait l'entrée pour toujours | au bout de dix secondes sans rien de neuf, on joue avec ce qui est là | en jeu, en annonçant cinquante morceaux de trop |
 
-### Un défaut trouvé et réglé le 30 décembre
+### Défauts trouvés et réglés le 30 décembre
+
+Le premier en cliquant dans le jeu, les autres par l'essai à deux joueurs.
 
 | Défaut | Maintenant | Vérifié |
 |---|---|---|
 | À l'arrivée dans le jeu, cliquer sur l'étiquette « Multijoueur » ne faisait rien : seule la photo au-dessus répondait. Le bouton rétrécissait sous la souris, et le clic se perdait | l'étiquette répond jusqu'à son bord, et plus aucun bouton du jeu ne rétrécit quand on clique | en jeu : l'étiquette, le bord de sa carte, le bord de « Jouer » |
+| Au changement de map, la photo de chargement partait au bout de huit secondes, quoi qu'il manque : au fort, on voyait la mer pendant deux ou trois secondes | elle reste tant qu'il arrive des modèles, trente secondes au plus, puis se lève d'un coup sur la map entière | à deux joueurs : dix arrivées sur dix, sur les trois maps |
+| Pendant ce chargement, on était déjà sur la map : en « Chacun pour soi », on pouvait se faire tuer sans rien voir | on n'a de corps qu'une fois la map dessinée chez soi ; on a déjà sa place dans l'équipe | seul, en cliquant « Jouer » avant que la map soit prête ; à deux joueurs |
+| Au fort, quatre places d'arrivée sur douze étaient dans une baraque, le nez contre la tôle ; à Port-Boulon, deux longeaient un mur ; en « Chacun pour soi », quelques-unes regardaient un mur | places déplacées, toutes face à une sortie. Seul contre tous, on se tourne vers le milieu de la map ou, si un mur le cache, vers ce qui est dégagé | deux tests de plus, sur chaque map |
+| À chaque nouvelle manche ou changement de mode, « Tombé tout seul » passait en un éclair | l'écran ne vient que si l'on est vraiment tombé, ou si l'on change de camp | en jeu : quatre changements de mode, une chute, un changement de camp |
 
 ### Choisi sans lui, dans la nuit du 27 au 28 décembre
 
@@ -124,7 +130,7 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 | « Corriger les défauts » : les six petits, repérés en relisant le code | faits le 29 décembre, voir plus haut |
 | « Fais d'autres maps de Blitz Brigade », puis « essaye de faire à l'identique » | trois sont prévues, dans l'esprit de Madagascar, UFO Crash Site et Cathedral, avec nos plans et nos dessins. Faite : Mont-Boucan |
 | « Limiter à un nombre max de personnes, sinon ça ouvre une autre partie ; on rejoint toujours une partie pas pleine ; la map est choisie aléatoirement » ; douze, « c'est trop peu », puis « 20 peut-être » | 20 joueurs, dix contre dix, map tirée au sort : `docs/ARSENAL.md`, « Les parties ». Remplir les parties, c'est Roblox qui s'en charge |
-| « Faut gérer le spawn des 20 personnes, éviter le spawn kill » | la base est un abri, 3 secondes de protection dehors, des places d'arrivée loin des adversaires et hors de leur vue |
+| « Faut gérer le spawn des 20 personnes, éviter le spawn kill » | la base est un abri, 3 secondes de protection dehors, des places d'arrivée loin des adversaires et hors de leur vue ; et personne n'est sur la map avant de la voir |
 | « Publish le game en private quand t'as tout fini » | à faire avec lui, voir « Ce qu'il reste à faire » |
 | « La map avec le bateau est trop plate, y'a pas de bâtiment ou autre, c'est trop plat au sol » | Port-Boulon refaite le 30 décembre : bâtiments où l'on entre, toits reliés par des ponts, terrasses partout, un kiosque sur la place, toujours peu d'objets ; avis attendu |
 | Tout mettre sur GitHub, puis « à chaque fois que tu finis un gros truc, commit et push » | ce dépôt ; envoi après chaque grande étape, **c'est demandé, ne plus attendre son accord** |
@@ -185,9 +191,11 @@ Les deux dernières lignes contrôlent : `TOTAL 0` veut dire que rien ne travers
 
 **Seul** : ouvrir la place, F5. Puis les tests (voir `LISEZMOI.md`) sur chacune des trois maps, une fois le joueur entré en partie.
 
-**À deux joueurs, sans personne au clavier** : `jeu/essais/`, mode d'emploi dans son `LISEZMOI.md`. Deux joueurs jouent tout seuls et se photographient. Les scripts ont été rangés là le 28 décembre et pas relancés depuis. C'est cet essai qui a montré les défauts invisibles en solo (armes toutes blanches, sol absent au changement de map) : le refaire après tout changement important.
+**À deux joueurs, sans personne au clavier** : `jeu/essais/`, mode d'emploi dans son `LISEZMOI.md`. Deux joueurs jouent tout seuls et se photographient. C'est cet essai qui a montré les défauts invisibles en solo (armes toutes blanches, sol absent au changement de map, joueur sur la map avant de la voir) : le refaire après tout changement important.
 
 Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, éliminations, scores, zones, fin de manche et changements de map marchent chez les deux ; aucune arme blanche sur 557 photos ; 60 images par seconde ; tous en jeu 16,5 secondes après la fin d'une manche, écran des scores compris.
+
+Résultat du 30 décembre, sur les trois maps (volcan, fort, port, volcan, fort) : aucune erreur ; à chaque arrivée, la photo de chargement se lève sur la map entière, le joueur déjà dessus, son arme en main ; protégé en arrivant, plus au bout de 3 secondes ; 60 images par seconde. Une map jamais vue demande 8 à 9 secondes de chargement après l'écran des scores (12 pour la fenêtre de derrière, ralentie) ; déjà vue, 2 à 3 secondes. Mémoire : 2 Go par joueur, autant pour le serveur.
 
 ## Pièges déjà rencontrés
 
@@ -208,7 +216,7 @@ Résultat du 28 décembre : les deux joueurs se voient en soldats, tirs, élimin
 - Une invite « touche E » disparaît dès que son point d'ancrage sort de l'écran, même si on est à portée. Celle des mitrailleuses est accrochée à l'arme pour cette raison.
 - Un script serveur rangé dans `ServerStorage` s'exécute quand même (les nôtres sont en `RunContext`) : le protéger s'il ne doit pas partir tout seul.
 - Un test lancé à la main par Claude a sa propre copie des modules : il ne voit pas l'état de ceux du jeu. Passer par les attributs et les évènements.
-- Entrer en partie par le code (`Reseau.Jouer`) laisse le menu ouvert ; et si la map n'est pas encore prête, le joueur reste sans corps, donc des tests ratent. Appuyer sur M ferme le menu, et le jeu redemande tout seul.
+- Entrer en partie par le code (`Reseau.Jouer`) laisse le menu ouvert, et ne donne un corps que si le quatrième argument est `true` (« je vois la map ») et que la map est prête ; sans corps, des tests ratent. Appuyer sur M ferme le menu, et le jeu redemande tout seul.
 - Un clic envoyé par Claude se compte sous la barre de Roblox : 58 points de moins, en hauteur, que sur la photo de l'écran.
 - `Humanoid:MoveTo` s'arrête à un stud du but, un peu avant quand le jeu rame : ne jamais exiger mieux dans un test.
 - La couleur d'une pièce ne change rien à une maille qui a une image : pour la teindre, enlever d'abord l'image (`TextureContent = Content.none`). En plein soleil, un sol clair devient blanc ; `SOLEIL`, dans `carte_construire.py`, corrige matière par matière.

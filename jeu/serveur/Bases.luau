@@ -26,12 +26,31 @@ local PRIS = 1000 -- ce que cela lui coûte pour les autres : ils ne le prennent
 local MENACE = 350 -- studs : être vu de plus loin ne compte pas
 local REGARDES = 8 -- parmi les meilleurs départs, ceux dont on vérifie que personne ne les voit
 local YEUX = 1.5 -- studs au-dessus du milieu d'un corps
+local VUE = 40 -- studs qu'on veut voir devant soi en arrivant seul contre tous
+local EVENTAIL = { -12, 0, 12 } -- degrés : où l'on regarde, autour de « droit devant »
+local PAS = 15 -- degrés dont on se tourne quand un mur est trop près
 
 local Bases = {}
 
 local hasard = Random.new()
 
--- On apparaît face à la porte la plus proche : dehors est droit devant soi.
+-- Des rayons que seuls les murs de la map arrêtent ; nil s'il n'y a pas de map.
+local function versLesMurs(): RaycastParams?
+	local carte = workspace:FindFirstChild("Carte")
+	local murs = carte and carte:FindFirstChild("Collisions")
+	if murs == nil then
+		return nil
+	end
+	local parametres = Rayons.sauf({})
+	parametres.FilterType = Enum.RaycastFilterType.Include
+	parametres.FilterDescendantsInstances = { murs }
+	return parametres
+end
+
+----------------------------------------------------------------------
+-- Où l'on regarde en arrivant
+----------------------------------------------------------------------
+-- Dans une base, la porte la plus proche : dehors est droit devant soi.
 local function versLaPorte(equipe: string, point: Vector3): CFrame
 	local choisie, ecart = Vector3.zero, math.huge
 	for _, essai in Carte.PORTES[equipe] do
@@ -43,6 +62,40 @@ local function versLaPorte(equipe: string, point: Vector3): CFrame
 	return CFrame.lookAt(point, Vector3.new(choisie.X, point.Y, choisie.Z))
 end
 
+-- Jusqu'où l'on voit, debout à cette place, avant le premier mur : en studs, VUE au plus.
+local function degagement(place: CFrame, murs: RaycastParams): number
+	local oeil, libre = place.Position + Vector3.yAxis * (Corps.HAUTEUR + YEUX), VUE
+	for _, angle in EVENTAIL do
+		local sens = (place * CFrame.Angles(0, math.rad(angle), 0)).LookVector
+		local impact = workspace:Raycast(oeil, sens * VUE, murs)
+		libre = if impact then math.min(libre, impact.Distance) else libre
+	end
+	return libre
+end
+
+-- Chacun pour soi, le milieu de la map ; si un mur le cache, ce qui est dégagé le plus près de là.
+local function versLeMilieu(point: Vector3): CFrame
+	local milieu, murs = Vector3.new(0, point.Y, 0), versLesMurs()
+	local face = if (point - milieu).Magnitude > 1 then CFrame.lookAt(point, milieu) else CFrame.new(point)
+	local choisie, libre = face, 0
+	for ecart = 0, 180, PAS do
+		for _, cote in { -1, 1 } do
+			local essai = face * CFrame.Angles(0, math.rad(cote * ecart), 0)
+			local vue = if murs then degagement(essai, murs) else VUE
+			if vue > libre then
+				choisie, libre = essai, vue
+			end
+		end
+		if libre >= VUE then
+			break
+		end
+	end
+	return choisie
+end
+
+----------------------------------------------------------------------
+-- Ce qu'on pose sur la map
+----------------------------------------------------------------------
 local function effacer(piece: BasePart)
 	piece.Anchored = true
 	piece.CanTouch, piece.CastShadow = false, false
@@ -119,18 +172,14 @@ end
 
 -- Un de ces adversaires verrait-il la tête de celui qui arrive là ?
 function Bases.exposee(place: Vector3, adversaires: { Vector3 }): boolean
-	local carte = workspace:FindFirstChild("Carte")
-	local murs = carte and carte:FindFirstChild("Collisions")
+	local murs = versLesMurs()
 	if murs == nil then
 		return false
 	end
-	local parametres = Rayons.sauf({})
-	parametres.FilterType = Enum.RaycastFilterType.Include
-	parametres.FilterDescendantsInstances = { murs }
 	local tete = place + Vector3.yAxis * (Corps.HAUTEUR + YEUX)
 	for _, autre in adversaires do
 		local trajet = autre + Vector3.yAxis * YEUX - tete
-		if trajet.Magnitude < MENACE and workspace:Raycast(tete, trajet, parametres) == nil then
+		if trajet.Magnitude < MENACE and workspace:Raycast(tete, trajet, murs) == nil then
 			return true
 		end
 	end
@@ -207,12 +256,7 @@ function Bases.dresser()
 		end
 	end
 	for _, point in Carte.SOLO do
-		local milieu = Vector3.new(0, point.Y, 0)
-		depart(
-			SOLO,
-			if (point - milieu).Magnitude > 1 then CFrame.lookAt(point, milieu) else CFrame.new(point),
-			dossier
-		)
+		depart(SOLO, versLeMilieu(point), dossier)
 	end
 	dossier.Parent = workspace
 end

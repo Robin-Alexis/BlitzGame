@@ -1,6 +1,6 @@
 --!strict
 -- Ce que voit le joueur tant que la map n'est pas là : sa photo, où on en est, et une astuce. Le rideau se lève quand elle
--- est arrivée et presque entièrement dessinée : une fois par map, jamais avant.
+-- est dessinée et que le joueur est dessus : une fois par map, jamais avant.
 
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,8 +17,7 @@ local Astuces = require(chargement:WaitForChild("Astuces")) :: any
 local Premier = require(chargement:WaitForChild("Rideau")) :: any
 
 local RANG = 4 -- devant les trois couches de l'interface
-local MINIMUM, PATIENCE = 0.5, 8 -- secondes qu'on laisse aux derniers modèles pour se dessiner
-local PRESQUE = 0.06 -- part qui peut manquer
+local SANS_CORPS = 3 -- secondes, au plus, entre la map dessinée et le joueur dessus
 local PART_FABRICATION = 0.8 -- de la barre
 local APPROCHE = 0.004 -- la photo grandit doucement, en parts par seconde
 
@@ -28,9 +27,8 @@ local rideau: any
 local photo: ImageLabel
 local astuces: { string } = {} -- celles de tous les jours, puis celles de la map
 local baisse = false
-local dessinee = false -- la map en place peut se montrer
-local depuis = 0 -- secondes depuis que la map est là
-local age = 0 -- et depuis que le rideau est baissé
+local age = 0 -- secondes depuis que le rideau est baissé
+local prete = 0 -- et depuis que, derrière lui, la map est dessinée
 local map = ""
 
 function Rideau.construire(parent: Instance)
@@ -60,22 +58,17 @@ local function montrer(dt: number)
 	rideau.sousTitre.Text = Modes.parId[Manche.lire().mode].nom
 	age += dt
 	Dessin.couvrir(photo, `Photo_{nom}`, 1 + APPROCHE * age)
-	local reste = rideau.reste()
 	local part = if Preparation.prete()
-		then PART_FABRICATION + (1 - PART_FABRICATION) * (if Arrivee.faite() then 1 - reste else 0)
+		then PART_FABRICATION + (1 - PART_FABRICATION) * Arrivee.part()
 		else PART_FABRICATION * Preparation.avancement()
 	rideau.avancer(Cartes.parId[nom].chantier, part, dt)
 end
 
--- « utile » : le joueur regarde la map, et non les menus.
-function Rideau.avancer(utile: boolean, dt: number)
-	if Arrivee.faite() then
-		depuis += dt
-		dessinee = dessinee or depuis > PATIENCE or (baisse and depuis > MINIMUM and rideau.reste() < PRESQUE)
-	else
-		depuis, dessinee = 0, false
-	end
-	local voulu = utile and not dessinee
+-- « utile » : le joueur regarde la map, et non les menus. « debout » : il est dessus.
+function Rideau.avancer(utile: boolean, debout: boolean, dt: number)
+	local dessinee = Arrivee.dessinee()
+	prete = if baisse and dessinee then prete + dt else 0
+	local voulu = utile and (not dessinee or (baisse and not debout and prete < SANS_CORPS))
 	if voulu ~= baisse then
 		baisse = voulu
 		if voulu then

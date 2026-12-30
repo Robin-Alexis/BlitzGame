@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Arrivee = require(script.Parent.Arrivee)
 local Attributs = require(ReplicatedStorage.Partage.Attributs)
 local Cartes = require(ReplicatedStorage.Partage.Configuration.Cartes)
 local Classes = require(ReplicatedStorage.Partage.Configuration.Classes)
@@ -86,18 +87,16 @@ function Choix.montree(): string
 	return if regardee then choix.principale else choix.seconde
 end
 
-local function demander(evenement: RemoteEvent)
-	local choix = equipements[classe]
-	evenement:FireServer(choix.classe, choix.principale, choix.seconde)
-end
-
--- Entrer en jeu, ou revenir après une chute.
+-- Entrer en jeu, ou revenir après une chute. Tant que la map n'est pas dessinée ici, on n'aura pas de corps : quelqu'un
+-- tirerait dessus sans qu'on voie rien. Interface/Attente redemande ensuite.
 function Choix.jouer()
-	demander(reseau.Jouer)
+	local choix = equipements[classe]
+	reseau.Jouer:FireServer(choix.classe, choix.principale, choix.seconde, Arrivee.dessinee())
 end
 
 function Choix.entrainer()
-	demander(reseau.Entrainer)
+	local choix = equipements[classe]
+	reseau.Entrainer:FireServer(choix.classe, choix.principale, choix.seconde)
 end
 
 -- Retour au menu.

@@ -193,9 +193,11 @@ python carte_ranger.py FortFracas
 
 Puis reconstruire la place : voir « Tester le jeu » dans `LISEZMOI.md`.
 
+**Où l'on arrive** (`DEPARTS` et `SOLO`, dans `<map>_regles.py`) : d'une place de base, on doit bien voir la porte la plus proche, sans mur devant ni porte de profil ; jamais dans une baraque. On y apparaît tourné vers cette porte. Quand chacun joue pour soi, on regarde le milieu de la map ou, si un mur le cache, ce qui est dégagé le plus près de là. Deux tests le vérifient dans le jeu, sur la map en place.
+
 # Comment elles arrivent dans le jeu
 
-- Les modèles ne sont pas envoyés sur Roblox. Au début de chaque partie, `jeu/atelier/chantier` les refabrique, pendant qu'on choisit sa classe. La map suivante se prépare pendant l'écran des scores : on y est deux à trois secondes après. Envoyer les modèles sur Roblox supprimerait l'attente du début ; un jeu en ligne peut aussi les fabriquer, si on l'y autorise (voir `DISCUSSION.md`).
+- Les modèles ne sont pas envoyés sur Roblox. Au début de chaque partie, `jeu/atelier/chantier` les refabrique, pendant qu'on choisit sa classe. La map suivante se prépare pendant l'écran des scores ; ensuite, sa photo reste à l'écran le temps que l'appareil reçoive ses modèles : cinq à dix secondes sur ce PC. Envoyer les modèles sur Roblox supprimerait l'attente du début ; un jeu en ligne peut aussi les fabriquer, si on l'y autorise (voir `DISCUSSION.md`).
 - Pour voir la map sans lancer de partie, une ligne dans la barre de commande de Studio :
 
 ```lua
@@ -209,5 +211,5 @@ require(game.ServerStorage.Chantier).batir()
 # Vérifié, pas encore vérifié
 
 - Vérifié sans Studio, sur les trois grandes maps : `carte_controle.py` finit par `SOUCIS 0` ; on peut aller partout où il faut, escaliers et tremplins compris ; aucun départ ni trousse dans un mur ; distances et durées mesurées.
-- Vérifié dans Studio, sur les trois : 60 images par seconde sur ce PC ; tous les tests passent (140 à Fort-Fracas, 136 à Port-Boulon, 142 à Mont-Boucan). À deux joueurs : quatre changements de map de suite, avant Mont-Boucan.
+- Vérifié dans Studio, sur les trois : 60 images par seconde sur ce PC ; tous les tests passent (145 à Fort-Fracas, 141 à Port-Boulon, 147 à Mont-Boucan). À deux joueurs, le 30 décembre : les trois maps à la suite.
 - Pas encore vérifié : plus de deux joueurs, une mauvaise connexion, un vrai téléphone, une manette.

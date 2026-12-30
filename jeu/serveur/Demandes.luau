@@ -63,15 +63,18 @@ local function lire(joueur: Player, classe: unknown, principale: unknown, second
 end
 
 -- En arrivant du menu, après une chute, ou pour changer d'équipement : à l'abri le changement est immédiat, ailleurs il
--- attend la vie suivante.
-function Demandes.jouer(joueur: Player, classe: unknown, principale: unknown, seconde: unknown)
+-- attend la vie suivante. « pret » : il voit la map ; sinon il prend sa place dans une équipe, mais n'aura son corps qu'en
+-- redemandant.
+function Demandes.jouer(joueur: Player, classe: unknown, principale: unknown, seconde: unknown, pret: unknown)
 	local equipement = lire(joueur, classe, principale, seconde)
 	if equipement == nil then
 		return
 	end
 	local change = Equipements.choisir(joueur, equipement)
 	entrer(joueur)
-	if change and (Bases.abrite(joueur) or StandDeTir.abrite(joueur)) then
+	if pret ~= true then
+		return
+	elseif change and (Bases.abrite(joueur) or StandDeTir.abrite(joueur)) then
 		Apparitions.faire(joueur)
 	else
 		Apparitions.demander(joueur)

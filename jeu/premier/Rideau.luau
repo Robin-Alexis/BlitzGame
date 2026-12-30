@@ -3,7 +3,6 @@
 -- tout premier chargement, quand rien d'autre n'est arrivé, puis à chaque changement de map (client/Interface/Rideau) :
 -- il ne dépend donc d'aucun autre module.
 
-local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
 
 local ENCRE, OMBRE, CREME = Color3.fromHex("0E0C05"), Color3.fromHex("26340F"), Color3.fromHex("FCFBF4")
@@ -27,8 +26,6 @@ export type Rideau = {
 	lever: () -> (), -- il s'efface doucement
 	-- À chaque image, tant qu'il est baissé. « part » : ce qui est déjà fait, de 0 à 1.
 	avancer: (phrase: string, part: number, dt: number) -> (),
-	-- Ce que l'appareil doit encore recevoir, en part de ce qu'il a eu de plus à recevoir depuis que le rideau est baissé.
-	reste: () -> number,
 }
 
 local Rideau = {}
@@ -193,7 +190,7 @@ function Rideau.neuf(rang: number, astuces: { string }): Rideau
 	})
 	local rempli = construireBarre(feuille)
 
-	local montree, depuis, plusLongue = 0, 0, 1
+	local montree, depuis = 0, 0
 	local premiere = math.random(#astuces)
 	local sortie: Tween? = nil
 	return {
@@ -206,7 +203,7 @@ function Rideau.neuf(rang: number, astuces: { string }): Rideau
 				sortie:Cancel()
 				sortie = nil
 			end
-			montree, depuis, plusLongue = 0, 0, 1
+			montree, depuis = 0, 0
 			premiere = math.random(#astuces)
 			tout.GroupTransparency = 0
 			ecran.Enabled = true
@@ -231,11 +228,6 @@ function Rideau.neuf(rang: number, astuces: { string }): Rideau
 			astuce.Text = astuces[(premiere + math.floor(depuis / DUREE_ASTUCE) * PAS_ASTUCE) % #astuces + 1]
 			local age = depuis % DUREE_ASTUCE
 			astuce.TextTransparency = 1 - math.clamp(math.min(age, DUREE_ASTUCE - age) * 4, 0, 1)
-		end,
-		reste = function(): number
-			local file = ContentProvider.RequestQueueSize
-			plusLongue = math.max(plusLongue, file)
-			return file / plusLongue
 		end,
 	}
 end

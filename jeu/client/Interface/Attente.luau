@@ -18,6 +18,7 @@ local Theme = require(script.Parent.Theme)
 
 local ARRIVEE = 0.25 -- secondes
 local RAPPEL = 1 -- secondes entre deux demandes, si la première s'est perdue
+local ENTRE_DEUX = 0.8 -- secondes : recevoir un corps neuf, à une nouvelle manche, prend moins que cela
 local SANG, ROUILLE = Color3.fromHex("5C0D12"), Color3.fromHex("7A3410")
 local BANDEAU = Vector2.new(720, 112)
 
@@ -138,6 +139,14 @@ local function revenir(dt: number)
 	end
 end
 
+-- Son corps est là, et à terre.
+local function tombe(): boolean
+	local personnage = Players.LocalPlayer.Character
+	local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
+	local vie = racine and racine:GetAttribute(Attributs.VIE)
+	return type(vie) == "number" and vie <= 0
+end
+
 -- La map s'en va, et son corps avec : il n'est pas tombé.
 function Attente.oublier()
 	dejaVenu, depuis, prochaine = false, nil, 0
@@ -165,6 +174,9 @@ function Attente.avancer(debout: boolean, libre: boolean, dt: number)
 	end
 	local age = (depuis or 0) + dt
 	depuis = age
+	if not cadre.Visible and not tombe() and age < ENTRE_DEUX then
+		return -- il n'est pas tombé : il change de corps
+	end
 	cadre.Visible, voile.Visible = true, true
 	-- Sans corps du tout, il n'est pas tombé : il change de camp.
 	local seul = auteur.Text == ""

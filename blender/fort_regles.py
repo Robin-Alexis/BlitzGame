@@ -24,7 +24,7 @@ TREMPLINS = [               # x, z, sol, puis le point visé (x, y, z)
 BONUS = [                   # trousses de soin : x, z, sol
     chez('Auberge', -19.2, 78.4), chez('Forge', 20.6, 74.6, 10), chez('Fort', -42., 29.6, 16), chez('Fort', -47.8, 9.6, 26), chez('Fort', 21.8, 30.6, 4), chez('Chapelle', -73.8, 72.4),
     chez('Hameau', 86.2, 53.4), chez('Phare', 153, 8.5, 25), chez('Bunker', -117., 71.9), dehors(105, 207), chez('PetitFort', -93.2, 77.), dehors(153, 122), dehors(-92, 90)]
-DEPARTS = [chez('Camp', x, z)[:2] for x, z in ((-14, 108), (-7, 112), (-26, 106), (-22, 102.7), (-33, 112), (-20, 114), (20, 114), (33, 112), (22, 102.7), (26, 106), (7, 112), (14, 108))]
+DEPARTS = [chez('Camp', x, z)[:2] for x, z in ((-14, 108), (-7, 112), (-26, 106), (-22, 102.7), (-14, 115), (0, 108), (0, 116), (14, 115), (22, 102.7), (26, 106), (7, 112), (14, 108))]     # d'où l'on voit bien une porte : dans la cour, pas dans les baraques
 PORTES = [chez('Camp', x, 98)[:2] for x in (-30, 0, 30)]     # sorties du camp
 PORTE = grand(9, 0, 9.8)[::2]                   # leur largeur et leur hauteur
 STAND = chez('Camp', -43.4, 107.5)[:2]          # porte du stand de tir, dans la cour du camp

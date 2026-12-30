@@ -259,10 +259,10 @@ function Interface.avancer(suivi: Suivi.Suivi?, dt: number)
 	Gain.avancer(Ecrans.ouvert(), dt)
 	Boutons.avancer(suivi, echelle, dt)
 	Invite.avancer(suivi ~= nil and suivi.poste ~= nil, dt)
-	Rideau.avancer(not Hangar.ouvert(), dt)
-	combat.Visible = manche.phase == Manche.JEU and Arrivee.faite()
+	Rideau.avancer(not Hangar.ouvert(), suivi ~= nil, dt)
+	combat.Visible = manche.phase == Manche.JEU and Arrivee.dessinee()
 	vivant.Visible = suivi ~= nil
-	if Arrivee.faite() then
+	if Arrivee.dessinee() then
 		Attente.avancer(suivi ~= nil, combat.Visible and Ecrans.ouvert() == nil, dt)
 	else
 		Attente.oublier()

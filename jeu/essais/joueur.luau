@@ -1,6 +1,7 @@
 -- Essai à deux joueurs, côté joueur : entre en partie tout seul, se photographie chaque seconde, obéit au scénario
 -- (`serveur.luau`) et lui rapporte erreurs, images par seconde et mémoire.
 local CaptureService = game:GetService("CaptureService")
+local ContentProvider = game:GetService("ContentProvider")
 local LogService = game:GetService("LogService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +30,46 @@ local Client = ReplicatedStorage:WaitForChild("Client")
 local Choix = require(Client.Choix)
 local Commandes = require(Client.Commandes)
 local Ecrans = require(Client.Interface.Ecrans)
+
+-- Le rideau de chaque map : ce qui manque encore quand il se lève, et si le joueur est déjà dessus. Et l'écran « à terre »,
+-- qui n'a pas à se montrer ici : personne ne tire.
+local function surveiller()
+	local interface = moi:WaitForChild("PlayerGui")
+	local rideau: ScreenGui? = nil
+	for _, ecran in interface:GetChildren() do
+		if ecran.Name == "Rideau" and ecran.DisplayOrder < 100 then -- l'autre est celui du tout premier chargement
+			rideau = ecran
+		end
+	end
+	local toile = rideau:FindFirstChildOfClass("CanvasGroup")
+	local debut: number? = nil
+	RunService.PreRender:Connect(function()
+		local baisse = rideau.Enabled and toile.GroupTransparency == 0
+		if baisse and debut == nil then
+			debut = os.clock()
+		elseif debut and not baisse then
+			voie:FireServer(
+				"rideau levé après",
+				os.clock() - debut,
+				"s ; à recevoir :",
+				ContentProvider.RequestQueueSize,
+				"; sur la map :",
+				moi.Character ~= nil
+			)
+			debut = nil
+		end
+	end)
+	moi.CharacterAdded:Connect(function()
+		voie:FireServer("corps neuf ; à recevoir :", ContentProvider.RequestQueueSize)
+	end)
+	local attente = interface.Indicateurs:FindFirstChild("Attente", true)
+	attente:GetPropertyChangedSignal("Visible"):Connect(function()
+		if attente.Visible then
+			voie:FireServer("DÉFAUT : écran « à terre » montré")
+		end
+	end)
+end
+surveiller()
 
 task.wait(1)
 if string.find(moi.Name, "2") then

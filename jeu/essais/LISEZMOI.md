@@ -38,7 +38,7 @@ Ce que disent le serveur et les joueurs est dans le journal de Studio le plus r�
 
 | Fichier | Rôle |
 |---|---|
-| `serveur.luau` | le scénario : entrer, changer d'arme, viser, réapparaître face à face, changer deux fois de map |
-| `joueur.luau` | ce que fait chaque joueur, ses photos et ses mesures |
+| `serveur.luau` | le scénario : entrer, changer d'arme, viser, réapparaître face à face, passer sur les trois maps |
+| `joueur.luau` | ce que fait chaque joueur, ses photos et ses mesures ; il surveille aussi le rideau et l'écran « à terre » |
 
-À attendre : « armes blanches : aucune » pour les deux joueurs, aucune ligne `ERREUR`, tous en jeu environ 17 secondes après la fin d'une manche. La fenêtre de derrière est limitée à 15 images par seconde : c'est normal.
+À attendre : « armes blanches : aucune » pour les deux joueurs, aucune ligne `ERREUR` ni `DÉFAUT`, et chaque « rideau levé » avec « sur la map : true » : le joueur ne voit la map qu'une fois dessinée, et il est déjà dessus. La fenêtre de derrière est limitée à 15 images par seconde : c'est normal.

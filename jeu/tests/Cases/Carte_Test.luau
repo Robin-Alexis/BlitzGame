@@ -22,6 +22,8 @@ local HAUTEUR_ESCALIER = 3 -- une rampe plus basse se saute
 local LARGEUR_ESCALIER = 3 -- plus étroite, c'est le dessus d'un mur
 local PATIENCE, PAUSE = 12, 0.5 -- secondes ; Roblox prépare ses chemins petit à petit : au début, il lui en manque
 local CIEL = 300 -- studs : d'où tombent les caisses à objets
+local DEVANT = 30 -- studs qu'on veut libres devant soi en arrivant
+local SORTIE = 15 -- degrés : sous quel angle, au moins, on veut voir la porte par où sortir
 
 -- Les escaliers tournants, où le calcul de chemin de Roblox renonce. Des tours à galerie : on y envoie un marcheur.
 type Tour = {
@@ -199,6 +201,34 @@ return function(t: Lanceur.TestContext)
 				pose(`départ des {equipe}`, point)
 				local obstacle = gene(point)
 				assert(not obstacle, `départ des {equipe} en {point} : bloqué par {obstacle}`)
+			end
+		end
+	end)
+
+	t.test("en arrivant, on n'a pas le nez contre un mur", function()
+		for _, depart in (workspace:FindFirstChild("Bases") :: Instance):GetChildren() do
+			if depart:IsA("SpawnLocation") then
+				local oeil = depart.Position + Vector3.yAxis * STATURE
+				local mur = rayon(oeil, depart.CFrame.LookVector * DEVANT)
+				assert(not mur, `{depart.Name} en {depart.Position} : un mur à {mur and mur.Distance} studs`)
+			end
+		end
+	end)
+
+	t.test("de chaque place d'une base, on voit bien la porte la plus proche", function()
+		for equipe in Equipes do
+			for _, point in Carte.DEPARTS[equipe] do
+				local pres, vers = math.huge, Vector3.zero
+				for _, porte in Carte.PORTES[equipe] do
+					local trajet = porte - point
+					if trajet.Magnitude < pres then
+						pres, vers = trajet.Magnitude, trajet
+					end
+				end
+				local angle = math.deg(Carte.PORTE.X * math.abs(vers.Z) / pres ^ 2) -- de profil, elle paraît étroite
+				assert(angle > SORTIE, `départ des {equipe} en {point} : la porte se voit sous {math.round(angle)}°`)
+				local mur = rayon(point + Vector3.yAxis * STATURE, vers)
+				assert(not mur, `départ des {equipe} en {point} : un mur cache la porte`)
 			end
 		end
 	end)
