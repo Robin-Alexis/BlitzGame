@@ -45,7 +45,7 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 | M (sur téléphone : le chrono, en haut au milieu) | Pause : classe, camp, stand de tir, mode, options, quitter. La map se choisit dans le hangar |
 | T | Style doré, pour les classes dont tu as acheté l'or ; toutes au stand de tir |
 | Tab | Scores |
-| E | Entrer au stand de tir, ou en sortir : la porte au panneau rouge, au bout de la cour. À Fort-Fracas et à Mont-Boucan, prendre ou lâcher une mitrailleuse |
+| E | Entrer au stand de tir, ou en sortir : la porte au panneau rouge, au bout de la cour. Sur les maps, prendre ou lâcher une mitrailleuse |
 
 **Après un changement dans `jeu/`** : dans Git Bash, `sh jeu/verifier.sh` contrôle le code et reconstruit le jeu, à ouvrir dans `jeu/construction/Pagaille.rbxl`. `jeu/Pagaille.rbxl` est le même en plus léger ; pour le refaire :
 
@@ -53,7 +53,7 @@ Sans les fichiers `.glb`, seules les 7 premières armes apparaissent, avec un mo
 node jeu/alleger.mjs jeu/construction/Pagaille.rbxl jeu/Pagaille.rbxl
 ```
 
-**Lancer les tests** (140 à Fort-Fracas, 132 à Port-Boulon, 142 à Mont-Boucan) : une fois entré en partie, vue Serveur, dans la barre de commande. Une minute, puis le résultat s'affiche dans la fenêtre Sortie.
+**Lancer les tests** (140 à Fort-Fracas, 136 à Port-Boulon, 142 à Mont-Boucan) : une fois entré en partie, vue Serveur, dans la barre de commande. Une minute, puis le résultat s'affiche dans la fenêtre Sortie.
 
 ```lua
 require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 60)

@@ -3,12 +3,12 @@
 | Map | Taille | En deux mots |
 |---|---|---|
 | **Fort-Fracas** | 580 × 900 studs, 35 secondes d'une base à l'autre en marchant | une île vallonnée et son grand fort à moitié détruit, dans l'esprit de Malta Fort |
-| **Port-Boulon** | 510 × 810 studs, 35 secondes aussi | un port en terrasses autour d'une immense cale sèche, avec un ferry au fond |
+| **Port-Boulon** | 510 × 810 studs, 35 secondes aussi | un port en terrasses autour d'une immense cale sèche, avec un ferry au fond, et un second étage de toits reliés par des ponts |
 | **Mont-Boucan** | 620 × 920 studs, 38 secondes | une île de jungle autour d'un volcan creux, dans l'esprit de Madagascar |
 
 Les trois sont complètes. Pour y jouer : « Tester le jeu », dans `LISEZMOI.md`. Une photo récente de chacune dans `sortie/cartes_postales/`. Celles de `sortie/carte/photos/` et la visite filmée de `sortie/carte/` datent des anciennes maps, plus petites, et sont à refaire.
 
-**La règle à ne jamais oublier : grandes, claires et presque vides.** De larges espaces, rien au milieu, un objet seulement s'il sert à s'abriter, à monter ou à se repérer. La première version avait beaucoup trop d'objets et pas assez de place : elle a été refusée. La deuxième était encore bien trop petite : dix secondes d'une base à l'autre. Les deux maps ont donc été refaites en grand : les bâtiments n'ont pas grossi, ils ont été écartés. **C'est le relief qui abrite, pas les objets** : à Fort-Fracas, une colline, un chemin creux, un muret, un gros rocher ; à Port-Boulon, les niveaux du port, la cale, les gradins, les murs et les escaliers ; à Mont-Boucan, les creux des prés, le lit de la rivière, les gros rochers et le volcan.
+**La règle à ne jamais oublier : grandes, claires et presque vides.** De larges espaces, rien en travers, un objet seulement s'il sert à s'abriter, à monter ou à se repérer. La première version avait beaucoup trop d'objets et pas assez de place : elle a été refusée. La deuxième était encore bien trop petite : dix secondes d'une base à l'autre. Les deux maps ont donc été refaites en grand : les bâtiments n'ont pas grossi, ils ont été écartés. **C'est le relief qui abrite, pas les objets** : à Fort-Fracas, une colline, un chemin creux, un muret, un gros rocher ; à Port-Boulon, les niveaux du port, la cale et ses gradins, des bâtiments que l'on traverse et leurs toits ; à Mont-Boucan, les creux des prés, le lit de la rivière, les gros rochers et le volcan.
 
 Chacune est faite pour **20 joueurs** : douze places de départ par base, vingt-quatre quand chacun joue pour soi. Laquelle vient ensuite est tirée au sort (voir `docs/ARSENAL.md`, « Les parties »).
 
@@ -71,19 +71,31 @@ Le plan, les bâtiments, les textures, les enseignes et les noms sont les nôtre
 
 ## Le plan
 
-510 × 810 studs. D'une base à l'autre : 772 studs, 35 secondes en marchant, 25 en courant. Quatre niveaux se suivent : la ville haute (y 10,4), la terrasse du grand escalier (y 5,2), le quai (y 0) et le fond de la cale (y −18,2). On trouve un abri à une vingtaine de studs en moyenne, sans caisses partout : un mur, un gradin, une rampe. D'une base, on ne voit jamais l'autre. Chaque quartier a sa pierre : granit gris le long de la cale, pierre blonde dans la ville haute, terre cuite au port de pêche, granit bleu au chantier.
+510 × 810 studs. D'une base à l'autre : 772 studs, 35 secondes en marchant, 25 en courant. Quatre niveaux se suivent : la ville haute (y 10,4), la terrasse du grand escalier (y 5,2), le quai (y 0) et le fond de la cale (y −18,2).
+
+**Vide d'objets ne veut pas dire plat ni sans bâtiments** : la première version en grand avait ce défaut. Chaque quartier a maintenant ses bâtiments, où l'on entre, et ses terrasses de pierre. Leurs toits plats, à murets, sont presque tous à la hauteur de la ville haute : des ponts de bois les relient entre eux, à la ville et au rempart. On se bat donc sur deux étages, au-dessus de rues restées larges.
+
+On trouve un abri à une vingtaine de studs en moyenne, sans caisses partout : un mur, un gradin, une rampe. D'une base, on ne voit jamais l'autre. Chaque quartier a sa pierre : granit gris le long de la cale, pierre blonde dans la ville haute, terre cuite au port de pêche, granit bleu au chantier.
 
 | Zone | Où (moitié sud) | Rôle |
 |---|---|---|
 | Base (Capitainerie) | x ±66, z 375 à 410 | cour d'arrivée, trois sorties, porte du stand de tir |
-| Rue du port | x ±255, z 333 à 375 | large et vide ; à l'est un terrain de boules, à l'ouest un jardin ; au fond, un mur à arcades où l'on s'abrite |
+| Rue du port | x ±255, z 333 à 375 | large et vide ; à l'ouest un jardin, à l'est le boulodrome ; au fond, un mur à arcades où l'on s'abrite |
 | Ville haute | x −126 à 114, z 186 à 300 | on y monte par le perron, le talus d'herbe, le grand escalier ou une rampe de chaque côté |
-| Place du Boulon | autour de (8, 223) | un écrou géant dessiné dans les pavés, rien dessus : c'est la zone A |
+| Place du Boulon | autour de (8, 223) | large et vide, avec un écrou géant dessiné dans les pavés et, en haut du grand escalier, le Boulon de laiton. Au milieu, un kiosque ouvert de partout : six colonnes, et l'écrou du Boulon pour toit, de y 25 à 28. C'est la zone A |
 | Halle aux Poissons | x −105 à −50, z 192 à 250 | arcades et étals en bas, terrasse à y 27 avec vue sur la cale |
 | Café Boulon | x 67 à 95, z 216 à 246 | toit à y 24,5, avec une tasse géante |
-| Port de pêche | x −255 à −126, z 84 à 306 | une rangée de maisons, trois cabanons, un ponton, un môle et son feu, une plage |
-| Chantier naval | x 114 à 255, z 177 à 312 | la carcasse d'un navire en bois, qui sert de passage, et le hangar au sous-marin jaune, avec sa mezzanine |
-| Quai | z 53 à 162 | plus de 100 studs de large ; deux groupes de conteneurs, deux pelouses, les pieds de la grue |
+| Port de pêche | x −255 à −126, z 84 à 306 | trois maisons collées que l'on traverse d'un bout à l'autre, avec deux chambres sur leur toit, de plain-pied avec la ville haute ; un ponton, un môle et son feu, une plage |
+| Cabanons | x −200 à −171, z 240 à 303 | une terrasse de planches à y 4,2 au-dessus de la plage, avec trois cabanons que l'on traverse |
+| Jardin | x −249 à −189, z 313 à 364 | trois paliers d'herbe, jusqu'à y 7 |
+| Chantier naval | x 114 à 255, z 177 à 312 | la carcasse d'un navire en bois, qui sert de passage, et le hangar au sous-marin jaune ; son étage, à y 12,4, a deux portes : un pont vers la ville haute, une passerelle vers le boulodrome |
+| Boulodrome | x 171 à 240, z 322 à 360 | terrasse de pierre à y 5,2 derrière le hangar : deux pins, un terrain de boules, rien d'autre |
+| Quai | z 53 à 162 | plus de 100 studs de large ; les pieds de la grue, deux pelouses, dont une en terrasse à y 5 |
+| Entrepôt | x −114 à −63, z 90 à 138 | une grande salle à piliers, un escalier, un toit à y 10,4 avec sa chambre haute et une mitrailleuse tournée vers la cale |
+| Douane | x 51 à 105, z 90 à 138 | quatre galeries autour d'une cour à ciel ouvert, un chemin de ronde sur leur toit, une tourelle |
+| Fonderie | x 159 à 210, z 93 à 141 | une halle de pierre rousse, son four, sa haute cheminée ; toit à y 13, relié au rempart |
+| Belvédère | x 159 à 219, z 70 à 93 | terrasse de pierre à y 6,5 devant la fonderie ; un escalier mène de là au toit |
+| Promenade et vigie | x −255 à −216, z 36 à 84 | la même hauteur, au bord de l'eau, avec une petite maison de guet à son angle |
 | Cale sèche | x ±156, z ±53 | trois hauts gradins, deux escaliers, une rampe à chaque bout partagée par une pointe de pierre |
 | Ferry « Le Boulonnais » | x ±66, pont à y 5, passerelle à y 20 | on passe dessus par deux passerelles, ou dessous : la zone B est sous sa coque |
 | Phare et horloge | (±226, 0), terrasse à y 17 | les deux grands repères, chacun sur son esplanade |
@@ -94,7 +106,8 @@ Chez les Rouges, la halle s'appelle Vis & Compagnie et la base Grand Atelier.
 ## Ce qui sert au jeu
 
 - **10 tremplins** : deux grands devant chaque base, qui lancent vers le port de pêche et vers le chantier ; du fond de la cale au quai, du quai à la terrasse d'une tour, de la ville haute au toit de la halle.
-- **28 trousses de soin** : 50 points de vie, de retour après 15 secondes.
+- **32 trousses de soin** : 50 points de vie, de retour après 15 secondes.
+- **2 mitrailleuses** : une par camp, sur le toit de l'entrepôt, derrière une ouverture du muret.
 - **Pour les modes** : 3 zones (A et C sur les deux places, B au fond de la cale), 2 drapeaux devant les bases, 16 endroits à ciel ouvert où tombent les caisses à objets, 24 arrivées pour le chacun pour soi.
 - **Bases** : l'équipe d'en face ne peut pas y entrer. Dedans, on est à l'abri des tirs ; dehors, on l'est encore 3 secondes. Tirer y met fin (`docs/ARSENAL.md`, « Les parties »).
 - **La mer** : y tomber élimine. Le fond de la cale est au sec.
@@ -149,8 +162,9 @@ Les maps sortent de scripts Blender, dans `blender/`. Ce qui commence par `carte
 | `carte_elements.py` | fenêtres, volets, balcons, stores, corniches, toits, enseignes |
 | `carte_port.py`, `carte_ville.py` | les bâtiments de Port-Boulon, écrits autour de leur place dans l'ancien plan |
 | `port_plan.py` | où est chaque chose à Port-Boulon : niveaux, quais, cale, et le décalage de chaque bâtiment. **Pour déplacer un quartier, c'est le seul endroit à changer** : ses trousses, ses objets et ses tremplins le suivent |
-| `port_sols.py` | les sols et ce qui les tient : la cale et ses gradins, les quais, les murs à arcades, les escaliers, les rampes, la plage, les pelouses |
-| `port_objets.py` | la carcasse du navire, le ponton, les massifs, la rangée des pêcheurs, les cabanons, la statue |
+| `port_sols.py` | les sols et ce qui les tient : la cale et ses gradins, les quais, les murs à arcades, les escaliers, les rampes, la plage, les pelouses, les terrasses de pierre |
+| `port_batiments.py` | les bâtiments où l'on entre : l'entrepôt, la douane, la fonderie, les maisons du port de pêche, la vigie ; et tous les ponts |
+| `port_objets.py` | la carcasse du navire, le ponton, les massifs, les cabanons, la statue et le kiosque de la place |
 | `fort_plan.py` | où est chaque bâtiment de Fort-Fracas : décalage, hauteur du sol, angle. **Pour déplacer un quartier, c'est le seul endroit à changer** : ses trousses, ses objets et ses tremplins le suivent |
 | `fort_terrain.py` | l'île : côte, collines, terrains plats, routes, champs, et les volumes du sol |
 | `fort_fort.py`, `fort_village.py`, `fort_reperes.py`, `fort_campagne.py` | le fort ; le village et le camp ; le phare, le moulin, le bunker, la chapelle et le pied des mitrailleuses ; la grande place, l'aqueduc, la ferme, les murets, les rochers |
@@ -195,5 +209,5 @@ require(game.ServerStorage.Chantier).batir()
 # Vérifié, pas encore vérifié
 
 - Vérifié sans Studio, sur les trois grandes maps : `carte_controle.py` finit par `SOUCIS 0` ; on peut aller partout où il faut, escaliers et tremplins compris ; aucun départ ni trousse dans un mur ; distances et durées mesurées.
-- Vérifié dans Studio, sur les trois : 60 images par seconde sur ce PC ; tous les tests passent (140 à Fort-Fracas, 132 à Port-Boulon, 142 à Mont-Boucan). À deux joueurs : quatre changements de map de suite, avant Mont-Boucan.
+- Vérifié dans Studio, sur les trois : 60 images par seconde sur ce PC ; tous les tests passent (140 à Fort-Fracas, 136 à Port-Boulon, 142 à Mont-Boucan). À deux joueurs : quatre changements de map de suite, avant Mont-Boucan.
 - Pas encore vérifié : plus de deux joueurs, une mauvaise connexion, un vrai téléphone, une manette.

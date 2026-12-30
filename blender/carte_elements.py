@@ -44,9 +44,9 @@ def grimpante(m, x, h, l, fleurs='E0559A', graine=0):
         for q in g.uniform(0, 2 * pi, 3): boule(m, a + cos(q) * r * .75, b + sin(q) * r * .65, c + r * .66, g.uniform(.24, .36), 'Lisse', eclaircir(fleurs, g.uniform(.9, 1.1)), 5, 3, .9)
 
 
-def lambris(m, faces, h, teinte):
-    """Bas de mur peint et sa moulure. faces : (axe, place, sens, début, fin, ouvertures)."""
-    for axe, w, sens, u0, u1, trous in faces: bande(m, axe, w, sens, u0, u1, 0, h, .06, 'Crepi', teinte, trous, b=0); bande(m, axe, w, sens, u0, u1, h, h + .32, .2, 'Bois', 'B98A5E', trous, b=.06)
+def lambris(m, faces, h, teinte, y=0., marge=0.):
+    """Bas de mur peint et sa moulure, depuis la hauteur y. faces : (axe, place, sens, début, fin, ouvertures) ; marge : la place de leur encadrement."""
+    for axe, w, sens, u0, u1, trous in faces: bande(m, axe, w, sens, u0, u1, y, y + h, .06, 'Crepi', teinte, trous, marge, b=0); bande(m, axe, w, sens, u0, u1, y + h, y + h + .32, .2, 'Bois', 'B98A5E', trous, marge, b=.06)
 
 
 # ------------------------------------------------------------------ fenêtres, portes

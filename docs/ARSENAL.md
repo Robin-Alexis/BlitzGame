@@ -105,7 +105,7 @@ Chaque arme existe aussi en style **Or Royal** (touche T).
 
 ### La mitrailleuse sur pied
 
-**Ouragan .50** : une grosse mitrailleuse posée sur la map, quatre à Fort-Fracas et quatre à Mont-Boucan. On ne la choisit pas dans l'armurerie, on la prend sur place avec la touche E et on la lâche de la même façon.
+**Ouragan .50** : une grosse mitrailleuse posée sur la map, quatre à Fort-Fracas, quatre à Mont-Boucan et deux à Port-Boulon. On ne la choisit pas dans l'armurerie, on la prend sur place avec la touche E et on la lâche de la même façon.
 
 | Dégâts | Tirs/min | Cartouches | Recharge | À savoir |
 |---|---|---|---|---|
@@ -180,7 +180,7 @@ Les fichiers `sortie/brigade/Brigade_*.glb` sont les mêmes armes, prêtes pour 
 
 ## Vérifié, pas encore vérifié
 
-- Vérifié : les 30 armes essayées une par une dans Studio ; aucun geste où la main traverse l'arme de façon visible ; tests automatiques (140 à Fort-Fracas, 132 à Port-Boulon, 142 à Mont-Boucan) ; 60 images par seconde sur ce PC, même avec dix-neuf doubles qui courent devant la caméra ; une partie à deux joueurs.
+- Vérifié : les 30 armes essayées une par une dans Studio ; aucun geste où la main traverse l'arme de façon visible ; tests automatiques (140 à Fort-Fracas, 136 à Port-Boulon, 142 à Mont-Boucan) ; 60 images par seconde sur ce PC, même avec dix-neuf doubles qui courent devant la caméra ; une partie à deux joueurs.
 - Mesuré, mais pas écouté : l'équilibre des sons. À juger à l'oreille.
 - Pas encore vérifié : plus de deux vrais joueurs, une mauvaise connexion, un vrai téléphone, une manette.
 

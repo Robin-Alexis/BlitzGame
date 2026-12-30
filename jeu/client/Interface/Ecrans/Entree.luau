@@ -99,23 +99,36 @@ local function construireJoueur(aller: Page.Aller)
 	poser(profil.objet, 0, y)
 end
 
--- Le nom d'une carte, à cheval sur son bas.
-local function nommer(carte: GuiObject, couleur: string, texte: string, largeur: number)
-	local plaque = Dessin.neuf(`Bouton_{couleur}`, {
+-- Le nom d'une carte, à cheval sur son bas. « quandClic » : on peut aussi cliquer dessus, même là où il dépasse.
+local function nommer(carte: GuiObject, couleur: string, texte: string, largeur: number, quandClic: (() -> ())?)
+	local dessin = `Bouton_{couleur}`
+	local forme = {
 		AnchorPoint = Theme.MILIEU,
 		Position = UDim2.new(0.5, 0, 1, -12),
 		Size = UDim2.fromOffset(largeur, 96),
 		ZIndex = 5,
 		Parent = carte,
-	})
+	}
+	local plaque: GuiObject
+	if quandClic then
+		local bouton = Dessin.bouton(dessin, forme)
+		bouton.Selectable = false -- à la manette, on choisit la carte
+		Bouton.animer(bouton)
+		bouton.Activated:Connect(quandClic)
+		plaque = bouton
+	else
+		plaque = Dessin.neuf(dessin, forme)
+	end
 	Theme.texte({ Size = UDim2.fromScale(1, 1), Text = texte, TextSize = 56, Parent = plaque })
 end
 
 local function construireModes(aller: Page.Aller)
-	local plusieurs = Vignette.neuve("Photo_Multi", Vector2.new(MILIEU, CARTE), { Name = "Multijoueur" }, function()
+	local function rejoindre()
 		aller("Accueil")
-	end).objet
-	nommer(plusieurs, "Vert", "Multijoueur", 470)
+	end
+	local plusieurs =
+		Vignette.neuve("Photo_Multi", Vector2.new(MILIEU, CARTE), { Name = "Multijoueur" }, rejoindre).objet
+	nommer(plusieurs, "Vert", "Multijoueur", 470, rejoindre)
 	poser(plusieurs, GAUCHE + (TAILLE.X - GAUCHE - MILIEU - DROITE) / 2, 0)
 
 	local seul = Vignette.neuve("Photo_Solo", Vector2.new(DROITE, CARTE), { Name = "Solo" })

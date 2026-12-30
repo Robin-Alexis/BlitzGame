@@ -74,12 +74,15 @@ CADRE_ROSE = (ROSE[0] - ROSE[2], ROSE[0] + ROSE[2], ROSE[1] - ROSE[2], ROSE[1] +
 TAPIS_X, TAPIS_Z = (15.2, 44.6, 74., 103.4), (58.6, 83.4, 108.)      # bandes de pierre claire, à l'est comme à l'ouest ; l'allée du grand escalier passe entre les deux premières
 B2 = .7                                       # leur demi-largeur
 SOUS = .3                                     # les pavés passent un peu sous le pied des murs, dont l'arête est arrondie
+rentre = lambda q: (q[0] + SOUS, q[1] - SOUS, q[2] + SOUS, q[3] - SOUS)
+PONT_HANGAR = tuple(PLACES['Hangar'][2] + z for z in PORTE_PONT)      # du palier de la rampe est à l'étage du hangar, en z
+CREUX = tuple(rentre(q) for q in (*BATIS, BELVEDERE, PROMENADE))      # pas de pavés là : ces lieux ont leur propre sol
 PIED_OUEST, PIED_EST = (RAMPE_OUEST[0] + SOUS, RAMPE_OUEST[1], RAMPE_OUEST[2], RAMPE_OUEST[4] - SOUS), (RAMPE_EST[0], RAMPE_EST[1] - SOUS, RAMPE_EST[2], RAMPE_EST[4] - SOUS)
 
 
 def quai(x, z):
     a = abs(x)
-    if any(dans(x, z, q) for q in SQUARES) or dans(x, z, CADRE_ROSE): return None
+    if any(dans(x, z, q) for q in (*SQUARES, *CREUX, CADRE_ROSE)): return None
     if a < CALE[0] and z < CALE[1] + 2.4: return None                                   # la cale et ses pierres de bord
     if a < CALE[0] + 2.4 and z < CALE[1] + 2.4: return 'Taille', (BORD2, BORD)[int(z // 4.7) % 2]
     if a < 102.4 and CALE[1] + 2.4 < z < CALE[1] + 3.: return 'Lisse', JAUNE_SOL
@@ -94,14 +97,14 @@ def quai(x, z):
     return 'Paves', (PAVE, PAVE2)[(sum(a > b for b in TAPIS_X) + sum(z > b for b in TAPIS_Z)) % 2]
 
 
-LIGNES_X = sorted({sg * v for sg in (-1, 1) for b in TAPIS_X for v in (b - B2, b + B2)} | {sg * v for sg in (-1, 1) for v in (CALE[0], CALE[0] + 2.4, 100, 102.4, 137 - B2, 137 + B2, 142, 160)} | {v for q in (*SQUARES, CADRE_ROSE) for v in q[:2]})
-LIGNES_Z = sorted({v for b in TAPIS_Z for v in (b - B2, b + B2)} | {CALE[1] + 2.4, CALE[1] + 3., 28 - B2, 28 + B2, 9, 9.5, 56, *VOIE, *(4.7 * i for i in range(8)), *(v for q in (*SQUARES, CADRE_ROSE) for v in q[2:])})
+LIGNES_X = sorted({sg * v for sg in (-1, 1) for b in TAPIS_X for v in (b - B2, b + B2)} | {sg * v for sg in (-1, 1) for v in (CALE[0], CALE[0] + 2.4, 100, 102.4, 137 - B2, 137 + B2, 142, 160)} | {v for q in (*SQUARES, *CREUX, CADRE_ROSE) for v in q[:2]})
+LIGNES_Z = sorted({v for b in TAPIS_Z for v in (b - B2, b + B2)} | {CALE[1] + 2.4, CALE[1] + 3., 28 - B2, 28 + B2, 9, 9.5, 56, *VOIE, *(4.7 * i for i in range(8)), *(v for q in (*SQUARES, *CREUX, CADRE_ROSE) for v in q[2:])})
 
 
 def peche(x, z):
     """Port de pêche : la rue, le quai du bassin, le tour de la plage et du jardin."""
     if dans(x, z, BASSIN) and not dans(x, z, MOLE): return None
-    if dans(x, z, PLAGE) or dans(x, z, MAISONS) or dans(x, z, PIED_OUEST) or dans(x, z, JARDIN) or x > VILLE[0] and z > TALUS[3]: return None
+    if dans(x, z, PLAGE) or dans(x, z, rentre(PECHEURS)) or dans(x, z, rentre(ESTACADE)) or dans(x, z, PIED_OUEST) or dans(x, z, JARDIN) or x > VILLE[0] and z > TALUS[3]: return None
     if dans(x, z, MOLE, .1): return 'Granit', 'DDD2C0'
     if any(abs(x + b) < B2 for b in (101.4, 128.4)) or any(abs(z - b) < B2 for b in (154, 206.6, 245.6)): return 'Taille', BORD
     return ('Dalles', 'EFDDBB') if x < -128.4 else ('Paves', PECHE if x < -101.4 else PECHE2)
@@ -109,7 +112,7 @@ def peche(x, z):
 
 def chantier(x, z):
     """Chantier naval : dalles de granit, une voie peinte du hangar à la cale de lancement."""
-    if dans(x, z, LANCEMENT) or dans(x, z, HANGAR_) or dans(x, z, PIED_EST) or dans(x, z, BOULES) or x < VILLE[1] and z > TALUS[3]: return None
+    if dans(x, z, LANCEMENT) or dans(x, z, HANGAR_) or dans(x, z, PIED_EST) or dans(x, z, rentre(BOULODROME)) or x < VILLE[1] and z > TALUS[3]: return None
     if LANCEMENT[3] < z < HANGAR_[2] and any(abs(x - b) < .3 for b in (132.4, 147.6)): return 'Lisse', JAUNE_SOL
     if any(abs(z - b) < B2 for b in (149, 160.4, 208, 245.6)) or abs(x - 107.6) < B2: return 'Taille', BORD
     return ('Granit', (ARDOISE, ARDOISE2)[int(z > 160.4)]) if x > 107.6 and z < 208 else ('Paves', RUE)
@@ -200,7 +203,7 @@ def murs(m, s):
     (x0, x1, z0, z1), H = VILLE, HAUT; (a0, a1, za, _), (b0, b1, _, _) = AILES; t0, t1, tz, _ = TERRASSE; e0, e1, *_ = GRAND_ESCALIER
     muraille(m, s, 'x', za, -1, a0, a1, 0, H, [(-77.6, 8, 5.8, 'porte'), (-65.4, 8, 5.8, 'abri'), (-53.2, 8, 5.8, 'porte'), (-41, 8, 5.8, 'porte')], 1); muraille(m, s, 'x', za, -1, b0, b1, 0, H, [(46.4, 8, 5.8, 'porte'), (58, 8, 5.8, 'abri'), (69.6, 8, 5.8, 'porte')], 2)
     muraille(m, s, 'z', x1, 1, za, RAMPE_EST[3], 0, H, [(124, 8, 5.8, 'porte'), (137, 8, 5.8, 'abri'), (150, 8, 5.8, 'porte')], 3, bouts=(True, False))       # à l'est, face au chantier, puis le long de la rampe
-    muraille(m, s, 'z', x0, -1, MAISONS[3], RAMPE_OUEST[3], 0, H, (), 4, bouts=(True, False))                                                 # à l'ouest, le long de la rampe
+    muraille(m, s, 'z', x0, -1, PECHEURS[3], RAMPE_OUEST[3], 0, H, (), 4, bouts=(True, False))                                                 # à l'ouest, le long de la rampe
     for p, q in ((t0, e0), (e1, t1)): bas_mur(m, 'x', tz, -1, p, q, 0, MI); bas_mur(m, 'x', z0, -1, p, q, MI, H)
     for w, sg in ((t0, -1), (t1, 1)): bas_mur(m, 'z', w, sg, tz, za, 0, MI); bas_mur(m, 'z', w, -sg, za, z0, MI, H)
     # le bout des rampes, au sud
@@ -208,9 +211,9 @@ def murs(m, s):
     # les murs du fond : la colline commence derrière
     n = 7; l = (COTE - 80.) / n
     for sg in (-1, 1): muraille(m, s, 'x', SUD, -1, *sorted((sg * 80, sg * COTE)), 0, H, [(sg * (80 + l * (i + .5)), 7.6, 5.8, 'abri' if i % 3 == 1 else 'porte') for i in range(n)], 6 + sg); parapet(m, 'x', *sorted((sg * 80, sg * COTE)), SUD, SUD + 1.1, H, 1.2, PAREMENT, mat='Pierre', col=None, bouts='')
-    # murets en haut des murs : on tire par-dessus ; une ouverture au milieu pour sauter en bas
-    parapet(m, 'x', a0, a1 - 3, za, za + 1.1, H, MURET, PAREMENT, [(-62, -56.4)], mat='Pierre'); parapet(m, 'x', b0 + 3, b1, za, za + 1.1, H, MURET, PAREMENT, [(49.4, 55)], mat='Pierre')
-    parapet(m, 'z', za + 1.1, RAMPE_EST[3] - 8, x1 - 1.1, x1, H, MURET, PAREMENT, mat='Pierre'); parapet(m, 'z', MAISONS[3], RAMPE_OUEST[3] - 8, x0, x0 + 1.1, H, MURET, PAREMENT, mat='Pierre')
+    # murets en haut des murs : on tire par-dessus ; une ouverture au milieu, pour le pont
+    parapet(m, 'x', a0, a1 - 3, za, za + 1.1, H, MURET, PAREMENT, [PONT_OUEST], mat='Pierre'); parapet(m, 'x', b0 + 3, b1, za, za + 1.1, H, MURET, PAREMENT, [PONT_EST], mat='Pierre')
+    parapet(m, 'z', za + 1.1, RAMPE_EST[3] - 8, x1 - 1.1, x1, H, MURET, PAREMENT, mat='Pierre'); parapet(m, 'z', PECHEURS[3], RAMPE_OUEST[3] - 8, x0, x0 + 1.1, H, MURET, PAREMENT, mat='Pierre')
 
 
 # ------------------------------------------------------------------ escaliers, rampes, talus
@@ -230,7 +233,8 @@ def montees(m):
     # les rampes, contre les flancs de la ville
     for (p, q, z0, z1, z2), sg in ((RAMPE_EST, 1), (RAMPE_OUEST, -1)):
         pente(m, (p, 0, z0), (0, H, z1 - z0), X * (q - p), 'Paves', (PAVE, PAVE2), 5.); m.rampe(p, q, 0, H, z0, z1, 'Z', 'Slate'); m.bloc(p, q, -1.5, H, z1, z2, 'Slate'); pavage(m, p, q, z1, z2, H, lambda x, z: ('Paves', PAVE))
-        w = (q - 1.1, q) if sg > 0 else (p, p + 1.1); muret(m, 'z', *w, [(z0 - 1.2, 1.7), (z0, 1.7), (z1, H + 1.7), (z2, H + 1.7)], 0)
+        w = (q - 1.1, q) if sg > 0 else (p, p + 1.1); u, v = PONT_HANGAR if sg > 0 else (z2, z2); muret(m, 'z', *w, [(z0 - 1.2, 1.7), (z0, 1.7), (z1, H + 1.7), (u, H + 1.7)], 0)
+        if v < z2: muret(m, 'z', *w, [(v, H + 1.7), (z2, H + 1.7)], 0); mur(m, 'z', u, v, *w, 0, H, ('Pierre', PAREMENT), ('Pierre', PAREMENT))      # entre les deux, on passe sur le pont
 
 
 # ------------------------------------------------------------------ la place du Boulon
@@ -246,13 +250,17 @@ def trouee(m, y, dehors, dedans, mat, teinte):
 
 
 def place_du_boulon(m, s):
-    """Un écrou géant dessiné dans les pavés : c'est la zone à prendre du quartier."""
+    """Un écrou géant dessiné dans les pavés, et le sol du kiosque, à son milieu : c'est la zone à prendre du quartier."""
     y = HAUT; x0, x1, z0, z1 = PLACE_BOULON; trouee(m, y, [(x0, z0), (x1, z0), (x1, z1), (x0, z1)], hexagone(24.6), 'Dalles', DALLE2)
     for r, q, mat, teinte in ((24.6, 23.2, 'Taille', BORD), (23.2, 14.6, 'Paves', PAVE2), (14.6, 13.4, 'Taille', 'D9A760')):
         A, B = np.array(hexagone(r)), np.array(hexagone(q))
         for i in range(6):   # un trapèze par côté, en cases
             a, b, c, d = A[i], A[(i + 1) % 6], B[(i + 1) % 6], B[i]; n, k = 5, max(1, round((r - q) / 4.5)); u, v = np.linspace(0, 1, n + 1)[:, None, None], np.linspace(0, 1, k + 1)[None, :, None]; G = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v; a_plat(m, np.stack([G[..., 0], np.full(G.shape[:2], y), G[..., 1]], -1), mat, teinte)
-    a = np.linspace(0, 2 * pi, 37)[:-1]; rond_ = lambda r: [(PLACE[0] + r * cos(q), PLACE[1] + r * sin(q)) for q in a]; trouee(m, y, hexagone(13.4), rond_(7.2), 'Dalles', 'EBD3A0'); trouee(m, y, rond_(7.2), rond_(6.2), 'Taille', 'C98F4C'); m.ajouter('Dalles', [(x, y, z) for x, z in rond_(6.2)], [Y] * len(a), trianguler(rond_(6.2)), teinte='F3E7CD')
+    trouee(m, y, hexagone(13.4), hexagone(KIOSQUE[0]), 'Dalles', 'EBD3A0'); h, k, tour = H_KIOSQUE / len(KIOSQUE), 1 / cos(pi / 6), [(cos(pi / 3 * i), -sin(pi / 3 * i)) for i in range(7)]
+    for r in KIOSQUE:    # les marches du kiosque, tout autour ; ses colonnes et son toit sont dans port_objets
+        y += h; balayer(m, [(PLACE[0] + r * x, PLACE[1] + r * z) for x, z in tour], [(0, y - h), (0, y - .1), (-.1, y), (-1.1, y)], 'Taille', COPING, 4., (False, False), [(x * k, z * k) for x, z in tour])
+        for i in range(3): c = pi / 6 + pi / 3 * i; m.bloc_libre((PLACE[0], (HAUT - .5 + y) / 2, PLACE[1]), (2 * r / k, y - HAUT + .5, r), np.stack([(cos(c), 0, sin(c)), Y, (-sin(c), 0, cos(c))], 1), 'Slate')
+    a = np.linspace(0, 2 * pi, 37)[:-1]; rond_ = lambda r: [(PLACE[0] + r * cos(q), PLACE[1] + r * sin(q)) for q in a]; trouee(m, y, hexagone(KIOSQUE[1] - 1.1 * k), rond_(7.2), 'Dalles', 'EBD3A0'); trouee(m, y, rond_(7.2), rond_(6.2), 'Taille', 'C98F4C'); m.ajouter('Dalles', [(x, y, z) for x, z in rond_(6.2)], [Y] * len(a), trianguler(rond_(6.2)), teinte='F3E7CD')
 
 
 def rose_des_vents(m):
@@ -266,7 +274,7 @@ def rose_des_vents(m):
 
 
 def terrain_de_boules(m):
-    """Derrière le hangar : du sable ratissé entre quatre madriers, et une partie laissée en plan."""
+    """Du sable ratissé entre quatre madriers, et une partie laissée en plan."""
     x0, x1, z0, z1 = BOULES; b = .8; n, k = 9, 6; X_, Z_ = np.meshgrid(np.linspace(x0 + b, x1 - b, n + 1), np.linspace(z0 + b, z1 - b, k + 1), indexing='ij'); v = .5 + .5 * np.sin(X_ * .4 + 2 * np.sin(Z_ * .3)); a_plat(m, np.stack([X_, 0 * X_, Z_], -1), 'Sable', coul('F3DDB0') * (1 - v[..., None]) + coul('FBEBC8') * v[..., None])
     for q, f in (((x0, x1, z0, z0 + b), 'x'), ((x0, x1, z1 - b, z1), 'x'), ((x0, x0 + b, z0 + b, z1 - b), 'z'), ((x1 - b, x1, z0 + b, z1 - b), 'z')): boite(m, *q[:2], -.3, .4, *q[2:], 'Bois', 'A8744A', .12, sans='y', fil=f, pas=5.)
     bille(m, 146.2, .14, 229.4, .14, 'Lisse', 'E8803C', 7, 5); [bille(m, x, .3, z, .32, 'Metal', t, 10, 7) for x, z, t in ((145.2, 228.6, 'B9C2C8'), (147.6, 230.4, 'B9C2C8'), (144.6, 230.8, 'C9A25A'), (148.8, 227.4, 'C9A25A'), (142.8, 229.2, 'B9C2C8'))]
@@ -301,6 +309,61 @@ def jardin(m, x0, x1, z0, z1, y, graine=0):
     a_plat(m, V, 'Herbe', coul('93BA58') * (1 - v[..., None]) + coul('B8CF70') * v[..., None]); m.bloc(x0, x1, y - .3, y + h, z0, z1, 'Grass'); g = np.random.default_rng(graine); c = int((x1 - x0) * (z1 - z0) / 26); brins(m, g.uniform(x0 + 2, x1 - 2, c), g.uniform(z0 + 2, z1 - 2, c), np.full(c, y + h - .06), graine, r=(.4, .8), h=(.5, 1.))
 
 
+# ------------------------------------------------------------------ terrasses et paliers
+def socle_pelouse(m, q, y0, y, graine):
+    """Une pelouse en terrasse, sur quatre murs de pierre ; y : la hauteur de son bord."""
+    x0, x1, z0, z1 = q; h = y - .45; f_ = ('Pierre', PAREMENT); m.bloc(x0, x1, y0 - 1.5, h - .3, z0, z1, 'Slate'); jardin(m, *q, h, graine)
+    for axe, w, sens, a, b in (('x', z0, -1, x0, x1), ('x', z1, 1, x0, x1), ('z', x0, -1, z0, z1), ('z', x1, 1, z0, z1)): mur(m, axe, a, b, *sorted((w, w - sens * .5)), y0, h - .28, *((f_, None) if sens < 0 else (None, f_)), col=None, pas=5)
+
+
+def terrasse_du_bassin(m):
+    """La pelouse ouest du quai, haute comme un homme : un escalier de chaque côté, et le pont de l'entrepôt."""
+    socle_pelouse(m, SQUARES[0], 0, H_BASSIN, 5); [escalier(m, *q, 0, H_BASSIN, vers, 'Taille', 'EFDCB4', joues=('Pierre', PAREMENT)) for q, vers in zip(MARCHES_BASSIN, 'Zz')]
+
+
+def jardin_en_paliers(m):
+    """Le jardin monte vers la mer en trois paliers."""
+    a, b = H_JARDIN; jardin(m, *JARDIN, 0, 9); socle_pelouse(m, JARDIN_2, .3, a, 10); socle_pelouse(m, JARDIN_3, a - .2, b, 11); [escalier(m, *q, y0, y1, vers, 'Taille', 'EFDCB4', joues=('Pierre', PAREMENT)) for q, y0, y1, vers in zip(MARCHES_JARDIN, (.45, a), (a, b), 'Zx')]
+
+
+def terrasse_de_pierre(m, q, h, bords_, marches, dessus=('Dalles', DALLE2), trous=(), fil=None):
+    """Une terrasse sur ses murs de pierre. bords_ : {côté: [(de, à)]}, ses murs ; marches : {côté: rectangle}, ses escaliers, chacun entre deux murets."""
+    x0, x1, z0, z1 = q; cotes = dict(n=('x', z0, -1), s=('x', z1, 1), o=('z', x0, -1), e=('z', x1, 1)); m.bloc(x0, x1, -1.5, h, z0, z1, 'Slate'); sous = dict(n=lambda a, b: (a, b, z0, z0 + 1.4), s=lambda a, b: (a, b, z1 - 1.4, z1), o=lambda a, b: (x0, x0 + 1.4, a, b), e=lambda a, b: (x1 - 1.4, x1, a, b))
+    sol(m, x0, x1, z0, z1, h, *dessus, trous=[*trous, *(sous[c](*q) for c, L in bords_.items() for q in L)], fil=fil)      # rien sous les pierres du bord : on le verrait dans leurs joints
+    for c, L in bords_.items(): [bas_mur(m, *cotes[c], a, b, 0, h) for a, b in L]
+    for c, r in marches.items():
+        escalier(m, *r, 0, h, dict(n='Z', s='z', o='X', e='x')[c], 'Taille', 'EFDCB4'); (d, e), (p, w) = (r[:2], r[2:]) if c in 'oe' else (r[2:], r[:2])
+        L = [(d - .6, 1.2), (d, 1.2), (e, h + 1.2), (e + 1.2, h + 1.2)] if c in 'no' else [(d - 1.2, h + 1.2), (d, h + 1.2), (e, 1.2), (e + .6, 1.2)]
+        for v in (p - 1.3, w): muret(m, 'x' if c in 'oe' else 'z', v, v + 1.3, L, 0)
+
+
+def belvedere(m):
+    """Entre l'esplanade du phare et la fonderie : on le prend par un large escalier, et il mène au toit."""
+    x0, x1, z0, z1 = BELVEDERE; large, petit = MARCHES_BELVEDERE; terrasse_de_pierre(m, BELVEDERE, H_BELVEDERE, dict(n=[(x0, large[0]), (large[1], x1)], o=[(z0, petit[2]), (petit[3], z1)], e=[(z0, z1)], s=[(FONDERIE[1], x1)]), dict(n=large, o=petit))
+
+
+def promenade(m):
+    """Au bord de l'eau, entre la tour de l'horloge et le bassin : de là-haut on tient l'esplanade et le bout de la cale."""
+    x0, x1, z0, z1 = PROMENADE; a, b = MARCHES_PROMENADE; terrasse_de_pierre(m, PROMENADE, H_PROMENADE, dict(n=[(x0, a[0]), (a[1], x1)], e=[(z0, b[2]), (b[3], z1)], o=[(z0, z1)], s=[(x0, x1)]), dict(n=a, e=b))
+
+
+def fosse(m, x, z, r=1.8, b=.55):
+    """Un carré de terre bordé de pierre, au pied d'un arbre."""
+    for q, f in (((x - r, x + r, z - r, z - r + b), 'x'), ((x - r, x + r, z + r - b, z + r), 'x'), ((x - r, x - r + b, z - r + b, z + r - b), 'z'), ((x + r - b, x + r, z - r + b, z + r - b), 'z')): boite(m, *q[:2], -.1, .3, *q[2:], 'Taille', COPING, .1, sans='y', fil=f)
+    m.grille('Terre', (x - r + b, .14, z - r + b), X * 2 * (r - b), Z * 2 * (r - b), 1, 1, Y, teinte='A97B50'); g = np.random.default_rng(int(x)); brins(m, x + g.uniform(-1, 1, 7), z + g.uniform(-1, 1, 7), np.full(7, .14), 4, r=(.35, .6), h=(.4, .8))
+
+
+def boulodrome(m):
+    """Derrière le hangar, une terrasse à l'ombre de deux pins, avec le terrain de boules."""
+    x0, x1, z0, z1 = BOULODROME; a, b = MARCHES_BOULODROME; terrasse_de_pierre(m, BOULODROME, H_BOULODROME, dict(n=[(x0, a[0]), (a[1], x1)], o=[(z0, b[2]), (b[3], z1)], e=[(z0, z1)], s=[(x0, x1)]), dict(n=a, o=b), trous=[BOULES])
+    with m.repere((0, H_BOULODROME, 0)): terrain_de_boules(m); [fosse(m, *p) for p in PINS]
+
+
+def estacade(m):
+    """Au-dessus de la plage, une longue terrasse de planches : elle porte les cabanons."""
+    x0, x1, z0, z1 = ESTACADE; a, b = MARCHES_ESTACADE; terrasse_de_pierre(m, ESTACADE, H_ESTACADE, dict(n=[(x0, a[0]), (a[1], x1)], s=[(x0, b[0]), (b[1], x1)], o=[(z0, z1)], e=[(z0, z1)]), dict(n=a, s=b), ('Bois', 'D9B283'), fil='x')
+
+
 # ------------------------------------------------------------------ assemblage
 def volumes(m):
     """Les volumes de tout ce qui est plat : de grands blocs, aussi épais que les murs qu'ils portent."""
@@ -318,16 +381,16 @@ def les_sols():
     """Un modèle par grand morceau ; les mêmes pour les deux moitiés."""
     def fait(nom, *f):
         m = Modele(nom); [g(m) for g in f]; return m
-    x0, x1, z0, z1 = VILLE; za = AILES[0][2]; bords_ = (BASSIN, MOLE, PLAGE, MAISONS, JARDIN, PIED_OUEST); g = [x0, *(v for r in bords_ for v in r[:2])]; h = [TALUS[3], *(v for r in bords_ for v in r[2:])]; b = lambda L: [v + e for v in L for e in (-B2, B2)]
+    x0, x1, z0, z1 = VILLE; za = AILES[0][2]; bords_ = (BASSIN, MOLE, PLAGE, rentre(PECHEURS), rentre(ESTACADE), JARDIN, PIED_OUEST); BOULO = rentre(BOULODROME); g = [x0, *(v for r in bords_ for v in r[:2])]; h = [TALUS[3], *(v for r in bords_ for v in r[2:])]; b = lambda L: [v + e for v in L for e in (-B2, B2)]
     ville_x = [v for r in (PLACE_BOULON, *JARDINS, (-70, -34, 0, 0), (45, 63, 0, 0), TERRASSE) for v in r[:2]] + b((-32.2, 42.6)) + [-14, 14]; ville_z = [v for r in (PLACE_BOULON, *JARDINS, (0, 0, 128, 166), (0, 0, 144, 164)) for v in r[2:]] + b((178.6, 126)) + [124]
     def ville_(m):
         pavage(m, x0, x1, za, z1, HAUT, ville_haute, ville_x, ville_z); pavage(m, *TERRASSE, MI, terrasse, (-14, 14), (GRAND_ESCALIER[4],)); place_du_boulon(m, BLEUS); [jardin(m, *j, HAUT, 3 + i) for i, j in enumerate(JARDINS)]; montees(m)
     return [
-        fait('SolQuaiOuest', lambda m: pavage(m, -COTE, 0, 0, 56, 0, quai, LIGNES_X, LIGNES_Z), lambda m: pavage(m, -130, 0, 56, za, 0, lambda x, z: None if z > TERRASSE[2] and x > TERRASSE[0] else quai(x, z), (*LIGNES_X, -104, TERRASSE[0]), (*LIGNES_Z, TERRASSE[2])), bords, volumes, lambda m: jardin(m, *SQUARES[0], 0, 5)),
-        fait('SolQuaiEst', lambda m: pavage(m, 0, COTE, 0, 118, 0, lambda x, z: None if (z > TERRASSE[2] and x < TERRASSE[1]) or (z > za and x < x1) or dans(x, z, REMPART_) else quai(x, z), (*LIGNES_X, TERRASSE[1], x1, REMPART_[0]), (*LIGNES_Z, TERRASSE[2], za, REMPART_[3])), rose_des_vents, lambda m: jardin(m, *SQUARES[1], 0, 6)),
+        fait('SolQuaiOuest', lambda m: pavage(m, -COTE, 0, 0, 56, 0, quai, LIGNES_X, LIGNES_Z), lambda m: pavage(m, -130, 0, 56, za, 0, lambda x, z: None if z > TERRASSE[2] and x > TERRASSE[0] else quai(x, z), (*LIGNES_X, -104, TERRASSE[0]), (*LIGNES_Z, TERRASSE[2])), bords, volumes, terrasse_du_bassin, promenade),
+        fait('SolQuaiEst', lambda m: pavage(m, 0, COTE, 0, 118, 0, lambda x, z: None if (z > TERRASSE[2] and x < TERRASSE[1]) or (z > za and x < x1) or dans(x, z, REMPART_) else quai(x, z), (*LIGNES_X, TERRASSE[1], x1, REMPART_[0]), (*LIGNES_Z, TERRASSE[2], za, REMPART_[3])), rose_des_vents, belvedere, lambda m: jardin(m, *SQUARES[1], 0, 6)),
         fait('SolCale', cale), fait('SolVille', ville_),
-        fait('SolPeche', lambda m: pavage(m, -COTE, x0 + SOUS, 56, SUD, 0, lambda x, z: None if x > -130 and z < za else peche(x, z), (*g, *b((-101.4, -128.4))), (*h, *b((154, 206.6, 245.6)), za)), plage, lambda m: jardin(m, *JARDIN, 0, 9)),
-        fait('SolChantier', lambda m: pavage(m, x1 - SOUS, COTE, 118, SUD, 0, chantier, (x1, *LANCEMENT[:2], *HANGAR_[:2], PIED_EST[1], *BOULES[:2], *b((107.6,)), 132.1, 132.7, 147.3, 147.9), (*BOULES[2:], *LANCEMENT[2:], *HANGAR_[2:], *PIED_EST[2:], TALUS[3], *b((149, 160.4, 208, 245.6)))), lancement, terrain_de_boules),
+        fait('SolPeche', lambda m: pavage(m, -COTE, x0 + SOUS, 56, SUD, 0, lambda x, z: None if x > -130 and z < za else peche(x, z), (*g, *b((-101.4, -128.4))), (*h, *b((154, 206.6, 245.6)), za)), plage, jardin_en_paliers, estacade),
+        fait('SolChantier', lambda m: pavage(m, x1 - SOUS, COTE, 118, SUD, 0, chantier, (x1, *LANCEMENT[:2], *HANGAR_[:2], PIED_EST[1], *BOULO[:2], *b((107.6,)), 132.1, 132.7, 147.3, 147.9), (*BOULO[2:], *LANCEMENT[2:], *HANGAR_[2:], *PIED_EST[2:], TALUS[3], *b((149, 160.4, 208, 245.6)))), lancement, boulodrome),
         fait('SolRue', lambda m: pavage(m, x0, x1, TALUS[3], SUD, 0, lambda x, z: None if dans(x, z, (PERRON[0], PERRON[1], 215, PERRON[5])) else rue(x, z), (-14, 14), (PERRON[5], *b((229, 245.6)))))]
 
 

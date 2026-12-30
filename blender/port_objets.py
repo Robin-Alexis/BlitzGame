@@ -1,5 +1,5 @@
 """Les repères de Port-Boulon, un par quartier : la carcasse d'un navire en construction au chantier, les cabanons, le feu et le ponton du port de
-pêche, le Boulon de laiton de la ville haute ; et, au catalogue, les bacs à palmiers et les barques à flot. Mesures du plan, sauf le catalogue."""
+pêche, le Boulon de laiton de la ville haute et son écrou, sur le kiosque ; et, au catalogue, les bacs à palmiers et les barques à flot. Mesures du plan, sauf le catalogue."""
 from port_sols import *
 
 BOIS_NEUF, BOIS_COUPLE, BOIS_QUILLE, LAITON, LAITON2 = 'DDB07A', 'BE8D5C', 'A06C3E', 'E3A93C', 'C98B2C'
@@ -83,7 +83,7 @@ def carcasse(m):
 
 
 # ------------------------------------------------------------------ le port de pêche
-CABANONS = ((-119.6, 167., 0), (-125., 179.4, 1), (-118.8, 191.6, 2))
+CABANONS = ((-119.4, 168., 0), (-122., 181., 1), (-119.4, 194., 2))
 
 
 def cabanon(m, c1, c2, graine=0):
@@ -109,10 +109,10 @@ def cabanon(m, c1, c2, graine=0):
 
 
 def pecheurs_plage(m, s):
-    """Les trois cabanons de la plage, décalés : ils coupent la vue le long du quai."""
+    """Les trois cabanons de la plage, décalés, sur leur terrasse de planches."""
     c = ((s['volets'], 'FFF3DA'), ('E8A33C', 'FFF3DA'), (s['volets2'], 'F6E3BC'))
     for x, z, i in CABANONS:
-        with m.repere((x, 0, z), ry=-90): cabanon(m, *c[i], i)
+        with m.repere((x, H_ESTACADE, z), ry=-90): cabanon(m, *c[i], i)
 
 
 def feu(m, s):
@@ -133,16 +133,6 @@ def ponton(m):
     for x in (x0 + 1, (x0 + x1) / 2, x1 - 2.4):
         for z in (z0 - .35, z1 + .35): tourner(m, [(.5, -6), (.5, 1.3), (.56, 1.35), (.56, 1.7), (.3, 1.95), (0, 2.)], 'Bois', n=8, lisse=35, c=(x, z), teintes=['8A5F3E', '8A5F3E', 'F6EBD2', 'F6EBD2', 'F6EBD2']); m.cylindre(x, z, .55, -6, 1.8, 'Wood')
     m.bloc(x0, x1, y - .9, y, z0, z1, 'WoodPlanks')
-
-
-def maisons_pecheurs(m, s):
-    """La rangée du port de pêche, adossée à la ville haute ; on n'y entre pas. Vue d'en haut, elle montre aussi son dos."""
-    c = s['murs']; L = [(-15, -7.4, 17, c[1], None, True), (-7.4, .4, 21, c[3], None, False), (.4, 7.8, 18, c[2], None, True), (7.8, 15, 20, c[0], None, True)]; rangee(m, s, L, 0, 1); m.bloc(-15, 15, 0, 17, -14, 0, 'Slate'); m.grille('Dalles', (-15, 0, -1.2), X * 30, Z * 1.2, 8, 1, Y, teinte='D9C7A6')     # sous les portes
-    [facade(m, 'z', x, q, .5, -14, 0, 0, 6.02, t, style=s, eclats=0, graine=66) for x, q, t in ((-15, -1, L[0][3]), (15, 1, L[-1][3]))]     # le bas des deux pignons
-    with sur_mur(m, 'z', -15, -1) as f: enseigne(m, 'cafe', f(-7.4), 9.4, 9.6, .05, lampes=2); grimpante(m, f(-11.6), 8.6, 3.6, 'E0559A', 3)
-    with sur_mur(m, 'z', 15, 1) as f: grimpante(m, f(-4.6), 10., 4., 'E8803C', 4)
-    for i, (a, b, h, t, _, toit) in enumerate(L):
-        facade(m, 'x', -14, -1, .5, a, b, HAUT - 1, h, t, [fen((a + b) / 2, HAUT + 2.8, 2.8, 4.2, s=s, fleurs=(None, 'E8506A')[i % 2])], style=s, socle=0, eclats=0, graine=70 + i); bande(m, 'x', -14, -1, a, b, h - .7, h + .1, .5)
 
 
 # ------------------------------------------------------------------ les massifs plantés
@@ -181,6 +171,29 @@ def statue(m, s):
         m.cylindre(0, 0, 4.3, 0, .5, 'Slate'); m.cylindre(0, 0, 3.2, .5, 3.95, 'Slate'); m.cylindre(0, 0, 2.4, 3.95, 14.6, 'Metal')
 
 
+def ecrou(m, R, trou, e):
+    """Un écrou couché, son dessous à y = 0 : six pans, les deux faces coupées en cône comme un vrai, et son filetage."""
+    a, k = R * cos(pi / 6), 9; t = np.linspace(-pi / 6, pi / 6, k); q = a / np.cos(t); pli = (q - a) * .577; j = np.arange(k - 1); T = np.r_[np.stack([j, j + 1, j + k + 1], 1), np.stack([j, j + k + 1, j + k], 1)]
+    for i in range(6):
+        c = pi / 6 + pi / 3 * i; C, S = np.cos(c + t), np.sin(c + t); pt = lambda r, y: np.stack([r * C, y + 0 * C, r * S], 1); face = lambda A, B, N, teinte: m.ajouter('Metal', np.r_[A, B], np.tile(N, (2, 1)), T, teinte=teinte); plat = lambda *n: np.tile(n, (k, 1))
+        face(pt(q, pli), pt(q, e - pli), plat(cos(c), 0, sin(c)), LAITON)
+        for y, sg, teinte in ((e, 1, LAITON), (0, -1, LAITON2)): face(pt(a, y), pt(q, y - sg * pli), np.stack([.5 * C, sg * .866 + 0 * C, .5 * S], 1), eclaircir(teinte, 1.12)); face(pt(trou + .35, y), pt(a, y), plat(0, sg, 0), teinte)
+        for d, l, o in ((a, R, c), (trou + 1.2, trou * .54, c - pi / 6)): n = np.array([cos(o), 0, sin(o)]); m.bloc_libre(n * (trou + d) / 2 + Y * e / 2, (d - trou, e, l), np.stack([n, Y, (-sin(o), 0, cos(o))], 1), 'Metal')      # ses six pans, puis les six coins du trou
+    pas = (e - .7) / 4; tourner(m, [(trou + .35, e), *(p for i in range(4) for p in ((trou, e - .35 - pas * i), (trou + .28, e - .35 - pas * (i + .5)))), (trou, .35), (trou + .35, 0)], 'Metal', LAITON2, 36, lisse=20)
+
+
+def kiosque(m, s):
+    """Le kiosque de la place : l'écrou du Boulon d'à côté, posé sur six colonnes de fonte. Ouvert de partout ; le drapeau de la zone monte au milieu."""
+    fonte, B, P = s['volets'], H_KIOSQUE, PLAFOND; C = [np.array([8.95 * cos(pi / 3 * i), 0, 8.95 * sin(pi / 3 * i)]) for i in range(7)]
+    with m.repere((PLACE[0], HAUT, PLACE[1])):
+        for a, b in zip(C, C[1:]):
+            c, d = (a[0], a[2]), unite(b - a); tourner(m, [(.95, B), (.95, B + .5), (.82, B + .64), (.6, B + .64)], 'Taille', COPING, 12, c=c)
+            tourner(m, [(.62, B + .64), (.62, B + 1.5), (.48, B + 1.66), (.42, B + 1.7), (.36, P - 2.2), (.5, P - 2.05), (.5, P - 1.85), (.38, P - 1.7), (.42, P - 1.2), (.78, P - .5), (.78, P + .45)], 'Metal', n=12, c=c, teintes=[fonte] * 4 + [LAITON] * 3 + [fonte] * 3)
+            m.cylindre(*c, .92, B, B + .62); m.cylindre(*c, .5, B + .62, P); poutre(m, a + Y * (P - .37), b + Y * (P - .37), .6, .74, 'Metal', fonte, .1, col='Metal')
+            for o, sg in ((a, 1), (b, -1)): tuyau(m, [o + d * sg * (.3 + 2.5 * (1 - cos(v))) + Y * (P - 3.3 + 2.6 * sin(v)) for v in np.linspace(0, pi / 2, 7)], .15, 'Metal', fonte, 6, bouts=False)      # les consoles
+        with m.repere((0, P, 0)): ecrou(m, 10.3, 5., 2.3)
+
+
 # ------------------------------------------------------------------ catalogue : tailles en studs
 def grand_bac(m, l=15., p=6.4, h=2.5, palmes=((-3.6, 15.5, 1.8), (3.9, 18.5, -2.2))):
     """Long bac de pierre planté : on s'abrite derrière, on tire par-dessus."""
@@ -199,7 +212,7 @@ CATALOGUE.update(GrandBac=grand_bac, GrandBac2=lambda m: grand_bac(m, palmes=((0
 def reperes(s):
     """Ce qui change de couleur d'un camp à l'autre."""
     def fait(nom, f): m = Modele(nom + s['nom']); f(m, s); return m
-    return [fait('Cabanons', pecheurs_plage), fait('Feu', feu), fait('Pecheurs', maisons_pecheurs), fait('Statue', statue)]
+    return [fait('Cabanons', pecheurs_plage), fait('Feu', feu), fait('Statue', statue), fait('Kiosque', kiosque)]
 
 
 def communs():

@@ -3,6 +3,7 @@ Chaque fonction bâtit à sa place définitive ; la moitié nord est la même, t
 from carte_elements import *
 
 HALLE, CAFE, HANGAR, BASE = (-62, -26, 46, 84), (-9, 9, 54, 74), (26, 62, 44, 84), (-44, 44, 97, 118)
+PORTE_PONT, PORTE_PASSERELLE = (72.6, 77.6), (28.6, 33.6)      # les deux portes de l'étage du hangar : vers la ville haute, en z ; vers le boulodrome, en x
 MEZZANINE, ESCALIER_CAFE, ESCALIER_HALLE = (27.2, 35, 45.2, 82.8), (9, 13.6, 57, 72), (-60, -55.4, 58.4, 77.6)
 INTERIEUR = ('Crepi', 'EAD5AB')
 
@@ -103,27 +104,29 @@ def lustre(m, x, y, z, long=2.2, teinte='2C6E74'):
 
 
 def hangar(m, s):
-    """Grand hangar de tôle : cale de construction, mezzanine à l'ouest."""
-    x0, x1, z0, z1 = HANGAR; H, F = 14, 9; ep = 1.2; t, sombre = s['tole'], eclaircir(s['tole'], .72); fer = '4E5F78'; l = (x1 - x0) / 2; R = (l * l + F * F) / (2 * F); cx = (x0 + x1) / 2; arc = lambda x: H + F - R + np.sqrt(R * R - (np.asarray(x, float) - cx) ** 2)
+    """Grand hangar de tôle : cale de construction ; à l'ouest, un étage où l'on entre aussi du dehors, par deux passerelles."""
+    x0, x1, z0, z1 = HANGAR; H, F, Y0 = 14, 9, 9.5; ep = 1.2; t, sombre = s['tole'], eclaircir(s['tole'], .72); fer = '4E5F78'; l = (x1 - x0) / 2; R = (l * l + F * F) / (2 * F); cx = (x0 + x1) / 2; arc = lambda x: H + F - R + np.sqrt(R * R - (np.asarray(x, float) - cx) ** 2)
     # pignons : tôle, avec le vide de la porte
-    for z, sens, a, b in ((z0, -1, 46.5, 59.5), (z1, 1, 41.5, 54.5)):
-        xs = np.linspace(x1, x0, 17); P = [(x0, 3.4), (a, 3.4), (a, 11), (b, 11), (b, 3.4), (x1, 3.4)] + [(x, float(arc(x))) for x in xs]
+    for z, sens, a, b, L in ((z0, -1, 46.5, 59.5, ()), (z1, 1, 41.5, 54.5, PORTE_PASSERELLE)):
+        xs = np.linspace(x1, x0, 17); P = [(x0, 3.4), *([(L[0], 3.4), (L[0], 14.2), (L[1], 14.2), (L[1], 3.4)] if L else []), (a, 3.4), (a, 11), (b, 11), (b, 3.4), (x1, 3.4)] + [(x, float(arc(x))) for x in xs]
         with sur_mur(m, 'x', z, sens) as f:
             prisme(m, [(f(x), y) for x, y in P], -.5, 0, 'Tole', t, 0, dos=True); fen_y = 14.6; image_verriere(m, f(cx), fen_y, 15, 4.2, fer); enseigne(m, 'chantier', f((a + b) / 2), 11.75, 12.6, .15, lampes=3); image(m, s['no'], f(cx) - 1.3, f(cx) + 1.3, 19.1, 22.4, .06)
             for q in (a, b): boite(m, *sorted((f(q) - .45, f(q) + .45)), 0, 11.2, -.75, .35, 'Metal', fer, .08, sans='y')
+            if L:   # la porte de l'étage : la tôle dessous, son cadre, son seuil
+                u, v = sorted(map(f, L)); prisme(m, [(u, 3.4), (v, 3.4), (v, Y0 - .3), (u, Y0 - .3)], -.5, 0, 'Tole', t, 0, dos=True); [boite(m, q - .35, q + .35, Y0, 14.5, -.75, .3, 'Metal', fer, .07) for q in (u, v)]; boite(m, u - .35, v + .35, 14.2, 14.8, -.75, .35, 'Metal', fer, .07); boite(m, u, v, Y0 - .5, Y0, -ep, .1, 'Bois', 'D9BC94', .04, fil='x', col='WoodPlanks')
             boite(m, *sorted((f(a) - .4, f(b) + .4)), 10.9, 11.6, -.75, .4, 'Metal', fer, .08); boite(m, *sorted((f(a - 7.4), f(b + (2.4 if z == z0 else 3.6)))), 11.1, 11.45, .35, .75, 'Metal', FER, .05); image(m, 'rayures', *sorted((f(a) - .42, f(a) + .42)), 0, 6, .37); image(m, 'rayures', *sorted((f(b) - .42, f(b) + .42)), 0, 6, .37)
             for p, q in ((a - 6.7, a - .2), (b - 4.0, b + 2.4)): porte_coulissante(m, *sorted((f(p), f(q))), 10.9, .5, s)
-        for p, q, bout in ((x0, a, 'b'), (b, x1, 'a')): mur(m, 'x', p, q, *sorted((z, z - sens * ep)), 0, 3.4, ('Pierre', BLANC), ('Pierre', 'D8CCB8'), bouts=bout, dessus=('Taille', PIERRE), col=None); m.bloc(p, q, 0, 14.2, *sorted((z, z - sens * ep)), 'Metal')
+        for p, q, bout in ((x0, a, 'b'), (b, x1, 'a')): mur(m, 'x', p, q, *sorted((z, z - sens * ep)), 0, 3.4, ('Pierre', BLANC), ('Pierre', 'D8CCB8'), bouts=bout, dessus=('Taille', PIERRE), col=None); [m.bloc(u, v, 0, h, *sorted((z, z - sens * ep)), 'Metal') for u, v, h in (((p, L[0], 14.2), (*L, Y0 - .5), (L[1], q, 14.2)) if L and p == x0 else ((p, q, 14.2),))]
         m.bloc(a, b, 11, 14.2, *sorted((z, z - sens * ep)), 'Metal'); m.bloc(x0 + 6, x1 - 6, 14.2, 20, *sorted((z, z - sens * ep)), 'Metal')
         for p, q in ((a - 6.7, a - .2), (b - 4.0, b + 2.4)): m.bloc(p, q, 0, 10.9, *sorted((z + sens * .3, z + sens * .8)), 'Metal')
     # longs pans : pierre en bas, tôle et bandes vitrées au-dessus
-    pans = (x0, -1, [Trou(72.5, 79.5, 0, 9)]), (x1, 1, [Trou(66, 73, 0, 9)])
+    pans = (x0, -1, [Trou(72.5, 79.5, 0, 9), Trou(*PORTE_PONT, Y0, 13.6)]), (x1, 1, [Trou(66, 73, 0, 9)])
     for x, sens, portes in pans:
         w = sorted((x, x - sens * ep)); [mur(m, 'z', a, b, *w, 0, 3.4, ('Pierre', BLANC), ('Pierre', 'D8CCB8'), bouts='ab', dessus=('Taille', PIERRE), col=None) for a, b in intervalles(z0, z1, portes, 0, 3.4)]; w2 = sorted((x, x - sens * .5)); ext, inte = ('Tole', t), ('Tole', sombre)
         mur(m, 'z', z0, z1, *w2, 3.4, H, *((ext, inte) if sens < 0 else (inte, ext)), [Trou(q.u0, q.u1, max(q.y0, 3.4), q.y1) for q in portes], col=None); blocs_mur(m, 'z', z0, z1, *w, 0, H, portes, 'Metal')
         with sur_mur(m, 'z', x, sens) as f:
             for q in portes:
-                u = f(q.u); d = q.l / 2; [boite(m, u + k * d - .35, u + k * d + .35, q.y0, q.y1 + .3, -ep, .25, 'Metal', fer, .07) for k in (-1, 1)]; boite(m, u - d - .35, u + d + .35, q.y1, q.y1 + .6, -ep, .3, 'Metal', fer, .07)
+                u = f(q.u); d = q.l / 2; [boite(m, u + k * d - .35, u + k * d + .35, q.y0, q.y1 + .3, -ep, .25, 'Metal', fer, .07) for k in (-1, 1)]; boite(m, u - d - .35, u + d + .35, q.y1, min(q.y1 + .6, H), -ep, .3, 'Metal', fer, .07)
             for z in ((49, 63, 68.5) if x == x0 else (50, 58, 79)): bande_vitree(m, f(z), 9.4 if x == x1 else 10.2, 6, 3.2, fer)
     toit_voute(m, x0, x1, z0, z1, H, F, 'Tole', t, dessous=sombre); n = 12; xs = np.linspace(x0, x1, n + 1)
     for a, b in zip(xs, xs[1:]): ya, yb = float(arc(a)), float(arc(b)); L = hypot(b - a, yb - ya); m.bloc_libre(((a + b) / 2, (ya + yb) / 2 - .3, (z0 + z1) / 2), (L + .15, .6, z1 - z0 + 1.6), tourne(np.degrees(atan2(yb - ya, b - a)), 'z'), 'Metal')
@@ -137,7 +140,7 @@ def hangar(m, s):
     for p, q in ((45.7, z0), (40.7, z1 - ep)): m.grille('Granit', (p, 0, q), X * 14.6, Z * ep, 2, 1, Y, teinte='D9D2C6')
     m.grille('Granit', (x0, 0, 72.5), X * ep, Z * 7, 1, 1, Y, teinte='D9D2C6'); m.grille('Granit', (x1 - ep, 0, 66), X * ep, Z * 7, 1, 1, Y, teinte='D9D2C6')
     # mezzanine
-    a, b, c, d = MEZZANINE; Y0 = 9.5; sol(m, a - .8, b, c, d, Y0, 'Bois', 'D9BC94', fil='x', xs=(31,), zs=(50, 78)); sol(m, a - .8, b, c, d, Y0 - .5, 'Bois', '9E774F', dessous=True, fil='x'); m.bloc(a - 1.2, b, Y0 - .5, Y0, c, d, 'WoodPlanks'); boite(m, b - .3, b + .15, Y0 - 1.1, Y0 + .1, c, d, 'Metal', fer, .06)
+    a, b, c, d = MEZZANINE; sol(m, a - .8, b, c, d, Y0, 'Bois', 'D9BC94', fil='x', xs=(31,), zs=(50, 78)); sol(m, a - .8, b, c, d, Y0 - .5, 'Bois', '9E774F', dessous=True, fil='x'); m.bloc(a - 1.2, b, Y0 - .5, Y0, c, d, 'WoodPlanks'); boite(m, b - .3, b + .15, Y0 - 1.1, Y0 + .1, c, d, 'Metal', fer, .06)
     for z in (52, 61, 70, 79): boite(m, b - .55, b + .05, 0, Y0 - .9, z - .3, z + .3, 'Metal', fer, .07, sans='yY', col='Metal'); boite(m, a, b, Y0 - 1.3, Y0 - .5, z - .25, z + .25, 'Metal', fer, .05)
     rambarde(m, [(b - .1, Y0, 50.2), (b - .1, Y0, d)], GARDE); escalier(m, b, 46, 45.6, 50, 0, Y0, 'x', 'Metal', 'AEB6BE', plein=False, bi=.05, col='DiamondPlate'); [poutre(m, (46, .1, z), (b, Y0 - .1, z), .25, .9, 'Metal', 'F2B632', .05) for z in (45.6, 50)]; rambarde(m, [(46, 0, 50), (b, Y0, 50)], GARDE)
     [lustre(m, x, 17.5, z, 2.5, 'E2A32E') for x in (40, 52) for z in (52, 64, 76)]

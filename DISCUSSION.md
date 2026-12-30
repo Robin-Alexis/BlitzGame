@@ -1,6 +1,6 @@
 # La discussion, pour qui reprend le projet
 
-Tout ce qu'il faut savoir pour continuer sans avoir lu la conversation. Tenu à jour à chaque étape. Dernière mise à jour : 29 décembre 2026, dans la nuit.
+Tout ce qu'il faut savoir pour continuer sans avoir lu la conversation. Tenu à jour à chaque étape. Dernière mise à jour : 30 décembre 2026, dans la nuit.
 
 ## Ce qu'il veut
 
@@ -12,7 +12,7 @@ Noms provisoires, à lui faire confirmer : le jeu « Pagaille », les maps « Fo
 
 ## Où on en est
 
-Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbxl`, sauf deux des trois nouvelles maps. Il manque son avis et la mise en ligne. Le jeu en images : `sortie/images_du_jeu/` (menus, parties, maps, soldats, essai à deux joueurs, objets, Mont-Boucan).
+Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbxl`, sauf deux des trois nouvelles maps. Il manque son avis et la mise en ligne. Le jeu en images : `sortie/images_du_jeu/` (menus, parties, maps, soldats, essai à deux joueurs, objets, Mont-Boucan, Port-Boulon refaite ; la planche `3_maps.jpg` montre l'ancienne).
 
 | Partie | État |
 |---|---|
@@ -23,12 +23,13 @@ Tout ce qu'il a demandé est fait et jouable dans Studio, avec `jeu/Pagaille.rbx
 | Affichage en jeu | refait le 28 décembre à la même disposition que le vrai jeu, dessins à nous ; avis attendu |
 | 7 classes et leurs pouvoirs, 4 modes, caisses à objets (7 objets) | faits et essayés, modèles 3D compris |
 | Fort-Fracas et Port-Boulon | en grand : 35 secondes d'une base à l'autre en marchant, 25 en courant, au lieu de 13 |
+| **Port-Boulon**, refaite le 30 décembre | elle était « trop plate, sans bâtiment » : six bâtiments par camp où l'on entre (entrepôt, douane, fonderie, maisons de pêcheurs, vigie, hangar à étage), leurs toits reliés par des ponts, des terrasses dans chaque quartier, et sur la place un kiosque dont le toit est un écrou géant ; avis attendu |
 | **Mont-Boucan**, faite le 29 décembre | une île de jungle autour d'un volcan creux où l'on passe : lave qui brûle, cascades, temple, village sur pilotis, hydravion, arbre géant ; avis attendu |
 | Les parties | **20 joueurs au plus**, dix contre dix ; map tirée au sort, à l'ouverture puis à chaque manche ; plus on est nombreux, plus la Mêlée est longue |
 | Les arrivées | sa base est un abri, 3 secondes de protection dehors, et l'on arrive loin des adversaires, hors de leur vue |
 | Stand de tir | neuf mannequins, toutes les armes à essayer |
 | Sons | refaits après un premier rejet ; mesurés, jamais écoutés ; avis pas connu |
-| Tests | tous passent : 140 à Fort-Fracas, 132 à Port-Boulon, 142 à Mont-Boucan ; partie essayée avec deux joueurs, mais avant les corrections des 28 et 29 décembre |
+| Tests | tous passent : 140 à Fort-Fracas, 136 à Port-Boulon, 142 à Mont-Boucan ; partie essayée avec deux joueurs, mais avant les corrections des 28 et 29 décembre |
 
 ### Sept défauts corrigés le 28 décembre au matin
 
@@ -57,6 +58,12 @@ Repérés la veille ; il a dit de les corriger.
 | L'or des tirs des autres suivait le réglage de celui qui regarde | chaque tir a l'allure de l'arme de son tireur | les cinq armes concernées, côte à côte ; pas encore à deux joueurs |
 | Un morceau de map perdu en route bloquait l'entrée pour toujours | au bout de dix secondes sans rien de neuf, on joue avec ce qui est là | en jeu, en annonçant cinquante morceaux de trop |
 
+### Un défaut trouvé et réglé le 30 décembre
+
+| Défaut | Maintenant | Vérifié |
+|---|---|---|
+| À l'arrivée dans le jeu, cliquer sur l'étiquette « Multijoueur » ne faisait rien : seule la photo au-dessus répondait. Le bouton rétrécissait sous la souris, et le clic se perdait | l'étiquette répond jusqu'à son bord, et plus aucun bouton du jeu ne rétrécit quand on clique | en jeu : l'étiquette, le bord de sa carte, le bord de « Jouer » |
+
 ### Choisi sans lui, dans la nuit du 27 au 28 décembre
 
 Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui montrer, et à changer d'un mot s'il n'aime pas :
@@ -71,22 +78,20 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 
 ## Ce qu'il reste à faire
 
-1. **Son avis** sur tout ce qui est au-dessus, et sur les sons, les snipers, les logos des équipes, le logo « Pagaille », les maps en grand, l'île au volcan.
-2. **Port-Boulon, trop plate et trop vide de bâtiments** : son retour du 29 décembre au soir, après y avoir joué. En cours, à finir avant de publier.
-3. **Publier en privé** : « publish le game en private quand t'as tout fini », le 29 décembre. Roblox ne laisse pas Claude faire le premier envoi : c'est à lui de cliquer, File > Publish, un nom, Save. Les étapes sont dans `LISEZMOI.md`, « Jouer en ligne avec des amis » ; pour travailler à deux dans Studio avec son pote développeur, « Tester à deux avec un ami, sans rendre le jeu public ».
+1. **Son avis** sur tout ce qui est au-dessus, et sur les sons, les snipers, les logos des équipes, le logo « Pagaille », les maps en grand, l'île au volcan, et Port-Boulon refaite avec du relief et des bâtiments.
+2. **Publier en privé** : « publish le game en private quand t'as tout fini », le 29 décembre. Roblox ne laisse pas Claude faire le premier envoi : c'est à lui de cliquer, File > Publish, un nom, Save. Les étapes sont dans `LISEZMOI.md`, « Jouer en ligne avec des amis » ; pour travailler à deux dans Studio avec son pote développeur, « Tester à deux avec un ami, sans rendre le jeu public ».
    - Une fois le jeu envoyé, Claude peut vérifier qu'il est bien privé et régler les 20 places (Open Cloud : `serverSize` de la place, autorisation `universe.place:write`).
    - Son compte et celui de son pote sont vérifiés avec une pièce d'identité (il l'a dit le 28 décembre). Sans ça, Roblox interdirait au jeu de fabriquer ses modèles en ligne. Il a donné son accord pour envoyer le jeu **en privé** et inviter son pote, jamais pour le rendre public. Pour un essai à deux depuis Studio (Team Test), Roblox ne dit pas clairement si la règle s'applique : compter que oui.
    - Si ce n'est pas possible : envoyer une fois pour toutes les modèles sur Roblox. C'est plus rapide à charger, mais définitif : **avec son accord seulement**. Le script reste à écrire.
    - Une fois en ligne, vérifier que la fabrication marche, le temps d'attente, et que la progression s'enregistre. Dans Studio, rien n'est gardé.
-4. **Deux autres maps**, dans l'esprit de celles du vrai jeu, une par une, chacune finie, testée et envoyée avant la suivante. « Cap-Blizzard » : la nuit, une base dans la glace autour d'une soucoupe écrasée. « Val-Tocsin » : une cathédrale en ruine au coucher du soleil, un village, des vignes, des toits où se battre. Il faudra un ciel et une lumière par map : aujourd'hui, ils sont les mêmes partout (`jeu/default.project.json`).
-5. **Jamais essayé** : plus de deux vrais joueurs (dix-neuf doubles qui courent devant la caméra : toujours 60 images par seconde ; un joueur coûte au serveur moins d'un millième de seconde par pas, sur seize), une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Sur un iPhone simulé, tous les menus et l'affichage en partie tiennent à l'écran, sauf la pause et l'armurerie du stand, pas regardées depuis qu'elles sont refaites. Une fois, la silhouette de l'arme n'y est pas apparue ; les planches de dessins sont maintenant demandées à l'avance, mais ce n'est pas revérifié sur téléphone.
-6. **À regarder à l'écran** : trois corrections du 28 au matin, faites pendant que l'écran du PC était éteint. Les deux premières sont mesurées et bonnes, mais personne ne les a encore vues.
-   - À chaque arrivée, la vue est tournée vers la sortie de la base. Elle regardait toujours vers le nord : les Rouges démarraient dos à leur porte.
+3. **Deux autres maps**, dans l'esprit de celles du vrai jeu, une par une, chacune finie, testée et envoyée avant la suivante. « Cap-Blizzard » : la nuit, une base dans la glace autour d'une soucoupe écrasée. « Val-Tocsin » : une cathédrale en ruine au coucher du soleil, un village, des vignes, des toits où se battre. Il faudra un ciel et une lumière par map : aujourd'hui, ils sont les mêmes partout (`jeu/default.project.json`).
+4. **Jamais essayé** : plus de deux vrais joueurs (dix-neuf doubles qui courent devant la caméra : toujours 60 images par seconde ; un joueur coûte au serveur moins d'un millième de seconde par pas, sur seize), une mauvaise connexion, une manette, un téléphone (le jeu prend environ 2 Go de mémoire : lourd pour un téléphone), un autre joueur vu en train de courir. Sur un iPhone simulé, tous les menus et l'affichage en partie tiennent à l'écran, sauf la pause et l'armurerie du stand, pas regardées depuis qu'elles sont refaites. Une fois, la silhouette de l'arme n'y est pas apparue ; les planches de dessins sont maintenant demandées à l'avance, mais ce n'est pas revérifié sur téléphone.
+5. **À regarder à l'écran** : deux corrections du 28 au matin, faites pendant que l'écran du PC était éteint. La première est mesurée et bonne, mais personne ne l'a encore vue.
    - La tourelle tire par-dessus un comptoir ou un muret.
    - Hors ligne, le bouton « Amis » du hangar explique qu'il faut que le jeu soit en ligne. Rien n'a pu être vérifié pour celui-là.
-7. **Vu en passant, pas corrigé** : fermer l'écran de fin avec M ou B laisse une vue sans aucun indicateur jusqu'à la manche suivante, quelques secondes au plus ; pareil pour qui arrive pendant que les autres regardent les résultats. **À lui demander** : un Furtif fondu dans le décor s'entend marcher ; le garder ainsi, ou le rendre silencieux ?
-8. **Plus tard, s'il en a envie** : le vrai mode Solo, des armes de mêlée, l'outil de réparation de l'Ingénieur, des personnages féminins, de nouvelles photos des maps et des armes (celles de `sortie/carte/photos/` et les planches de `sortie/brigade/` sont anciennes), une icône pour le jeu.
-9. **Rendre le dépôt privé** : il y pense. C'est lui qui le fait, dans GitHub : Settings, Danger Zone, Change visibility.
+6. **Vu en passant, pas corrigé** : fermer l'écran de fin avec M ou B laisse une vue sans aucun indicateur jusqu'à la manche suivante, quelques secondes au plus ; pareil pour qui arrive pendant que les autres regardent les résultats. **À lui demander** : un Furtif fondu dans le décor s'entend marcher ; le garder ainsi, ou le rendre silencieux ?
+7. **Plus tard, s'il en a envie** : le vrai mode Solo, des armes de mêlée, l'outil de réparation de l'Ingénieur, des personnages féminins, de nouvelles photos des maps et des armes (celles de `sortie/carte/photos/` et les planches de `sortie/brigade/` sont anciennes), une icône pour le jeu.
+8. **Rendre le dépôt privé** : il y pense. C'est lui qui le fait, dans GitHub : Settings, Danger Zone, Change visibility.
 
 ## Ses demandes, dans l'ordre
 
@@ -121,7 +126,7 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 | « Limiter à un nombre max de personnes, sinon ça ouvre une autre partie ; on rejoint toujours une partie pas pleine ; la map est choisie aléatoirement » ; douze, « c'est trop peu », puis « 20 peut-être » | 20 joueurs, dix contre dix, map tirée au sort : `docs/ARSENAL.md`, « Les parties ». Remplir les parties, c'est Roblox qui s'en charge |
 | « Faut gérer le spawn des 20 personnes, éviter le spawn kill » | la base est un abri, 3 secondes de protection dehors, des places d'arrivée loin des adversaires et hors de leur vue |
 | « Publish le game en private quand t'as tout fini » | à faire avec lui, voir « Ce qu'il reste à faire » |
-| « La map avec le bateau est trop plate, y'a pas de bâtiment ou autre, c'est trop plat au sol » | en cours : du relief et de vrais bâtiments à Port-Boulon, sans revenir à trop d'objets |
+| « La map avec le bateau est trop plate, y'a pas de bâtiment ou autre, c'est trop plat au sol » | Port-Boulon refaite le 30 décembre : bâtiments où l'on entre, toits reliés par des ponts, terrasses partout, un kiosque sur la place, toujours peu d'objets ; avis attendu |
 | Tout mettre sur GitHub, puis « à chaque fois que tu finis un gros truc, commit et push » | ce dépôt ; envoi après chaque grande étape, **c'est demandé, ne plus attendre son accord** |
 
 ## Ses goûts, à ne pas lui faire répéter
@@ -132,7 +137,7 @@ Il dormait : « tu fais les choix toi-même si tu as des questions ». À lui mo
 - **Armes** : petites, en bas à droite, jamais trop hautes ; pistolets à une main ; rien ne bouche la vue en visant. Des noms qui claquent.
 - **Sons** : claquement net, beaucoup de grave, queue naturelle. Rien d'aigu ni de « jouet ».
 - **Affichage** : moderne, mais avec les habitudes de Roblox ; la même disposition que le vrai jeu.
-- **Maps** : grandes, aérées, lisibles. Un objet ne se pose que s'il sert à s'abriter ou à se repérer.
+- **Maps** : grandes, aérées, lisibles, mais **pas plates ni vides de bâtiments** : du relief partout, des bâtiments où l'on entre, des toits où l'on se bat. Un objet ne se pose que s'il sert à s'abriter ou à se repérer.
 - Il juge sur des images et en jouant : lui en montrer.
 
 ## Installer un nouveau PC

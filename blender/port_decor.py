@@ -1,12 +1,16 @@
 """Mise en scène de Port-Boulon : objets, colline et village, îles, mer et ciel, limites.
-La map doit rester claire et presque vide : un objet n'est là que pour s'abriter, monter quelque part ou se repérer. Rien au milieu des
-rues ni de la place, rien qui pende entre les façades. Les lieux sont donnés avec les mesures du plan ; les objets, eux, gardent leur taille."""
-from port_objets import *
+La map doit rester claire et presque vide : un objet n'est là que pour s'abriter, monter quelque part ou se repérer. Rien qui barre les
+rues ni la place, rien qui pende entre les façades. Les lieux sont donnés avec les mesures du plan ; les objets, eux, gardent leur taille."""
+from port_batiments import *
 from carte_decor import bruit, relief
+from fort_reperes import PIVOT, affut, mitrailleuse
 import port_regles as REGLES
 
 ROUGE = dict(ParasolBleu='ParasolRouge', EtalPoisson='EtalBoulons', BarqueVerte='BarqueRouge', ConteneurOrange='ConteneurViolet')   # variantes côté rouge
 MEZZANINE_Y, PELOUSE, FLOT, TERREAU = 9.5, .45, EAU / KY, MASSIF_H - .1      # hauteurs, sur le plan
+FIGURANTS = ('Mitrailleuse',)                # rangée à part : le jeu l'anime
+CATALOGUE.update(AffutMitrailleuse=affut, Mitrailleuse=mitrailleuse)
+def figurants(): return [('Mitrailleuse', (g * x, y + PIVOT, g * z), a + (0 if g > 0 else 180), 1) for x, z, y, a, *_ in REGLES.MITRAILLEUSES for g in (1, -1)]   # pour les photos
 
 
 # ------------------------------------------------------------------ objets : moitié sud, tournée de 180° pour la moitié nord
@@ -16,24 +20,24 @@ def pres(quoi, *L):
 
 
 POSES = [
-    # le quai : deux groupes de conteneurs et deux bacs plantés ; le reste est vide
-    ('ConteneurOrange', -69, 72, 4, 0), ('ConteneurBleu', -58.4, 82.6, 86, 0), ('GrandeCaisse', -77.4, 75.6, 12, 0), ('ConteneurOuvert', 66, 80, 84, 0), ('GrandeCaisse', 72, 74.6, 8, 0), ('GrandBac', -27, 68, 0, 0), ('GrandBac2', 30, 72, 0, 0),
+    # le quai : deux bacs plantés de part et d'autre de la grande allée ; ce sont les bâtiments qui abritent
+    ('GrandBac', -27, 68, 0, 0), ('GrandBac2', 24, 72, 0, 0),
     ('Bitte', -72, 36.3, 90, 0), ('Bitte', -48, 36.3, 20, 0), ('Bitte', 34, 36.3, 130, 0), ('Bitte', 72, 36.3, 60, 0), ('Lampadaire', -17.4, 94.4, 0, 0), ('Lampadaire', 17.4, 94.4, 0, 0),
-    # les deux pelouses du quai et leurs massifs
-    ('Pin', -117.4, 71.2, 0, TERREAU), ('PalmierHaut', -107.6, 79.4, 30, PELOUSE), ('PalmierHaut', -121.4, 62.6, 200, PELOUSE), ('Pin', 92.6, 68.6, 90, TERREAU), ('PalmierHaut', 98.6, 79.2, 160, PELOUSE), ('PalmierHaut', 78.4, 62.6, 10, PELOUSE),
+    # les deux pelouses du quai
+    ('Pin', -117.4, 71.2, 0, H_BASSIN), ('PalmierHaut', -121.4, 79.4, 30, H_BASSIN), ('PalmierHaut', -121.4, 62.6, 200, H_BASSIN), ('Pin', 92.6, 68.6, 90, TERREAU), ('PalmierHaut', 78.4, 62.6, 10, PELOUSE),
     # le fond de la cale
     ('GrandeCaisse', 40, 13, 4, FOND), ('Touret', -40, 14, 30, FOND), ('CaisseMoyenne', -12, 17.4, 12, FOND),
     # les esplanades du phare et de l'horloge
-    ('Palmier', 112, 50.6, 200, 0), ('Palmier', 134.6, 50.6, 40, 0), ('Palmier', -112, 50.6, 20, 0), ('Palmier', -134.6, 50.6, 140, 0), ('BarqueVerte', -150, 34, 62, 0), ('Touret', 150, 34, 30, 0),
+    ('Palmier', 110.4, 58, 200, H_BELVEDERE), ('Palmier', 142, 51.4, 40, H_BELVEDERE), ('Palmier', -148, 52, 140, H_PROMENADE), ('Touret', 150, 34, 30, 0),
     # la ville haute
     *pres('Cafe', ('ParasolBleu', -15.4, 58.0, 20, 0), ('TableCafe', -14.6, 68.6, 100, 0), ('Tasse', 0, 64, 20, 11)), *pres('Halle', ('EtalPoisson', -44, 58, 180, 0), ('EtalFruits', -44, 70, 0, 0), ('Caisse', -34.4, 52.6, 8, 13), ('Reservoir', -52.4, 79.4, 0, 13)),
     ('Banc', -25.4, 140, 90, HAUT), ('Banc', -25.4, 154, 90, HAUT), ('PalmierHaut', -72, 190.6, 20, HAUT + PELOUSE), ('Pin', -52, 191.4, 0, HAUT + PELOUSE), ('PalmierHaut', -31, 189.4, 200, HAUT + PELOUSE), ('PalmierHaut', 32, 190, 160, HAUT + PELOUSE), ('Pin', 52, 190.6, 90, HAUT + PELOUSE), ('PalmierHaut', 67, 189.4, 10, HAUT + PELOUSE),
     # le port de pêche, la plage, le jardin
-    ('BarqueAFlot', -141.4, 99.2, 84, FLOT), ('BarqueAFlot2', -143, 114.2, 96, FLOT), ('BarqueAFlot', -153.4, 132, 8, FLOT), ('BarqueVerte', -139, 186, 4, pente_plage(-139) - .3), ('Casiers', -128.6, 160.4, 20, 0), ('Casiers', -166.6, 127, 90, 0), ('Casiers', -126.4, 113.4, 80, 0), ('CaissePoisson', -127.6, 146, 8, 0),
-    ('PalmierHaut', -161, 214, 30, PELOUSE), ('PalmierHaut', -131.6, 238.4, 210, PELOUSE), ('Pin', -160, 238, 0, PELOUSE),
+    ('BarqueAFlot', -141.4, 99.2, 84, FLOT), ('BarqueAFlot2', -143, 114.2, 96, FLOT), ('BarqueAFlot', -153.4, 132, 8, FLOT), ('BarqueVerte', -139, 186, 4, pente_plage(-139) - .3), ('Casiers', -139, 155.4, 20, 0), ('Casiers', -166.6, 127, 90, 0), ('Casiers', -126.4, 113.4, 80, 0), ('CaissePoisson', -127.6, 146, 8, 0),
+    ('PalmierHaut', -161, 214, 30, PELOUSE), ('PalmierHaut', -131.6, 238.4, 210, PELOUSE), ('Pin', -160, 238, 0, H_JARDIN[1]),
     # le chantier naval
-    ('Elevateur', 113, 153.4, 215, 0), ('TouretBleu', 164.4, 151, 90, 0), ('GrandeCaisse', 117.4, 179, 4, 0), ('Pin', 118, 212.2, 0, TERREAU), ('Pin', 160, 212, 120, TERREAU), ('Banc', 137, 240.2, 180, 0),
-    *pres('Hangar', ('SousMarin', 52.6, 66.4, 0, 0), ('Etabli', 59.6, 51.4, -90, 0), ('Etagere', 59.7, 79.4, -90, 0), ('Caisse', 30., 66., 3, 0), ('Caisse', 29.4, 72.4, 5, MEZZANINE_Y)), *pres('RempartEst', ('Caisse', 84.4, 90., 0, 10)),
+    ('Elevateur', 113, 153.4, 215, 0), ('TouretBleu', 164.4, 151, 90, 0), ('GrandeCaisse', 117.4, 179, 4, 0), *(('Pin', *p, 120 * i, H_BOULODROME) for i, p in enumerate(PINS)), ('Banc', 137, 237.6, 180, H_BOULODROME),
+    *pres('Hangar', ('SousMarin', 52.6, 66.4, 0, 0), ('Etabli', 59.6, 51.4, -90, 0), ('Etagere', 59.7, 79.4, -90, 0), ('Caisse', 30., 66., 3, 0), ('Caisse', 29.4, 66.6, 5, MEZZANINE_Y)), *pres('RempartEst', ('Caisse', 84.4, 90., 0, 10)),
     # la rue du port et la cour de la base
     *pres('Base', ('SacsArc', 15, 86.4, 180, 0), ('Triporteur', -36, 80, -76, 0), ('Lampadaire', -41, 95.2, 0, 0), ('Lampadaire', 41, 95.2, 0, 0), ('Palmier', -76, 92.4, 0, 0), ('Palmier', 76, 92.4, 180, 0),
           ('Palmier', -22, 105.6, 0, 0), ('Palmier', 22, 105.6, 180, 0), ('Munitions', -13.4, 116.4, 180, 0), ('Munitions', 13.4, 116.4, 180, 0))]
@@ -45,6 +49,7 @@ def poses():
     r = []
     for n, x, z, a, y in POSES: x, z, y = grand(x, z, y); r += [(n, x, y, z, a), (ROUGE.get(n, n), -x, y, -z, a + 180)]
     for n, x, z, a, y in SEULS: x, z, y = grand(x, z, y); r.append((n, x, y, z, a))
+    for x, z, y, a, *_ in REGLES.MITRAILLEUSES: r += [('AffutMitrailleuse', x, y, z, a), ('AffutMitrailleuse', -x, y, -z, a + 180)]   # le pied ; la partie mobile est posée par le jeu
     return r + poses_stand() + [('Tremplin', *q, 0) for x, z, y, *_ in REGLES.TREMPLINS for q in ((x, y, z), (-x, y, -z))]
 
 
@@ -111,5 +116,5 @@ def limites():
 BORD_DE_MER = (190, 414)       # pour les rendus : l'eau s'arrête là, sous les quais (demi-largeurs)
 def batiments():
     """(modèle, angle) de tout ce qui n'est pas un accessoire. Les sols, la carcasse et les pontons sont les mêmes pour les deux moitiés."""
-    with plan(): memes = [*les_sols(), *communs()]; r = [(m, a) for s, a in ((BLEUS, 0), (ROUGES, 180)) for m in (*ville(s), *moitie(s), les_murs(s), *reperes(s))] + [(m, 0) for m in centre()]; f = bateau()
+    with plan(): memes = [*les_sols(), *communs()]; r = [(m, a) for s, a in ((BLEUS, 0), (ROUGES, 180)) for m in (*ville(s), *moitie(s), les_murs(s), *reperes(s), *quartiers(s))] + [(m, 0) for m in centre()]; f = bateau()
     [agrandir(m) for m in (*memes, f)]; return [(m, a) for a in (0, 180) for m in memes] + [(agrandir(deplacer(m, *place(m.nom))), a) for m, a in r] + [(f, 0), (f, 180)]

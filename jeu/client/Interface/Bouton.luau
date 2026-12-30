@@ -10,7 +10,7 @@ local Theme = require(script.Parent.Theme)
 export type Bouton = { objet: ImageButton, mot: TextLabel, couleur: string }
 
 local VIF = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local SURVOL, APPUI = 1.04, 0.95
+local SURVOL = 1.04 -- jamais moins de 1 : en rétrécissant, un bouton échappe à la souris posée sur son bord, et le clic se perd
 
 local Bouton = {}
 
@@ -22,12 +22,14 @@ end
 -- Fait réagir n'importe quel bouton à la souris, au doigt et au choix à la manette.
 function Bouton.animer(bouton: GuiButton)
 	local taille = Theme.creer("UIScale", { Name = "Appui", Parent = bouton })
-	local choisi = false
+	local choisi, dessus = false, false
 	local function suivre()
-		local etat = bouton.GuiState
-		local dessus = etat == Enum.GuiState.Hover or choisi
-		local voulue = if etat == Enum.GuiState.Press then APPUI elseif dessus then SURVOL else 1
-		TweenService:Create(taille, VIF, { Scale = voulue }):Play()
+		local appuye = bouton.GuiState == Enum.GuiState.Press
+		if not appuye then
+			dessus = bouton.GuiState == Enum.GuiState.Hover or choisi
+		end
+		-- Déjà gros sous la souris, il s'enfonce ; sous un doigt, il grossit.
+		TweenService:Create(taille, VIF, { Scale = if dessus == appuye then 1 else SURVOL }):Play()
 	end
 	bouton:GetPropertyChangedSignal("GuiState"):Connect(suivre)
 	bouton.SelectionGained:Connect(function()

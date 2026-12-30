@@ -121,6 +121,8 @@ def port_boulon():
     for r in (P.VILLE, *P.AILES): mettre(dans(r), 'F3E0B6')
     mettre(dans(P.TERRASSE), 'F5E6C4'); mettre(dans(P.TALUS), 'B4CC74'); mettre(dans(P.TALUS) & (v > 211), 'A3BF66')
     for r in (*P.JARDINS, *P.SQUARES, P.JARDIN): mettre(dans(r), 'EFE6CC'); mettre(dans(r, -1.), 'C2D483')
+    for r in (P.JARDIN_2, P.JARDIN_3): mettre(dans(r), 'EFE6CC'); mettre(dans(r, -1.), 'D3E09C' if r is P.JARDIN_2 else 'E1EAB6')     # plus c'est haut, plus c'est clair
+    mettre(dans(P.SQUARES[0], -1.), 'D3E09C'); [(mettre(dans(r), BORD), mettre(dans(r, -.6), 'F3E0B6')) for r in (P.BELVEDERE, P.PROMENADE, P.BOULODROME)]; mettre(dans(P.ESTACADE), BORD); mettre(dans(P.ESTACADE, -.6), 'DDB987')
     mettre(dans(P.BOULES), 'B98A5C'); mettre(dans(P.BOULES, -.9), 'EBD49B')
     # la place du Boulon et la rose des vents
     for r, t in ((24.6, 'E0B46C'), (23.2, 'F3E0B6'), (14.6, 'D9A760'), (13.4, 'F8EBCB')): x, z = np.abs(u - P.PLACE[0]), np.abs(v - P.PLACE[1]); mettre((z < r * .866) & (x * .866 + z * .5 < r * .866), t)
@@ -130,13 +132,14 @@ def port_boulon():
     for i, z in enumerate(P.GRADINS[:3]): mettre((v > z) & (v < P.GRADINS[i + 1]) & (a < P.FOND_CALE + (P.CALE[0] - P.FOND_CALE) * (i + 1) / 4), ('B4C0C5', 'C3CCCE', 'D2D8D7')[i])
     mettre((a > P.EPERON[0]) & (a < P.CALE[0]) & (v < P.EPERON[1]), SOL); cour = (a < 43.6) & (v > P.SUD) & (v < P.SUD + 22); mettre(cour, SOL)
     # les escaliers et les rampes : on voit d'un coup d'œil par où monter
-    def montee(x0, x1, z0, z1, pas, trait, teinte): m = dans((x0, x1, z0, z1)); mettre(m, MARCHE); mettre(m & ((v - z0) % pas < trait), teinte)
+    def montee(x0, x1, z0, z1, pas, trait, teinte, en_x=False): m = dans((x0, x1, z0, z1)); mettre(m, MARCHE); mettre(m & ((u - x0 if en_x else v - z0) % pas < trait), teinte)
     for x0, x1, *z in (P.GRAND_ESCALIER, P.PERRON): [montee(x0, x1, p, q, 2., .75, 'C9A878') for p, q in (z[:2], z[2:])]; mettre(dans((x0, x1, z[1], z[2])), 'F5E6C4')
     for x0, x1 in P.ESCALIERS_CALE: montee(x0, x1, P.PIED_CALE, P.TETE_CALE, 2., .75, 'C9A878')
+    for q, en_x in (*((q[i], i) for q in (P.MARCHES_BELVEDERE, P.MARCHES_PROMENADE, P.MARCHES_BOULODROME) for i in (0, 1)), *((q, 0) for q in (*P.MARCHES_BASSIN, *P.MARCHES_ESTACADE)), (P.MARCHES_JARDIN[0], 0), (P.MARCHES_JARDIN[1], 1)): montee(*q, 2., .75, 'C9A878', en_x)
     for (x0, x1, z0, z1, z2), dehors in ((P.RAMPE_EST, 1), (P.RAMPE_OUEST, 0)): montee(x0, x1, z0, z1, 6., 3., 'EBD8B2'); mettre(dans((x0, x1, z1, z2)), 'F3E0B6'); q = (x0, x1)[dehors]; mettre(dans((q - 1.1 * dehors, q + 1.1 * (1 - dehors), z0, z2)), BORD)
     # la hauteur du sol, d'après les volumes des sols
     H = f.etages('Sol')[0]
-    return f.dresser(*f.releve(lambda c, i, j: float(H[i, j]), D.village() + [(n, -x, y, -z, g, e) for n, x, y, z, g, e in D.village()]), lambda q: q['nom'].startswith('Murailles') and q['mince'] > 2, dict(Ferry='FFFFFF', Carcasse='C98F52', Grue='EDBB3A', Massifs='A3BF66'),
+    return f.dresser(*f.releve(lambda c, i, j: float(H[i, j]), D.village() + [(n, -x, y, -z, g, e) for n, x, y, z, g, e in D.village()]), lambda q: q['nom'].startswith('Murailles') and q['mince'] > 2, dict(Ferry='FFFFFF', Carcasse='C98F52', Grue='EDBB3A', Kiosque='E0A93C', Massifs='A3BF66'),
                      [(cour & (Z > 0), 'A6CBFF'), (cour & (Z < 0), 'FFB0A2')])
 
 
